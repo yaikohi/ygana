@@ -28,9 +28,7 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `.github/workflows/release.yml` — tag-triggered validation, packaging, AMO unlisted signing, and GitHub Release publication
 - `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
-- `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`, `/team-feature`
-- `.pi/agents/` — project subagent roles: `feature-developer`, `feature-auditor`, `merge-gate`, `feature-integrator`
-- `.pi/workflows/feature-team.js` — developer → auditor → merge-gate → integrator workflow used by `/team-feature`
+- `~/projects/pi-workflows/` — shared prompt templates (`/feature`, `/implement-feature`, `/team-feature`), subagent roles, and the developer → auditor → merge-gate → integrator workflow; linked into `~/.pi/agent/` by duskfig
 - `AGENTS.md` — this file
 
 ## Commands

@@ -149,7 +149,7 @@ Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox;
 - Test extension without installing: `pi -e ./path.ts`
 - Hot reload auto-discovered extensions/skills: `/reload`
 - Force a skill: `/skill:name args`
-- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`; project templates in `.pi/prompts/`
+- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`; shared project-agnostic templates live in `~/projects/pi-workflows/prompts/` and are linked into `~/.pi/agent/prompts/` by duskfig
 - Feature loop: `/feature <idea>` → `specs/NNN-slug.md`, then `/implement-feature specs/NNN-slug.md`
 - Team loop: `/team-feature` picks the next unchecked Product item in `PLAN.md`; `/team-feature <idea or spec path>` overrides it → create spec when needed, then developer → auditor → merge-gate → integrator loop on a feature branch; integration pushes a PR, waits for CI, and merges after a passing check
 - Session ops: `/name`, `/resume`, `/compact`, `pi -c` (continue), `pi -r` (resume)

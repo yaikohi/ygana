@@ -17,7 +17,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   lightColor: "#06c",
   darkColor: "#8ab4f8",
   readingScript: "hiragana",
-  hoverOnly: false,
+  hoverOnly: true,
   showIndividualKanji: true,
 };
 

@@ -17,7 +17,7 @@ describe("appearance settings", () => {
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
       showIndividualKanji: true,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
@@ -25,7 +25,7 @@ describe("appearance settings", () => {
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
       showIndividualKanji: true,
     });
   });
@@ -53,7 +53,7 @@ describe("appearance settings", () => {
       lightColor: "#abc",
       darkColor: "#def",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
       showIndividualKanji: true,
     });
   });
@@ -73,7 +73,7 @@ describe("appearance settings", () => {
       lightColor: "#123456",
       darkColor: "#abcdef",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
       showIndividualKanji: true,
     });
     expect(parseAppearance({ theme: "dark", lightColor: "red", darkColor: "#12345" })).toEqual({
@@ -81,7 +81,7 @@ describe("appearance settings", () => {
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
       showIndividualKanji: true,
     });
     expect(parseAppearance({ theme: 42, lightColor: 123, darkColor: null })).toEqual({
@@ -89,7 +89,7 @@ describe("appearance settings", () => {
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
       showIndividualKanji: true,
     });
     expect(parseAppearance("bad")).toEqual(DEFAULT_APPEARANCE);
@@ -103,14 +103,14 @@ describe("appearance settings", () => {
     expect(isReadingScript(undefined)).toBe(false);
   });
 
-  it("accepts only boolean hover-only values and defaults missing or invalid to false", () => {
+  it("accepts only boolean hover-only values and defaults missing or invalid to true", () => {
     expect(isHoverOnly(true)).toBe(true);
     expect(isHoverOnly(false)).toBe(true);
     expect(isHoverOnly("true")).toBe(false);
     expect(isHoverOnly(1)).toBe(false);
     expect(isHoverOnly(undefined)).toBe(false);
-    expect(parseAppearance({ hoverOnly: true }).hoverOnly).toBe(true);
-    expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(false);
+    expect(parseAppearance({ hoverOnly: false }).hoverOnly).toBe(false);
+    expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(true);
   });
 
   it("accepts only boolean individual kanji values and defaults missing or invalid to true", () => {

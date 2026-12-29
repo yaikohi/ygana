@@ -87,7 +87,7 @@ describe("content hover-only readings", () => {
     vi.restoreAllMocks();
   });
 
-  it("defaults to always-visible readings while keeping Ygana ruby focusable", async () => {
+  it("defaults to hover-only readings while keeping Ygana ruby focusable", async () => {
     document.body.innerHTML = `
       <p>今日はいい天気ですね。</p>
       <p id="existing"><ruby>漢字<rt>かんじ</rt></ruby></p>
@@ -96,28 +96,28 @@ describe("content hover-only readings", () => {
     startContent();
     await settle();
 
-    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
+    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(true);
     expect(yganaRubies()).toHaveLength(2);
     expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
     expect(siteRubyHtml()).toBe("<ruby>漢字<rt>かんじ</rt></ruby>");
   });
 
-  it("loads a saved hover-only mode and falls back to off for invalid values", async () => {
+  it("loads a saved hover-only mode and falls back to on for invalid values", async () => {
     await fakeBrowser.storage.local.set({
-      [APPEARANCE_KEY]: { hoverOnly: true },
+      [APPEARANCE_KEY]: { hoverOnly: false },
     });
     document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
 
     startContent();
     await settle();
-    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(true);
+    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
     expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
 
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: { hoverOnly: "yes" },
     });
     await settle();
-    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
+    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(true);
     expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
   });
 

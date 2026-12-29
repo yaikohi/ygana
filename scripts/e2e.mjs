@@ -320,6 +320,21 @@ async function runSmokeTest() {
       assert.equal(staticState.rubyDisplay, "inline", "ruby display");
       assert.equal(staticState.rtPosition, "absolute", "reading position");
       assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
+      const defaultHoverState = await client.execute(`
+        const ruby = document.querySelector("#static ruby.ygana-ruby");
+        const rt = ruby?.querySelector("rt");
+        return {
+          hoverOnly: document.documentElement.classList.contains("ygana-hover-only"),
+          visibility: rt ? getComputedStyle(rt).visibility : null,
+          tabindex: ruby?.getAttribute("tabindex") ?? null,
+        };
+      `);
+      assert.deepEqual(
+        defaultHoverState,
+        { hoverOnly: true, visibility: "hidden", tabindex: "0" },
+        "default hover-only readings",
+      );
+
       const flexState = await page.waitFor(
         "flex notice annotations",
         `
@@ -669,7 +684,7 @@ async function runSmokeTest() {
           state.form &&
           state.hiragana &&
           !state.katakana &&
-          state.hoverOnly === false,
+          state.hoverOnly === true,
       );
 
       await client.execute(`

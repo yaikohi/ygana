@@ -9,7 +9,7 @@ As a Japanese learner reading busy pages, I want an optional mode that hides Yga
 
 ## Acceptance criteria
 
-- [x] Given no saved hover-only setting, when Ygana renders furigana, then readings are always visible as before; a missing or invalid stored value falls back to off.
+- [x] Given no saved hover-only setting, when Ygana renders furigana, then readings are hidden until hover or keyboard focus by default; a missing or invalid stored value falls back to on. (Default changed from off to on on 2026-12-29; the manual verification notes below record the original off-default behavior.)
 - [x] Given a loaded extension, when the options page is opened, then it provides a labelled control to enable or disable hover-only readings, initializes it from stored settings, and saves changes automatically to `browser.storage.local`.
 - [x] Given hover-only mode is enabled, when a page displays Ygana furigana, then `<rt>` readings are visually hidden by default and become visible while the annotated kanji/`<ruby>` is hovered or receives keyboard focus; leaving hover/focus hides them again without changing base text or causing duplicate annotations.
 - [x] Given hover-only mode is enabled, when a Ygana annotation is focused with the keyboard, then keyboard focus can reach it and reveal its reading; enabling/disabling the mode never changes site-provided `<ruby>` elements. Superseded by spec 007: Ygana-owned rubies are always focusable with `tabindex="0"` in both modes, so hover-only toggles only the root class and does not add or remove focus affordances.

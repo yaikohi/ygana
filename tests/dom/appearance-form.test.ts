@@ -83,7 +83,7 @@ describe("options appearance form", () => {
     ).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
-    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
+    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
 
     const dark = doc.querySelector<HTMLInputElement>('input[value="dark"]');
@@ -110,7 +110,7 @@ describe("options appearance form", () => {
     await settle();
     const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
     if (!hoverOnly) throw new Error("missing hover-only checkbox");
-    hoverOnly.checked = true;
+    hoverOnly.checked = false;
     hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
     const showIndividualKanji = doc.querySelector<HTMLInputElement>("#show-individual-kanji");
@@ -124,7 +124,7 @@ describe("options appearance form", () => {
       lightColor: "#112233",
       darkColor: "#aabbcc",
       readingScript: "katakana",
-      hoverOnly: true,
+      hoverOnly: false,
       showIndividualKanji: false,
     });
     expect(doc.getElementById("status")?.textContent).toBe("Saved.");
@@ -176,7 +176,7 @@ describe("options appearance form", () => {
     ).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
-    expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
+    expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
   });
 

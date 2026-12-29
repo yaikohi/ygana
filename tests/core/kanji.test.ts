@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsJapanese, containsKanji, toHiragana } from "../../src/core/kanji";
+import { containsJapanese, containsKanji, toHiragana, toKatakana } from "../../src/core/kanji";
 
 describe("kanji helpers", () => {
   it("detects kanji and kana", () => {
@@ -13,5 +13,11 @@ describe("kanji helpers", () => {
     expect(toHiragana("キョウ")).toBe("きょう");
     expect(toHiragana("コーヒー")).toBe("こーひー");
     expect(toHiragana("ひらがな")).toBe("ひらがな");
+  });
+
+  it("converts hiragana readings to katakana", () => {
+    expect(toKatakana("きょう")).toBe("キョウ");
+    expect(toKatakana("こーひー")).toBe("コーヒー");
+    expect(toKatakana("カタカナ")).toBe("カタカナ");
   });
 });

@@ -27,11 +27,6 @@ export default defineContentScript({
       applyFuriganaColor(document, appearance, darkQuery.matches);
     applyAppearance();
     darkQuery.addEventListener("change", applyAppearance);
-    browser.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== "local" || !(APPEARANCE_KEY in changes)) return;
-      appearance = parseAppearance(changes[APPEARANCE_KEY]?.newValue);
-      applyAppearance();
-    });
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
     let tokenizerFailed = false;
 
@@ -61,7 +56,19 @@ export default defineContentScript({
       return tokenizerPromise;
     };
 
-    const annotator = createAnnotator(getTokenizer, { isActive: () => enabled });
+    const annotator = createAnnotator(getTokenizer, {
+      isActive: () => enabled,
+      getReadingScript: () => appearance.readingScript,
+    });
+    browser.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local" || !(APPEARANCE_KEY in changes)) return;
+      const previousScript = appearance.readingScript;
+      appearance = parseAppearance(changes[APPEARANCE_KEY]?.newValue);
+      applyAppearance();
+      if (appearance.readingScript !== previousScript) {
+        annotator.updateReadings(document.body ?? document);
+      }
+    });
     const observer = createPageObserver((roots) => processRoots(roots));
 
     const processRoots = (roots: Iterable<Node>) => {

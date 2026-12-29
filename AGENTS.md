@@ -7,9 +7,9 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `wxt.config.ts` — WXT config, manifest metadata generated from here (do not add a static `manifest.json`)
 - `modules/kuromoji-dict.ts` — copies kuromoji's `dict/*.dat.gz` from `node_modules` into the build output and registers public paths for `browser.runtime.getURL`
 - `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer, appearance color
-- `src/entrypoints/options/` — options page for theme choice and light/dark furigana colors
-- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, katakana→hiragana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper), `site-state.ts`, `appearance.ts` (appearance defaults/validation/color resolution)
-- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`), `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`
+- `src/entrypoints/options/` — options page for theme choice, light/dark furigana colors, and reading script
+- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, hiragana↔katakana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper), `site-state.ts`, `appearance.ts` (appearance defaults/validation/color resolution/reading script)
+- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion and live reading-script updates, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`), `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `README.md` — install, use, privacy/data handling, and development overview
@@ -78,7 +78,7 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `t
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnused*`). Auto-imports are disabled (`imports: false`); use explicit imports.
 - Keep pure decision logic in `src/core/` and DOM work in `src/dom/`; inject the tokenizer into `createAnnotator` so tests never need kuromoji or `browser`.
 - Tokenizer: `kuromoji` npm package; dictionary is NOT committed — it is copied at build time from `node_modules/kuromoji/dict` by the WXT module. Manifest version `0.1.0` comes from `package.json`; MV3 is pinned in `wxt.config.ts`.
-- Annotate only kanji-bearing tokens; `<rt>` shows hiragana. Never rewrite `innerHTML`; only replace individual text nodes. Group inline text nodes within a block before tokenizing so words split by inline tags keep correct readings, and track each text node's last value in a `WeakMap` so in-place updates are re-annotated.
+- Annotate only kanji-bearing tokens; `<rt>` shows the configured reading script (hiragana by default, or katakana). Never rewrite `innerHTML`; only replace individual text nodes. Group inline text nodes within a block before tokenizing so words split by inline tags keep correct readings, and track each text node's last value in a `WeakMap` so in-place updates are re-annotated.
 - Never modify `head`, `title`, `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees (ancestor-aware exclusion), including in-place character-data mutations inside those ancestors.
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
 - Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.
@@ -88,5 +88,4 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `t
 
 - Global master toggle (per-site toolbar toggle is done).
 - Move tokenizer into a background page/messaging to avoid loading the 18 MB dictionary per tab.
-- Options for katakana vs hiragana reading display.
 - Nix flake + home-manager module packaging (see `PLAN.md`).

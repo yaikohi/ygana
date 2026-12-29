@@ -1,15 +1,22 @@
 import { planTextRun, type Segment } from "../core/annotate";
-import { containsJapanese, containsKanji } from "../core/kanji";
+import type { ReadingScript } from "../core/appearance";
+import { containsJapanese, containsKanji, toHiragana, toKatakana } from "../core/kanji";
 import type { JapaneseTokenizer } from "../core/tokenizer";
 import { isExcluded } from "./excluded";
 
 export interface Annotator {
   processRoots(roots: Iterable<Node>): Promise<void>;
   removeAnnotations(root?: ParentNode): void;
+  updateReadings(root?: ParentNode): void;
 }
 
 export interface AnnotatorOptions {
   isActive?: () => boolean;
+  getReadingScript?: () => ReadingScript;
+}
+
+function convertReading(text: string, script: ReadingScript): string {
+  return script === "katakana" ? toKatakana(text) : toHiragana(text);
 }
 
 const BLOCK_TAGS = new Set([
@@ -72,6 +79,7 @@ export function createAnnotator(
 ): Annotator {
   const seen = new WeakMap<Text, string>();
   const isActive = options.isActive ?? (() => true);
+  const getReadingScript = options.getReadingScript ?? (() => "hiragana");
 
   function makeRuby(surface: string, reading: string): HTMLElement {
     const ruby = document.createElement("ruby");
@@ -164,7 +172,7 @@ export function createAnnotator(
         forgetGroup(group, snapshot);
         return;
       }
-      const plans = planTextRun(snapshot, tokenizer.tokenize(joined));
+      const plans = planTextRun(snapshot, tokenizer.tokenize(joined), getReadingScript());
       for (let i = 0; i < group.length; i++) {
         if (!isActive()) {
           forgetGroup(group, snapshot);
@@ -212,5 +220,12 @@ export function createAnnotator(
     for (const parent of parents) parent.normalize();
   }
 
-  return { processRoots, removeAnnotations };
+  function updateReadings(root: ParentNode = document): void {
+    const script = getReadingScript();
+    for (const rt of root.querySelectorAll("ruby.ygana-ruby rt")) {
+      rt.textContent = convertReading(rt.textContent ?? "", script);
+    }
+  }
+
+  return { processRoots, removeAnnotations, updateReadings };
 }

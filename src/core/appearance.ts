@@ -1,17 +1,20 @@
 export const APPEARANCE_KEY = "appearance";
 
 export type ThemePreference = "auto" | "light" | "dark";
+export type ReadingScript = "hiragana" | "katakana";
 
 export interface AppearanceSettings {
   theme: ThemePreference;
   lightColor: string;
   darkColor: string;
+  readingScript: ReadingScript;
 }
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: "auto",
   lightColor: "#06c",
   darkColor: "#8ab4f8",
+  readingScript: "hiragana",
 };
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -22,6 +25,10 @@ export function isThemePreference(value: unknown): value is ThemePreference {
 
 export function isValidThemeColor(value: unknown): value is string {
   return typeof value === "string" && HEX_COLOR.test(value);
+}
+
+export function isReadingScript(value: unknown): value is ReadingScript {
+  return value === "hiragana" || value === "katakana";
 }
 
 export function parseAppearance(value: unknown): AppearanceSettings {
@@ -37,6 +44,9 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     darkColor: isValidThemeColor(stored.darkColor)
       ? stored.darkColor
       : DEFAULT_APPEARANCE.darkColor,
+    readingScript: isReadingScript(stored.readingScript)
+      ? stored.readingScript
+      : DEFAULT_APPEARANCE.readingScript,
   };
 }
 

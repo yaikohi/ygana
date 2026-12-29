@@ -36,6 +36,19 @@ describe("options appearance form", () => {
       expect(radio?.closest("label")?.textContent?.trim()).not.toBe("");
     }
 
+    for (const value of ["hiragana", "katakana"]) {
+      const radio = doc.querySelector<HTMLInputElement>(
+        `input[name="readingScript"][value="${value}"]`,
+      );
+      expect(radio).not.toBeNull();
+      expect(radio?.closest("label")?.textContent?.trim()).not.toBe("");
+    }
+    expect(
+      [...doc.querySelectorAll("legend")].some((legend) =>
+        legend.textContent?.includes("Reading script"),
+      ),
+    ).toBe(true);
+
     expect(doc.querySelector('label[for="light-color"]')?.textContent).toContain("Light");
     expect(doc.querySelector('label[for="dark-color"]')?.textContent).toContain("Dark");
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.type).toBe("color");
@@ -49,6 +62,9 @@ describe("options appearance form", () => {
     await initAppearanceForm(doc, store);
 
     expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(
+      doc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')?.checked,
+    ).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
 
@@ -63,36 +79,60 @@ describe("options appearance form", () => {
     if (!lightColor || !darkColor) throw new Error("missing color input");
     lightColor.value = "#112233";
     lightColor.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
     darkColor.value = "#aabbcc";
     darkColor.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    const katakana = doc.querySelector<HTMLInputElement>(
+      'input[name="readingScript"][value="katakana"]',
+    );
+    if (!katakana) throw new Error("missing katakana radio");
+    katakana.checked = true;
+    katakana.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
 
     expect((await fakeBrowser.storage.local.get(APPEARANCE_KEY))[APPEARANCE_KEY]).toEqual({
       theme: "dark",
       lightColor: "#112233",
       darkColor: "#aabbcc",
+      readingScript: "katakana",
     });
     expect(doc.getElementById("status")?.textContent).toBe("Saved.");
   });
 
   it("initializes stored values and falls back for invalid values", async () => {
     await fakeBrowser.storage.local.set({
-      [APPEARANCE_KEY]: { theme: "light", lightColor: "#123456", darkColor: "#abcdef" },
+      [APPEARANCE_KEY]: {
+        theme: "light",
+        lightColor: "#123456",
+        darkColor: "#abcdef",
+        readingScript: "katakana",
+      },
     });
     const storedDoc = parseOptionsPage();
     await initAppearanceForm(storedDoc, createAppearanceStore(fakeBrowser.storage.local));
 
     expect(storedDoc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
+    expect(
+      storedDoc.querySelector<HTMLInputElement>(
+        'input[name="readingScript"][value="katakana"]',
+      )?.checked,
+    ).toBe(true);
     expect(storedDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#123456");
     expect(storedDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#abcdef");
 
     await fakeBrowser.storage.local.set({
-      [APPEARANCE_KEY]: { theme: "nope", lightColor: "bad", darkColor: 7 },
+      [APPEARANCE_KEY]: { theme: "nope", lightColor: "bad", darkColor: 7, readingScript: "romaji" },
     });
     const invalidDoc = parseOptionsPage();
     await initAppearanceForm(invalidDoc, createAppearanceStore(fakeBrowser.storage.local));
 
     expect(invalidDoc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(
+      invalidDoc.querySelector<HTMLInputElement>(
+        'input[name="readingScript"][value="hiragana"]',
+      )?.checked,
+    ).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
   });
@@ -105,10 +145,22 @@ describe("options appearance form", () => {
     dark.checked = true;
     dark.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const katakana = firstDoc.querySelector<HTMLInputElement>(
+      'input[name="readingScript"][value="katakana"]',
+    );
+    if (!katakana) throw new Error("missing katakana radio");
+    katakana.checked = true;
+    katakana.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
 
     const reloadedDoc = parseOptionsPage();
     await initAppearanceForm(reloadedDoc, createAppearanceStore(fakeBrowser.storage.local));
 
     expect(reloadedDoc.querySelector<HTMLInputElement>('input[value="dark"]')?.checked).toBe(true);
+    expect(
+      reloadedDoc.querySelector<HTMLInputElement>(
+        'input[name="readingScript"][value="katakana"]',
+      )?.checked,
+    ).toBe(true);
   });
 });

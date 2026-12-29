@@ -1,0 +1,26 @@
+version:
+  file: package.json
+  path: $.version
+changelog:
+  files:
+    - path: CHANGELOG.md
+      lang: en
+  sections:
+    feat: Features
+    fix: Fixes
+    perf: Performance
+    refactor: Refactor
+    docs: Documentation
+    test: Tests
+    chore: Maintenance
+    ci: CI
+    build: Build
+    style: Style
+commit:
+  message: "chore: release v{version}"
+tag:
+  prefix: v
+  sign: false
+release:
+  hooks:
+    prepare_artifact: task package

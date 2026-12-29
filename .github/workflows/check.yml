@@ -16,3 +16,12 @@ jobs:
       - uses: jdx/mise-action@82a612c5ab8bcda7cc5db6b7e81a8e7584c3dc6e
       - run: npm ci
       - run: task check
+      - run: task package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ygana-firefox-${{ github.sha }}
+          path: |
+            .output/ygana-firefox-*-firefox.zip
+            .output/ygana-firefox-*-sources.zip
+            .output/SHA256SUMS
+          if-no-files-found: error

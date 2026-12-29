@@ -6,6 +6,9 @@ export default defineConfig({
   imports: false,
   manifestVersion: 3,
   vite: () => ({
+    define: {
+      global: "globalThis",
+    },
     resolve: {
       alias: {
         path: fileURLToPath(new URL("./src/shims/path.ts", import.meta.url)),

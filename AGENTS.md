@@ -16,9 +16,16 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `LICENSE` — MIT license declared in `package.json`
 - `test/test.html` — manual test page with static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
 - `scripts/serve.mjs` — static test server
+- `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries, and writes `.output/SHA256SUMS`
+- `scripts/validate-release.mjs` — validates semantic version, matching `vX.Y.Z` tag, and `CHANGELOG.md` section
+- `scripts/release-notes.mjs` — extracts the current version's changelog section to `.output/release-notes.md`
+- `scripts/sign-amo.mjs` — signs the packaged extension with AMO unlisted using `WEB_EXT_API_KEY`/`WEB_EXT_API_SECRET`
+- `CHANGELOG.md` — versioned release history; required for release validation
+- `.releaserc.yml` — `release-skills` configuration for versioning, changelog, tags, and package verification hook
 - `mise.toml` — pinned Node and Task versions
-- `Taskfile.yml` — thin wrappers over npm scripts; CI runs `task check`
-- `.github/workflows/check.yml` — GitHub Actions check on PRs and `main`
+- `Taskfile.yml` — canonical local and CI task surface over npm scripts and release scripts
+- `.github/workflows/check.yml` — GitHub Actions check and unsigned artifact upload on PRs and `main`
+- `.github/workflows/release.yml` — tag-triggered validation, packaging, AMO unlisted signing, and GitHub Release publication
 - `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
 - `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`, `/team-feature`
@@ -29,15 +36,17 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 ## Commands
 
 - `mise install` — install pinned Node and Task
-- `task check` — same gate as `npm run check`; used in CI
-- `npm run dev` — WXT dev mode for Firefox with reload-on-change
-- `npm run build` — production build to `.output/firefox-mv3/`
-- `npm run build:chrome` — Chrome build to `.output/chrome-mv3/`
-- `npm run typecheck` — `wxt prepare && tsc --noEmit`
-- `npm run test` — Vitest run
-- `npm run lint` — build + `web-ext lint` on `.output/firefox-mv3`
-- `npm run check` — typecheck + tests + lint (use before every commit)
-- `npm run serve` — serve `test/test.html` at http://localhost:8765/test.html
+- `task check` — typecheck, tests, build, and lint; used in CI and before commits
+- `task dev` — WXT dev mode for Firefox with reload-on-change
+- `task build` — production build to `.output/firefox-mv3/`
+- `task build:chrome` — Chrome build to `.output/chrome-mv3/`
+- `task package` — build, package, verify Firefox archives/manifest, and write `SHA256SUMS` (alias `task zip`)
+- `task verify:artifact` — re-verify packaged artifacts and regenerate checksums; requires `unzip`
+- `task sign` — package and sign with AMO unlisted; requires `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`
+- `task release:validate` — validate package version, optional `TAG`, and `CHANGELOG.md` entry
+- `task release:notes` — write the current changelog section to `.output/release-notes.md`
+- `task typecheck` / `task test` / `task lint` / `task serve` — individual development tasks
+- npm scripts remain available as implementation details; use Taskfile tasks in docs and CI
 
 ## Feature workflow
 
@@ -83,6 +92,9 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `t
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
 - Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.
 - Do not add dependencies unless needed; package installs are recorded in `package.json`.
+- `package.json` `version` is the source of truth; WXT generates the manifest version. Never edit a generated manifest. Releases require a matching `v<version>` tag and `## <version>` section in `CHANGELOG.md`.
+- Release artifacts live under `.output/`: unsigned Firefox zip, sources zip, optional AMO-signed `.xpi`, and `SHA256SUMS`. Do not commit artifacts or AMO secrets.
+- `Taskfile.yml` is the canonical command surface; keep docs and CI aligned with it. Release signing runs through `task sign` and the tag-triggered GitHub Actions workflow.
 
 ## Known future work
 

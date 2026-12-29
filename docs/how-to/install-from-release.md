@@ -1,0 +1,31 @@
+# Install, update, or uninstall Ygana from a release
+
+Ygana releases are published on [GitHub Releases](https://github.com/yaikohi/ygana-firefox/releases). Each release provides a signed Firefox build, an unsigned build, a source archive, and checksums.
+
+## Install
+
+1. Open the [latest release](https://github.com/yaikohi/ygana-firefox/releases/latest).
+2. Download `ygana-firefox-<version>-firefox.xpi`, `ygana-firefox-<version>-firefox.zip`, `ygana-firefox-<version>-sources.zip`, and `SHA256SUMS` into the same directory.
+3. Verify the downloads:
+   ```sh
+   sha256sum -c SHA256SUMS
+   ```
+4. In Firefox, open `about:addons`, click the gear menu, choose **Install Add-on From File…**, and select `ygana-firefox-<version>-firefox.xpi`. Confirm the installation.
+5. Pin or show the Ygana toolbar button if it is not visible in the toolbar.
+
+The `.xpi` is signed through AMO's unlisted channel; it is installed permanently by Firefox without disabling extension verification. The `-firefox.zip` is the unsigned build for development and CI. The `-sources.zip` is the source archive uploaded alongside AMO signing.
+
+For a temporary development install, use `about:debugging#/runtime/this-firefox` and load `.output/firefox-mv3/manifest.json` from a checkout instead.
+
+## Update
+
+Manual updates use the same steps as installation: download the newer signed `.xpi` and install it from `about:addons`. Firefox replaces the existing Ygana installation while keeping its stored per-site and appearance settings. There is no automatic update channel yet.
+
+## Uninstall
+
+Open `about:addons`, find **Ygana**, open its menu, and choose **Remove**.
+
+## Related
+
+- [Cut a release](cut-a-release.md)
+- [Build artifacts and commands](../reference/build-artifacts-and-commands.md)

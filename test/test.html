@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ygana test page</title>
+    <style>
+      body { font-family: sans-serif; max-width: 46rem; margin: 2rem auto; line-height: 2; }
+      ruby.ygana-ruby rt { font-size: 0.55em; color: #06c; }
+      .note { color: #666; }
+    </style>
+  </head>
+  <body>
+    <h1>Ygana テストページ</h1>
+    <p id="static">今日はいい天気ですね。私は日本語を勉強しています。</p>
+    <p>カタカナとひらがなだけの文はそのままです。</p>
+    <p>Mixed English と 日本語 の文も大丈夫です。 😀</p>
+    <p>食べる、飲む、行く、来る、見る、聞く。</p>
+    <p class="note">Already annotated: <ruby>漢字<rt>かんじ</rt></ruby> should be left alone.</p>
+    <pre><code>const 漢字 = "not touched";</code></pre>
+    <p><input value="漢字の入力欄は触らない" /></p>
+    <p><button id="add">Add dynamic sentence</button></p>
+    <div id="dynamic"></div>
+    <script>
+      document.getElementById("add").addEventListener("click", () => {
+        const p = document.createElement("p");
+        p.textContent = "動的に追加された文章でも振り仮名が付きます。";
+        document.getElementById("dynamic").append(p);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "ygana-firefox",
+  "version": "0.1.0",
+  "description": "Firefox extension that adds furigana above Japanese kanji on web pages.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "lint": "web-ext lint --source-dir extension",
+    "serve": "node scripts/serve.mjs",
+    "run": "web-ext run --source-dir extension --start-url http://localhost:8765/test.html",
+    "test": "npm run lint"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "kuromoji": "^0.1.2"
+  },
+  "devDependencies": {
+    "web-ext": "^10.10.0"
+  }
+}

@@ -1,8 +1,13 @@
 const KANJI = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005]/;
+const KANJI_GLOBAL = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005]/g;
 const JAPANESE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005]/;
 
 export function containsKanji(text: string): boolean {
   return KANJI.test(text);
+}
+
+export function extractKanji(text: string): string[] {
+  return text.match(KANJI_GLOBAL) ?? [];
 }
 
 export function containsJapanese(text: string): boolean {

@@ -1,0 +1,196 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeBrowser } from "wxt/testing/fake-browser";
+import { SITE_STATE_MESSAGE } from "../../src/core/site-state";
+import { APPEARANCE_KEY } from "../../src/core/appearance";
+import type { Token } from "../../src/core/annotate";
+import type { JapaneseTokenizer } from "../../src/core/tokenizer";
+import type { KanjiDictionary } from "../../src/core/dictionary";
+
+const loadTokenizer = vi.fn();
+const loadKanjiDictionary = vi.fn();
+
+vi.mock("../../src/core/tokenizer", () => ({
+  loadTokenizer: (...args: unknown[]) => loadTokenizer(...args),
+}));
+
+vi.mock("../../src/dom/dictionary-loader", () => ({
+  loadKanjiDictionary: (...args: unknown[]) => loadKanjiDictionary(...args),
+}));
+
+import content from "../../src/entrypoints/content";
+
+const startContent = () => (content as unknown as { main: () => void }).main();
+const happyDom = (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM;
+
+const tokenizerDictionary: Record<string, [string, string | undefined][]> = {
+  "今日はいい天気ですね。": [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+    ["いい", "イイ"],
+    ["天気", "テンキ"],
+    ["です", "デス"],
+    ["ね", "ネ"],
+    ["。", "。"],
+  ],
+};
+
+const kanjiDictionary: KanjiDictionary = {
+  今: { on: ["コン", "キン"], kun: ["いま"], meanings: ["now"] },
+  日: { on: ["ニチ", "ジツ"], kun: ["ひ"], meanings: ["day", "sun"] },
+  天: { on: ["テン"], kun: ["てん"], meanings: ["heavens", "sky"] },
+  気: { on: ["キ", "ケ"], kun: [], meanings: ["spirit", "mind"] },
+};
+
+function fakeTokenizer(): JapaneseTokenizer {
+  return {
+    tokenize(text: string): readonly Token[] {
+      const entry = tokenizerDictionary[text];
+      if (!entry) throw new Error(`unexpected tokenize input: ${text}`);
+      return entry.map(([surface_form, reading]) => ({ surface_form, reading }));
+    },
+  };
+}
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 16; i++) await Promise.resolve();
+}
+
+function tooltipElement(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(".ygana-dictionary-tooltip");
+}
+
+function entryKanji(): (string | null)[] {
+  return [...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) =>
+    entry.getAttribute("data-kanji"),
+  );
+}
+
+describe("content dictionary tooltip", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    fakeBrowser.reset();
+    loadTokenizer.mockReset();
+    loadTokenizer.mockResolvedValue(fakeTokenizer());
+    loadKanjiDictionary.mockReset();
+    loadKanjiDictionary.mockResolvedValue(kanjiDictionary);
+    happyDom.setURL("http://localhost:8765/test.html");
+    document.head.innerHTML = "";
+    document.body.innerHTML = "";
+    document.documentElement.className = "";
+  });
+
+  afterEach(async () => {
+    await fakeBrowser.runtime.onMessage.trigger(
+      { type: SITE_STATE_MESSAGE, hostname: "localhost", enabled: false },
+      {},
+      () => {},
+    );
+    await settle();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("lazily loads the dictionary once and reuses it for later tooltips", async () => {
+    document.body.innerHTML = "<p id='target'>今日はいい天気ですね。</p>";
+    startContent();
+    await settle();
+    expect(loadKanjiDictionary).not.toHaveBeenCalled();
+
+    const rubies = [...document.querySelectorAll<HTMLElement>("ruby.ygana-ruby")];
+    expect(rubies).toHaveLength(2);
+    expect(rubies.every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
+
+    rubies[0]!.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    expect(loadKanjiDictionary).toHaveBeenCalledTimes(1);
+    expect(loadKanjiDictionary.mock.calls[0]?.[0]).toEqual(
+      expect.stringContaining("/data/kanjidic2.json.gz"),
+    );
+    expect(entryKanji()).toEqual(["今", "日"]);
+    expect(tooltipElement()?.hidden).toBe(false);
+
+    rubies[0]!.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    expect(tooltipElement()?.hidden).toBe(true);
+
+    rubies[1]!.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(loadKanjiDictionary).toHaveBeenCalledTimes(1);
+    expect(entryKanji()).toEqual(["天", "気"]);
+    expect(tooltipElement()?.hidden).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(tooltipElement()?.hidden).toBe(true);
+  });
+
+  it("refreshes a visible tooltip when the reading script changes", async () => {
+    document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
+    startContent();
+    await settle();
+
+    const ruby = document.querySelector<HTMLElement>("ruby.ygana-ruby");
+    if (!ruby) throw new Error("missing ruby");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()?.textContent).toContain("こん");
+    expect(tooltipElement()?.textContent).toContain("いま");
+
+    await fakeBrowser.storage.local.set({
+      [APPEARANCE_KEY]: { readingScript: "katakana" },
+    });
+    await settle();
+    expect(tooltipElement()?.textContent).toContain("コン");
+    expect(tooltipElement()?.textContent).toContain("イマ");
+  });
+
+  it("reports load failures safely, retries, and does not break annotations", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    loadKanjiDictionary
+      .mockRejectedValueOnce(new Error("dictionary failed"))
+      .mockResolvedValue(kanjiDictionary);
+    document.body.innerHTML = "<p id='target'>今日はいい天気ですね。</p>";
+    startContent();
+    await settle();
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(2);
+
+    const ruby = document.querySelector<HTMLElement>("ruby.ygana-ruby");
+    if (!ruby) throw new Error("missing ruby");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(warn).toHaveBeenCalled();
+    expect(tooltipElement()?.hidden ?? true).toBe(true);
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(2);
+
+    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(loadKanjiDictionary).toHaveBeenCalledTimes(2);
+    expect(entryKanji()).toEqual(["今", "日"]);
+    expect(tooltipElement()?.hidden).toBe(false);
+  });
+
+  it("removes the tooltip and listeners when the site toggles off", async () => {
+    document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
+    startContent();
+    await settle();
+
+    const ruby = document.querySelector<HTMLElement>("ruby.ygana-ruby");
+    if (!ruby) throw new Error("missing ruby");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()).not.toBeNull();
+
+    await fakeBrowser.runtime.onMessage.trigger(
+      { type: SITE_STATE_MESSAGE, hostname: "localhost", enabled: false },
+      {},
+      () => {},
+    );
+    await settle();
+    expect(tooltipElement()).toBeNull();
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(0);
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()).toBeNull();
+  });
+});

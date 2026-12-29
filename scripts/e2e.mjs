@@ -535,6 +535,128 @@ async function runSmokeTest() {
       assert.equal(excluded.translateText, "翻訳しない領域の漢字は触らない", "translate text");
       assert.equal(excluded.translateRubyCount, 0, "translate ruby");
 
+      const hoverStarted = await client.execute(`
+        const ruby = document.querySelector("#static ruby.ygana-ruby");
+        if (!ruby) return false;
+        ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+        return true;
+      `);
+      assert.equal(hoverStarted, true, "hovered ruby exists");
+      const tooltip = await page.waitFor(
+        "hover dictionary tooltip",
+        `
+          const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+          if (!tooltip || tooltip.hidden) return null;
+          const entries = [...tooltip.querySelectorAll(".ygana-dictionary-entry")].map((entry) => ({
+            kanji: entry.getAttribute("data-kanji"),
+            text: entry.textContent ?? "",
+          }));
+          const style = getComputedStyle(tooltip);
+          const rect = tooltip.getBoundingClientRect();
+          return {
+            entries,
+            text: tooltip.textContent ?? "",
+            position: style.position,
+            pointerEvents: style.pointerEvents,
+            left: parseFloat(style.left),
+            top: parseFloat(style.top),
+            rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+            viewport: { width: innerWidth, height: innerHeight },
+          };
+        `,
+        (value) => value !== null,
+      );
+      assert.deepEqual(
+        tooltip.entries.map((entry) => entry.kanji),
+        ["今", "日"],
+        "tooltip entries in base-text order",
+      );
+      for (const expected of ["今", "日", "こん", "いま", "にち", "ひ", "now", "day"]) {
+        assert.ok(tooltip.text.includes(expected), `tooltip includes ${expected}`);
+      }
+      assert.equal(tooltip.position, "fixed", "tooltip position");
+      assert.equal(tooltip.pointerEvents, "none", "tooltip pointer events");
+      assert.ok(Number.isFinite(tooltip.left) && Number.isFinite(tooltip.top), "tooltip position values");
+      assert.ok(tooltip.left >= 0 && tooltip.left <= tooltip.viewport.width, "tooltip left in viewport");
+      assert.ok(tooltip.top >= 0 && tooltip.top <= tooltip.viewport.height, "tooltip top in viewport");
+      assert.ok(tooltip.rect.left >= -1, "tooltip rect left in viewport");
+      assert.ok(tooltip.rect.top >= -1, "tooltip rect top in viewport");
+      assert.ok(tooltip.rect.right <= tooltip.viewport.width + 1, "tooltip rect right in viewport");
+      assert.ok(tooltip.rect.bottom <= tooltip.viewport.height + 1, "tooltip rect bottom in viewport");
+
+      await delay(400);
+      const tooltipAfterObserver = await client.execute(`
+        const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+        return tooltip
+          ? {
+              rubyCount: tooltip.querySelectorAll("ruby").length,
+              entryCount: tooltip.querySelectorAll(".ygana-dictionary-entry").length,
+              entries: [...tooltip.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji")),
+              staticRubyCount: document.querySelectorAll("#static ruby.ygana-ruby").length,
+            }
+          : null;
+      `);
+      assert.deepEqual(
+        tooltipAfterObserver,
+        { rubyCount: 0, entryCount: 2, entries: ["今", "日"], staticRubyCount: staticExpected.length },
+        "tooltip excluded from annotation processing",
+      );
+
+      await client.execute(`
+        const ruby = document.querySelector("#static ruby.ygana-ruby");
+        ruby?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+        return true;
+      `);
+      await page.waitFor(
+        "tooltip hidden after pointerout",
+        `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? tooltip.hidden : null;`,
+        (value) => value === true,
+      );
+
+      const focusedRuby = await client.execute(`
+        const ruby = document.querySelector("#static ruby.ygana-ruby");
+        if (!ruby) return false;
+        ruby.focus();
+        return document.activeElement === ruby;
+      `);
+      assert.equal(focusedRuby, true, "ruby receives keyboard focus");
+      await page.waitFor(
+        "focus dictionary tooltip",
+        `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? !tooltip.hidden : false;`,
+        (value) => value === true,
+      );
+      await client.execute(`
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        return true;
+      `);
+      await page.waitFor(
+        "tooltip hidden after Escape",
+        `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? tooltip.hidden : null;`,
+        (value) => value === true,
+      );
+      await client.execute(`document.querySelector("#static ruby.ygana-ruby")?.blur(); return true;`);
+
+      await client.execute(`
+        const siteRuby = document.querySelector("ruby:not(.ygana-ruby)");
+        siteRuby?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+        return true;
+      `);
+      await delay(300);
+      const siteRubyAfterHover = await client.execute(`
+        const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+        const siteRuby = document.querySelector("ruby:not(.ygana-ruby)");
+        return {
+          tooltipHidden: tooltip ? tooltip.hidden : null,
+          siteRubyHtml: siteRuby?.outerHTML ?? null,
+        };
+      `);
+      assert.equal(siteRubyAfterHover.tooltipHidden, true, "site ruby does not show tooltip");
+      assert.equal(
+        siteRubyAfterHover.siteRubyHtml,
+        "<ruby>漢字<rt>かんじ</rt></ruby>",
+        "site ruby untouched by tooltip hover",
+      );
+
       await client.execute(`document.getElementById("add").click(); return true;`);
       const dynamicState = await page.waitForState(
         "dynamic annotations",
@@ -678,15 +800,24 @@ async function runSmokeTest() {
             form: Boolean(document.getElementById("appearance-form")),
             hiragana: hiragana.checked,
             katakana: katakana.checked,
+            hoverOnly: document.getElementById("hover-only")?.checked ?? null,
           };
         `,
-        (state) => state !== null && state.form && state.hiragana && !state.katakana,
+        (state) =>
+          state !== null &&
+          state.form &&
+          state.hiragana &&
+          !state.katakana &&
+          state.hoverOnly === false,
       );
 
       await client.execute(`
         const input = document.querySelector('input[name="readingScript"][value="katakana"]');
         input.checked = true;
         input.dispatchEvent(new Event("change", { bubbles: true }));
+        const hoverOnly = document.getElementById("hover-only");
+        hoverOnly.checked = true;
+        hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
         return true;
       `);
       await page.waitFor(
@@ -699,14 +830,21 @@ async function runSmokeTest() {
             status,
             hiragana: hiragana?.checked ?? null,
             katakana: katakana?.checked ?? null,
+            hoverOnly: document.getElementById("hover-only")?.checked ?? null,
           };
         `,
-        (state) => state !== null && state.status === "Saved." && state.katakana && !state.hiragana,
+        (state) =>
+          state !== null &&
+          state.status === "Saved." &&
+          state.katakana &&
+          !state.hiragana &&
+          state.hoverOnly === true,
       );
       const storedAppearance = await client.execute(`
         return browser.storage.local.get("appearance").then((stored) => stored.appearance ?? null);
       `);
       assert.equal(storedAppearance?.readingScript, "katakana", "stored reading script");
+      assert.equal(storedAppearance?.hoverOnly, true, "stored hover-only mode");
 
       await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
       const liveState = await page.waitForState(
@@ -717,6 +855,85 @@ async function runSmokeTest() {
       assert.deepEqual(liveState.pairs, spaKatakanaExpected, "live katakana readings");
       assert.equal(liveState.baseText, spacedText, "live update base text");
       assert.equal(liveState.nestedRubyCount, 0, "live update nested ruby");
+      await page.waitFor(
+        "hover-only class after options change",
+        `return document.documentElement.classList.contains("ygana-hover-only");`,
+        (value) => value === true,
+      );
+      const hoverOnlyState = await client.execute(`
+        const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
+        const rt = ruby?.querySelector("rt");
+        return ruby && rt
+          ? {
+              visibility: getComputedStyle(rt).visibility,
+              tabindex: ruby.getAttribute("tabindex"),
+            }
+          : null;
+      `);
+      assert.deepEqual(
+        hoverOnlyState,
+        { visibility: "hidden", tabindex: "0" },
+        "hover-only hides readings and keeps Ygana rubies focusable",
+      );
+      const hoverOnlyFocused = await client.execute(`
+        const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
+        if (!ruby) return false;
+        ruby.focus();
+        return document.activeElement === ruby;
+      `);
+      assert.equal(hoverOnlyFocused, true, "hover-only ruby receives focus");
+      const hoverOnlyTooltip = await page.waitFor(
+        "hover-only focus tooltip",
+        `
+          const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
+          const rt = ruby?.querySelector("rt");
+          const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+          if (!ruby || !rt || !tooltip || tooltip.hidden) return null;
+          return {
+            visibility: getComputedStyle(rt).visibility,
+            entries: [...tooltip.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji")),
+            text: tooltip.textContent ?? "",
+          };
+        `,
+        (value) => value !== null,
+      );
+      assert.equal(hoverOnlyTooltip.visibility, "visible", "focused hover-only reading visible");
+      assert.deepEqual(hoverOnlyTooltip.entries, ["新"], "focused tooltip entry");
+      assert.ok(hoverOnlyTooltip.text.includes("シン"), "tooltip uses katakana readings");
+      assert.ok(hoverOnlyTooltip.text.includes("アタラ.シイ"), "tooltip includes katakana kun reading");
+      await client.execute(`
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        return true;
+      `);
+      await page.waitFor(
+        "tooltip hidden after Escape in hover-only",
+        `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? tooltip.hidden : null;`,
+        (value) => value === true,
+      );
+      const focusAfterEscape = await client.execute(`
+        const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
+        const rt = ruby?.querySelector("rt");
+        return ruby && rt
+          ? {
+              active: document.activeElement === ruby,
+              visibility: getComputedStyle(rt).visibility,
+            }
+          : null;
+      `);
+      assert.deepEqual(
+        focusAfterEscape,
+        { active: true, visibility: "visible" },
+        "Escape hides tooltip without clearing focused reading",
+      );
+      await client.execute(`document.querySelector("#spa-text ruby.ygana-ruby")?.blur(); return true;`);
+      await page.waitFor(
+        "reading hidden after blur in hover-only",
+        `
+          const rt = document.querySelector("#spa-text ruby.ygana-ruby rt");
+          return rt ? getComputedStyle(rt).visibility : null;
+        `,
+        (value) => value === "hidden",
+      );
       const liveMarker = await client.execute(`
         return {
           marker: window.__yganaE2eMarker ?? null,
@@ -734,6 +951,26 @@ async function runSmokeTest() {
       );
       assert.equal(reloadedState.baseText, staticText, "reloaded base text");
       assert.equal(reloadedState.nestedRubyCount, 0, "reloaded nested ruby");
+      await page.waitFor(
+        "persisted hover-only class after reload",
+        `return document.documentElement.classList.contains("ygana-hover-only");`,
+        (value) => value === true,
+      );
+      const reloadedHoverOnly = await client.execute(`
+        const ruby = document.querySelector("#static ruby.ygana-ruby");
+        const rt = ruby?.querySelector("rt");
+        return ruby && rt
+          ? {
+              visibility: getComputedStyle(rt).visibility,
+              tabindex: ruby.getAttribute("tabindex"),
+            }
+          : null;
+      `);
+      assert.deepEqual(
+        reloadedHoverOnly,
+        { visibility: "hidden", tabindex: "0" },
+        "hover-only persisted after reload",
+      );
 
       await client.request("WebDriver:SwitchToWindow", { handle: optionsHandle });
       await client.navigate(optionsUrl);
@@ -743,9 +980,17 @@ async function runSmokeTest() {
           const hiragana = document.querySelector('input[name="readingScript"][value="hiragana"]');
           const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
           if (!hiragana || !katakana) return null;
-          return { hiragana: hiragana.checked, katakana: katakana.checked };
+          return {
+            hiragana: hiragana.checked,
+            katakana: katakana.checked,
+            hoverOnly: document.getElementById("hover-only")?.checked ?? null,
+          };
         `,
-        (state) => state !== null && state.katakana && !state.hiragana,
+        (state) =>
+          state !== null &&
+          state.katakana &&
+          !state.hiragana &&
+          state.hoverOnly === true,
       );
       const reloadedStoredAppearance = await client.execute(`
         return browser.storage.local.get("appearance").then((stored) => stored.appearance ?? null);
@@ -754,6 +999,11 @@ async function runSmokeTest() {
         reloadedStoredAppearance?.readingScript,
         "katakana",
         "stored reading script after reload",
+      );
+      assert.equal(
+        reloadedStoredAppearance?.hoverOnly,
+        true,
+        "stored hover-only mode after reload",
       );
     } catch (error) {
       failure = error;

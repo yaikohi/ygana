@@ -25,6 +25,7 @@ const EXCLUDED_SELECTOR = [
   '[contenteditable="true"]',
   '[contenteditable="plaintext-only"]',
   '[translate="no"]',
+  "[data-ygana-tooltip]",
 ].join(", ");
 
 export function isExcluded(node: Node): boolean {

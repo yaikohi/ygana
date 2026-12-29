@@ -13,7 +13,6 @@ export interface Annotator {
 export interface AnnotatorOptions {
   isActive?: () => boolean;
   getReadingScript?: () => ReadingScript;
-  isHoverOnly?: () => boolean;
 }
 
 function convertReading(text: string, script: ReadingScript): string {
@@ -81,16 +80,15 @@ export function createAnnotator(
   const seen = new WeakMap<Text, string>();
   const isActive = options.isActive ?? (() => true);
   const getReadingScript = options.getReadingScript ?? (() => "hiragana");
-  const isHoverOnly = options.isHoverOnly ?? (() => false);
 
   function makeRuby(surface: string, reading: string): HTMLElement {
     const ruby = document.createElement("ruby");
     ruby.className = "ygana-ruby";
+    ruby.setAttribute("tabindex", "0");
     ruby.append(document.createTextNode(surface));
     const rt = document.createElement("rt");
     rt.textContent = reading;
     ruby.append(rt);
-    if (isHoverOnly()) ruby.setAttribute("tabindex", "0");
     return ruby;
   }
 

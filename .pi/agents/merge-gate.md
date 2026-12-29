@@ -26,4 +26,4 @@ Decide whether the branch is good enough to merge to `main`. Return `VERDICT: ME
 - The branch contains clean, atomic Conventional Commits, excludes unrelated or secret files, and is suitable to merge into `main`.
 - The final commits on `main` will be consistent; merging must not leave a broken tree.
 
-Do not perform the merge or push. End with `VERDICT: MERGE` or `VERDICT: BLOCK`, a concise justification, required actions when blocked, and the exact merge command to use after user approval. Merging to `main` always requires the user's explicit approval.
+Do not perform the merge or push. End with `VERDICT: MERGE` or `VERDICT: BLOCK`, a concise justification, and required actions when blocked. On `VERDICT: MERGE`, the workflow's integration step will push the branch, open a pull request, wait for CI, and merge to `main` only if the required check passes.

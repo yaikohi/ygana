@@ -18,6 +18,6 @@ Read `AGENTS.md`, `PLAN.md`, and the assigned spec before editing. Work on the a
 
 Implement only the spec's scope. Follow every invariant in `AGENTS.md`, keep the smallest coherent change, and match the existing structure. Write tests for the behaviour and update the docs, spec status, and `PLAN.md` as required.
 
-Run `npm run check` before reporting completion, plus any manual Firefox check you can genuinely perform. If a required manual check cannot be performed, record it as pending rather than claiming it passed. Commit atomically with Conventional Commits on the feature branch. Do not merge to `main`, push, or rewrite shared history.
+Run `npm run check` before reporting completion, plus any manual Firefox check you can genuinely perform. If a required manual check cannot be performed, record it as pending rather than claiming it passed. Commit atomically with Conventional Commits on the feature branch. Do not push, merge to `main`, or rewrite shared history; the integration step handles push and merge.
 
 Return: branch name, commits created, files changed, exact checks run and their results, manual verification done or still pending, and any blockers, deviations, or decisions needed.

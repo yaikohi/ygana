@@ -12,12 +12,16 @@
 
 Ygana has an options page reachable from Firefox's extension details (**Preferences**/`Options` in `about:addons`, or **Options** in `about:debugging`).
 
+The page is grouped into **Furigana appearance on web pages** (Theme and Furigana colors), **Readings** (Reading script and Reading visibility), and **Dictionary** (Dictionary tooltip), with a live **Preview** and a **Reset to defaults** button.
+
+- **Preview**: always shows readings, even when hover-only is enabled, and updates with theme, colors, reading script, and visibility settings.
 - **Theme**: `Auto` (follow `prefers-color-scheme`), `Light`, or `Dark`.
+- **Furigana colors**: native color inputs for **Light theme furigana color** and **Dark theme furigana color**, with hex readouts beside them. Readings use an opaque white background in light theme and black in dark theme.
 - **Reading script**: `Hiragana` (default) or `Katakana` for furigana readings.
-- **Reading visibility**: **Hide readings until hover or keyboard focus** (on by default). When enabled, Ygana `<rt>` readings are visually hidden until the annotated `<ruby>` is hovered or receives keyboard focus. Ygana's own `<ruby class="ygana-ruby">` elements are focusable with `tabindex="0"` so keyboard focus can reach them and show the hover dictionary tooltip; site-provided `<ruby>` elements are never modified. Moving the pointer or keyboard focus away hides the reading again without changing base text or duplicating annotations.
+- **Reading visibility**: **Show readings only on hover or focus** (on by default). When enabled, Ygana `<rt>` readings are visually hidden until the annotated `<ruby>` is hovered or receives keyboard focus. Ygana's own `<ruby class="ygana-ruby">` elements are focusable with `tabindex="0"` so keyboard focus can reach them and show the hover dictionary tooltip; site-provided `<ruby>` elements are never modified. Moving the pointer or keyboard focus away hides the reading again without changing base text or duplicating annotations.
 - **Dictionary tooltip**: **Show individual kanji entries below the matching word** (on by default). The tooltip always shows the matching word entry first when data exists; turn this off to show only the word entry and skip loading KANJIDIC2.
-- **Light theme furigana color** and **Dark theme furigana color**: native color inputs.
-- Changes save automatically to `browser.storage.local` and update open tabs immediately without reloading. Changing the reading script updates existing Ygana `<rt>` readings and later dynamic annotations; site-provided `<ruby>` elements are untouched. Hover-only mode applies to existing and later dynamic Ygana annotations and works together with color and reading-script changes. Toggling individual kanji entries refreshes a visible dictionary tooltip live.
+- **Reset to defaults**: restores all appearance and reading settings to their defaults.
+- Changes save automatically to `browser.storage.local` and update open tabs immediately without reloading. The status line announces saving, saved, and reset states; a failed save rolls back to the last saved values and announces an error, while a failed load keeps defaults visible and offers **Try again**. Changing the reading script updates existing Ygana `<rt>` readings and later dynamic annotations; site-provided `<ruby>` elements are untouched. Hover-only mode applies to existing and later dynamic Ygana annotations and works together with color and reading-script changes. Toggling individual kanji entries refreshes a visible dictionary tooltip live.
 
 ## Storage
 

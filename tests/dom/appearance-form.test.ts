@@ -2,9 +2,14 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { APPEARANCE_KEY, APPEARANCE_VERSION } from "../../src/core/appearance";
-import { createAppearanceStore } from "../../src/dom/appearance-store";
-import { initAppearanceForm } from "../../src/dom/appearance-form";
+import {
+  APPEARANCE_KEY,
+  APPEARANCE_VERSION,
+  DEFAULT_APPEARANCE,
+  type AppearanceSettings,
+} from "../../src/core/appearance";
+import { createAppearanceStore, type AppearanceStore } from "../../src/dom/appearance-store";
+import { initAppearanceForm, readAppearanceForm } from "../../src/dom/appearance-form";
 
 const optionsHtml = readFileSync(
   resolve(process.cwd(), "src/entrypoints/options/index.html"),
@@ -218,5 +223,207 @@ describe("options appearance form", () => {
     ).toBe(true);
     expect(reloadedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(reloadedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(false);
+  });
+
+  it("groups appearance controls, explains settings, and shows a live preview", async () => {
+    const doc = parseOptionsPage();
+    expect(doc.querySelector("#appearance-heading")?.textContent).toBe(
+      "Furigana appearance on web pages",
+    );
+    const legends = [...doc.querySelectorAll("legend")].map((legend) => legend.textContent?.trim());
+    expect(legends).toContain("Furigana colors");
+    expect(legends.indexOf("Furigana colors")).toBe(legends.indexOf("Theme") + 1);
+    expect(doc.querySelector("#light-color")?.closest("fieldset")?.querySelector("legend")?.textContent).toBe(
+      "Furigana colors",
+    );
+    expect(doc.querySelector("#dark-color")?.closest("fieldset")?.querySelector("legend")?.textContent).toBe(
+      "Furigana colors",
+    );
+    expect(doc.querySelector("#hover-only")?.closest("label")?.textContent).toContain(
+      "Show readings only on hover or focus",
+    );
+    expect(doc.querySelector("#hover-only")?.closest("label")?.textContent).not.toContain("Hide");
+    expect(doc.querySelectorAll(".hint").length).toBeGreaterThanOrEqual(5);
+    expect(doc.querySelector("#preview-reading")?.textContent).toBe("じょうほう");
+    expect(doc.querySelector("#reset-defaults")?.textContent).toBe("Reset to defaults");
+    expect(doc.querySelector("#load-error")?.hasAttribute("hidden")).toBe(true);
+
+    await initAppearanceForm(doc, createAppearanceStore(fakeBrowser.storage.local));
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
+    expect(doc.querySelector("#dark-color-value")?.textContent).toBe("#8ab4f8");
+    expect(doc.documentElement.dataset.theme).toBe("light");
+    expect(doc.querySelector<HTMLElement>("#preview")?.dataset.theme).toBe("light");
+
+    const katakana = doc.querySelector<HTMLInputElement>(
+      'input[name="readingScript"][value="katakana"]',
+    );
+    if (!katakana) throw new Error("missing katakana radio");
+    katakana.checked = true;
+    katakana.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(doc.querySelector("#preview-reading")?.textContent).toBe("ジョウホウ");
+
+    const dark = doc.querySelector<HTMLInputElement>('input[value="dark"]');
+    if (!dark) throw new Error("missing dark radio");
+    dark.checked = true;
+    dark.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(doc.documentElement.dataset.theme).toBe("dark");
+    expect(doc.querySelector<HTMLElement>("#preview")?.dataset.theme).toBe("dark");
+  });
+
+  it("shows color values and resets saved settings to defaults", async () => {
+    const doc = parseOptionsPage();
+    await initAppearanceForm(doc, createAppearanceStore(fakeBrowser.storage.local));
+
+    const lightColor = doc.querySelector<HTMLInputElement>("#light-color");
+    if (!lightColor) throw new Error("missing light color input");
+    lightColor.value = "#123456";
+    lightColor.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#123456");
+    lightColor.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect((await fakeBrowser.storage.local.get(APPEARANCE_KEY))[APPEARANCE_KEY]).toEqual({
+      ...DEFAULT_APPEARANCE,
+      lightColor: "#123456",
+      version: APPEARANCE_VERSION,
+    });
+
+    const reset = doc.querySelector<HTMLButtonElement>("#reset-defaults");
+    if (!reset) throw new Error("missing reset button");
+    reset.dispatchEvent(new Event("click", { bubbles: true }));
+    await settle();
+
+    expect((await fakeBrowser.storage.local.get(APPEARANCE_KEY))[APPEARANCE_KEY]).toEqual({
+      ...DEFAULT_APPEARANCE,
+      version: APPEARANCE_VERSION,
+    });
+    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
+    expect(doc.querySelector("#preview-reading")?.textContent).toBe("じょうほう");
+    expect(doc.getElementById("status")?.textContent).toBe("Defaults restored.");
+  });
+
+  it("falls back to each color default when a color input is missing", () => {
+    const doc = parseOptionsPage();
+    doc.querySelector("#light-color")?.remove();
+    doc.querySelector("#dark-color")?.remove();
+    const settings = readAppearanceForm(doc);
+    expect(settings.lightColor).toBe(DEFAULT_APPEARANCE.lightColor);
+    expect(settings.darkColor).toBe(DEFAULT_APPEARANCE.darkColor);
+  });
+
+  it("renders defaults and disables controls while saved settings load", async () => {
+    let resolveLoad!: (value: AppearanceSettings) => void;
+    const store: AppearanceStore = {
+      get: () =>
+        new Promise<AppearanceSettings>((resolve) => {
+          resolveLoad = resolve;
+        }),
+      save: async (settings) => settings,
+    };
+    const doc = parseOptionsPage();
+    const pending = initAppearanceForm(doc, store);
+
+    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.disabled).toBe(true);
+    expect(doc.querySelector<HTMLButtonElement>("#reset-defaults")?.disabled).toBe(true);
+
+    resolveLoad({ ...DEFAULT_APPEARANCE, theme: "dark" });
+    await pending;
+
+    expect(doc.querySelector<HTMLInputElement>('input[value="dark"]')?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="dark"]')?.disabled).toBe(false);
+    expect(doc.documentElement.dataset.theme).toBe("dark");
+  });
+
+  it("shows a visible load error and retries loading saved settings", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let attempts = 0;
+    const store: AppearanceStore = {
+      get: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("storage offline");
+        return { ...DEFAULT_APPEARANCE, theme: "dark", readingScript: "katakana" };
+      },
+      save: async (settings) => settings,
+    };
+    const doc = parseOptionsPage();
+    const initial = await initAppearanceForm(doc, store);
+
+    expect(initial).toEqual(DEFAULT_APPEARANCE);
+    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.disabled).toBe(false);
+    expect(doc.querySelector("#load-error")?.hasAttribute("hidden")).toBe(false);
+    expect(doc.querySelector("#load-error")?.textContent).toContain("Could not load saved settings");
+
+    const retry = doc.querySelector<HTMLButtonElement>("#retry-load");
+    if (!retry) throw new Error("missing retry button");
+    retry.dispatchEvent(new Event("click", { bubbles: true }));
+    await settle();
+
+    expect(attempts).toBe(2);
+    expect(doc.querySelector("#load-error")?.hasAttribute("hidden")).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="dark"]')?.checked).toBe(true);
+    expect(doc.querySelector("#preview-reading")?.textContent).toBe("ジョウホウ");
+  });
+
+  it("restores the last saved values and announces an error when saving fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store: AppearanceStore = {
+      get: async () => ({ ...DEFAULT_APPEARANCE }),
+      save: async () => {
+        throw new Error("disk full");
+      },
+    };
+    const doc = parseOptionsPage();
+    await initAppearanceForm(doc, store);
+
+    const dark = doc.querySelector<HTMLInputElement>('input[value="dark"]');
+    if (!dark) throw new Error("missing dark radio");
+    dark.checked = true;
+    dark.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+
+    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(doc.documentElement.dataset.theme).toBe("light");
+    const status = doc.getElementById("status");
+    expect(status?.textContent).toBe("Could not save settings. Previous settings restored.");
+    expect(status?.dataset.state).toBe("error");
+    expect(status?.getAttribute("role")).toBe("alert");
+    expect(status?.getAttribute("aria-live")).toBe("assertive");
+  });
+
+  it("ignores stale save responses so newer changes stay visible", async () => {
+    const resolvers: Array<(value: AppearanceSettings) => void> = [];
+    const store: AppearanceStore = {
+      get: async () => ({ ...DEFAULT_APPEARANCE }),
+      save: () =>
+        new Promise<AppearanceSettings>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    };
+    const doc = parseOptionsPage();
+    await initAppearanceForm(doc, store);
+
+    const dark = doc.querySelector<HTMLInputElement>('input[value="dark"]');
+    if (!dark) throw new Error("missing dark radio");
+    dark.checked = true;
+    dark.dispatchEvent(new Event("change", { bubbles: true }));
+    const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
+    if (!hoverOnly) throw new Error("missing hover-only checkbox");
+    hoverOnly.checked = false;
+    hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(resolvers.length).toBe(2);
+
+    resolvers[0]?.({ ...DEFAULT_APPEARANCE, theme: "dark" });
+    await settle();
+    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
+    expect(doc.getElementById("status")?.textContent).toBe("Saving…");
+
+    resolvers[1]?.({ ...DEFAULT_APPEARANCE, theme: "dark", hoverOnly: false });
+    await settle();
+    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
+    expect(doc.getElementById("status")?.textContent).toBe("Saved.");
   });
 });

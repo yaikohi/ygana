@@ -1,6 +1,6 @@
 # Install, update, or uninstall Ygana from a release
 
-Ygana releases are published on [GitHub Releases](https://github.com/yaikohi/ygana-firefox/releases). Each release provides a signed Firefox build, an unsigned build, a source archive, and checksums.
+Ygana releases are published on [GitHub Releases](https://github.com/yaikohi/ygana-firefox/releases). Each release provides a signed Firefox build, an unsigned build, a source archive, and checksums; the [artifact reference](../reference/build-artifacts-and-commands.md#artifacts) is the canonical list of release files and their meanings.
 
 ## Install
 

@@ -3,6 +3,8 @@
 Status: done
 Phase: 2
 
+> Historical snapshot: this spec records the change as originally completed; current behavior, paths, and commands are documented in `README.md` and `docs/`. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As a Japanese learner reading annotated pages, I want to hover or keyboard-focus an annotated kanji and see its readings and English meanings offline, so I can check unfamiliar kanji without leaving the page or sending data over the network.

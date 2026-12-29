@@ -3,6 +3,8 @@
 Status: done
 Phase: 1
 
+> Historical snapshot: this spec records the change as originally completed; current behavior, paths, and commands are documented in `README.md` and `docs/`. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As the Ygana maintainer and its feature-team agents, I want a repeatable real-browser smoke test for the built Firefox extension, so DOM, manifest, bundled-dictionary, CSS, and storage behavior can be verified without relying on a human-driven manual checklist for every feature.

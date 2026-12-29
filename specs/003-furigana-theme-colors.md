@@ -3,6 +3,8 @@
 Status: done
 Phase: 2
 
+> Historical snapshot: this spec records the change as originally completed; current behavior, paths, and commands are documented in `README.md` and `docs/`. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As a Japanese learner using Ygana on pages with light or dark backgrounds, I want to choose the furigana color for light and dark themes and decide whether Ygana follows my system theme or uses an explicit theme, so readings stay legible without clashing with the page.

@@ -3,6 +3,8 @@
 Status: done
 Phase: 2
 
+> Historical snapshot: this spec records the change as originally completed; current behavior, paths, and commands are documented in `README.md` and `docs/`. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As a Japanese learner, I want to disable furigana for one site from the toolbar, so that busy pages stay readable without changing my settings on every other site.

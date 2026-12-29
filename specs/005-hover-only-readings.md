@@ -3,6 +3,8 @@
 Status: done
 Phase: 2
 
+> Historical snapshot: this spec records hover-only as originally implemented with an off-by-default setting. The current default is on, and spec 007 made Ygana rubies always focusable; see the notes in the acceptance criteria and the current reference docs. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As a Japanese learner reading busy pages, I want an optional mode that hides Ygana furigana until I hover or focus a kanji annotation, so I can look up a reading when needed without keeping readings visible everywhere.

@@ -3,6 +3,8 @@
 Status: done
 Phase: 2
 
+> Historical snapshot: this spec records the change as originally completed; current behavior, paths, and commands are documented in `README.md` and `docs/`. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As a Japanese learner, I want to choose whether Ygana displays furigana readings in hiragana or katakana, so readings match the script I am currently practicing without changing the underlying page text.

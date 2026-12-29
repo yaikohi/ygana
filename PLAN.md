@@ -24,7 +24,7 @@ Pi practice learned: project `AGENTS.md`, small verified slice, commit hygiene, 
 ## Phase 1 — Verify in Firefox and tune rendering
 
 Product:
-- [ ] Run `npm run serve` + `npm run dev`; check `test/test.html` against the invariants in `AGENTS.md`
+- [ ] Run `npm run serve` + `npm run dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
 - [ ] Add compact, comfortable, and large reading style presets backed by CSS variables
@@ -106,6 +106,7 @@ Verify: tool/guard behaves in a fresh pi session; no breakage when extension is 
 Product:
 - [x] Decide the build distribution path before implementing publish: GitHub Releases is canonical; AMO unlisted signing for permanent installs; GitHub-hosted CI first; Zot deferred
 - [x] Documentation pass to make it clear how people (including me) install and use the extension: `README.md`, `docs/how-to/install-from-release.md`, `docs/how-to/cut-a-release.md`, and `docs/reference/build-artifacts-and-commands.md`
+- [x] Repository structure cleanup: fixture under `fixtures/`, canonical docs links, shared dictionary asset list, split e2e harness, and historical spec notes ([spec](specs/009-repository-structure-cleanup.md))
 - [x] Update `Taskfile.yml` as the canonical local/CI command surface for check, Firefox build, zip/package, artifact verification (version, manifest, checksum), and release validation; npm scripts remain implementation details
 - [x] Update CI for builds: `task` tasks are job entry points, pull requests upload packaged artifacts, and a tag/release workflow validates and publishes GitHub Release artifacts with AMO unlisted signing
 - [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)

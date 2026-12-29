@@ -6,9 +6,10 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 
 - `wxt.config.ts` — WXT config, manifest metadata generated from here (do not add a static `manifest.json`)
 - `modules/kuromoji-dict.ts` — copies kuromoji's `dict/*.dat.gz` from `node_modules` into the build output and registers public paths for `browser.runtime.getURL`
-- `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer
-- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, katakana→hiragana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper)
-- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`)
+- `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer, appearance color
+- `src/entrypoints/options/` — options page for theme choice and light/dark furigana colors
+- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, katakana→hiragana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper), `site-state.ts`, `appearance.ts` (appearance defaults/validation/color resolution)
+- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`), `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `README.md` — install, use, privacy/data handling, and development overview

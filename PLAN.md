@@ -43,7 +43,7 @@ Product:
 - [x] Audit fixes: exclusion safety, toggle consistency, tests, docs ([spec](specs/002-audit-fixes.md))
 - [x] Persist per-site state in `browser.storage` ([spec](specs/001-site-toggle.md))
 - [ ] Reading display option: hiragana vs katakana
-- [ ] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection) ([spec](specs/003-furigana-theme-colors.md))
+- [x] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection) ([spec](specs/003-furigana-theme-colors.md))
 - [ ] Optional hover-only mode: hide `<rt>` until the kanji is hovered or focused
 - [ ] Hover dictionary entry: show reading and meaning for the hovered kanji; choose an offline data source (e.g. JMdict/KANJIDIC) respecting licensing, bundle size, and the Nix offline-build constraint before implementing
 - [ ] Popup or simple options page with the toggles

@@ -1,4 +1,4 @@
-# Toolbar action and storage
+# Toolbar action, options, and storage
 
 ## Toolbar action
 
@@ -8,7 +8,29 @@
 - The button title includes the hostname and current state, for example `Ygana is OFF for github.com (click to enable)`.
 - Toggling updates every open tab for that exact hostname immediately without reloading: page content, badge, and title all reflect the stored state. Broadcasts are serialized with store updates, so rapid clicks or clicks from multiple tabs on the same hostname do not lose a toggle or leave pages inconsistent with storage.
 
+## Options page
+
+Ygana has an options page reachable from Firefox's extension details (**Preferences**/`Options` in `about:addons`, or **Options** in `about:debugging`).
+
+- **Theme**: `Auto` (follow `prefers-color-scheme`), `Light`, or `Dark`.
+- **Light theme furigana color** and **Dark theme furigana color**: native color inputs.
+- Changes save automatically to `browser.storage.local` and update open tabs immediately without reloading.
+
 ## Storage
+
+### Appearance
+
+Appearance settings are stored in `browser.storage.local` under the key `appearance`.
+
+- Value: an object with `theme`, `lightColor`, and `darkColor`, for example `{ "theme": "auto", "lightColor": "#06c", "darkColor": "#8ab4f8" }`.
+- `theme` is `auto`, `light`, or `dark`.
+- Colors are hex strings accepted by native color inputs (`#rgb` or `#rrggbb`).
+- Defaults when nothing is stored: `theme: "auto"`, `lightColor: "#06c"`, `darkColor: "#8ab4f8"`.
+- Missing or invalid fields fall back to their defaults individually.
+- In `Auto`, the active color follows `prefers-color-scheme` and changes when the system preference changes without a reload. `Light` and `Dark` ignore the system preference.
+- Open tabs update immediately when appearance settings change and keep the stored values across reloads and Firefox restarts.
+
+### Per-site overrides
 
 Per-site overrides are stored in `browser.storage.local` under the key `siteOverrides`.
 
@@ -30,5 +52,5 @@ Per-site overrides are stored in `browser.storage.local` under the key `siteOver
 
 ## Permissions
 
-- `storage` persists the per-site overrides.
+- `storage` persists the per-site overrides and appearance settings.
 - `tabs` reads tab URLs for the toolbar badge and title and to broadcast toggle updates to every open tab matching the exact hostname.

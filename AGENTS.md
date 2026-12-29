@@ -15,7 +15,7 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `scripts/serve.mjs` — static test server
 - `mise.toml` — pinned Node and Task versions
 - `Taskfile.yml` — thin wrappers over npm scripts; CI runs `task check`
-- `.github/workflows/ci.yml` — GitHub Actions check on PRs and `main`
+- `.github/workflows/check.yml` — GitHub Actions check on PRs and `main`
 - `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
 - `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`, `/team-feature`

@@ -65,6 +65,26 @@ describe("planTextRun", () => {
     expect(planTextRun(["人", "気"], tokens(["人気", "ニンキ"]))).toEqual([null, null]);
   });
 
+  it("uses katakana readings when requested", () => {
+    expect(
+      planTextRun(
+        ["今日はいい天気ですね。"],
+        tokens(["今日", "キョウ"], ["は", "ハ"], ["いい", "イイ"], ["天気", "テンキ"], ["です", "デス"], ["ね", "ネ"], ["。", "。"]),
+        "katakana",
+      ),
+    ).toEqual([
+      [
+        { kind: "ruby", text: "今日", reading: "キョウ" },
+        { kind: "text", text: "は" },
+        { kind: "text", text: "いい" },
+        { kind: "ruby", text: "天気", reading: "テンキ" },
+        { kind: "text", text: "です" },
+        { kind: "text", text: "ね" },
+        { kind: "text", text: "。" },
+      ],
+    ]);
+  });
+
   it("returns null when tokens do not cover the run", () => {
     expect(planTextRun(["今日は"], tokens(["今日", "キョウ"]))).toEqual([null]);
   });

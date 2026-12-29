@@ -1,4 +1,5 @@
-import { containsKanji, toHiragana } from "./kanji";
+import type { ReadingScript } from "./appearance";
+import { containsKanji, toHiragana, toKatakana } from "./kanji";
 
 export interface Token {
   surface_form: string;
@@ -9,7 +10,11 @@ export type Segment =
   | { kind: "text"; text: string }
   | { kind: "ruby"; text: string; reading: string };
 
-export function planTextRun(texts: readonly string[], tokens: readonly Token[]): (Segment[] | null)[] {
+export function planTextRun(
+  texts: readonly string[],
+  tokens: readonly Token[],
+  readingScript: ReadingScript = "hiragana",
+): (Segment[] | null)[] {
   const joined = texts.join("");
   if (tokens.map((token) => token.surface_form).join("") !== joined) {
     return texts.map(() => null);
@@ -39,7 +44,11 @@ export function planTextRun(texts: readonly string[], tokens: readonly Token[]):
       const range = ranges[i]!;
       if (range.start >= end) break;
       if (start >= range.start && end <= range.end) {
-        const reading = token.reading ? toHiragana(token.reading) : "";
+        const reading = token.reading
+          ? readingScript === "katakana"
+            ? toKatakana(token.reading)
+            : toHiragana(token.reading)
+          : "";
         if (containsKanji(surface) && reading && reading !== surface) {
           results[i]!.segments.push({ kind: "ruby", text: surface, reading });
           results[i]!.annotatable = true;

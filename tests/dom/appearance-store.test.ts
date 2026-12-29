@@ -28,7 +28,12 @@ describe("appearance store", () => {
   it("saves and reloads appearance settings", async () => {
     const { storage, data } = memoryStorage();
     const store = createAppearanceStore(storage);
-    const settings = { theme: "dark" as const, lightColor: "#112233", darkColor: "#aabbcc" };
+    const settings = {
+      theme: "dark" as const,
+      lightColor: "#112233",
+      darkColor: "#aabbcc",
+      readingScript: "katakana" as const,
+    };
 
     expect(await store.save(settings)).toEqual(settings);
     expect(data[APPEARANCE_KEY]).toEqual(settings);
@@ -37,7 +42,12 @@ describe("appearance store", () => {
 
   it("normalizes invalid stored values to defaults", async () => {
     const { storage } = memoryStorage({
-      [APPEARANCE_KEY]: { theme: "bad", lightColor: "not-a-color", darkColor: "#12345" },
+      [APPEARANCE_KEY]: {
+        theme: "bad",
+        lightColor: "not-a-color",
+        darkColor: "#12345",
+        readingScript: "romaji",
+      },
     });
     const store = createAppearanceStore(storage);
 
@@ -47,8 +57,18 @@ describe("appearance store", () => {
   it("serializes concurrent saves so the last change wins", async () => {
     const { storage, data } = memoryStorage();
     const store = createAppearanceStore(storage);
-    const first = { theme: "light" as const, lightColor: "#111111", darkColor: "#222222" };
-    const second = { theme: "dark" as const, lightColor: "#333333", darkColor: "#444444" };
+    const first = {
+      theme: "light" as const,
+      lightColor: "#111111",
+      darkColor: "#222222",
+      readingScript: "hiragana" as const,
+    };
+    const second = {
+      theme: "dark" as const,
+      lightColor: "#333333",
+      darkColor: "#444444",
+      readingScript: "katakana" as const,
+    };
 
     await Promise.all([store.save(first), store.save(second)]);
 

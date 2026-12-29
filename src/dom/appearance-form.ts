@@ -1,8 +1,10 @@
 import {
   DEFAULT_APPEARANCE,
+  isReadingScript,
   isThemePreference,
   toColorInputValue,
   type AppearanceSettings,
+  type ReadingScript,
   type ThemePreference,
 } from "../core/appearance";
 import type { AppearanceStore } from "./appearance-store";
@@ -18,6 +20,13 @@ function readTheme(doc: Document): ThemePreference {
   return isThemePreference(checked?.value) ? checked.value : DEFAULT_APPEARANCE.theme;
 }
 
+function readReadingScript(doc: Document): ReadingScript {
+  for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingScript"]')) {
+    if (input.checked && isReadingScript(input.value)) return input.value;
+  }
+  return DEFAULT_APPEARANCE.readingScript;
+}
+
 function readColor(doc: Document, selector: string): string {
   const input = queryElement<HTMLInputElement>(doc, selector);
   return input.value || DEFAULT_APPEARANCE.lightColor;
@@ -28,12 +37,16 @@ export function readAppearanceForm(doc: Document): AppearanceSettings {
     theme: readTheme(doc),
     lightColor: readColor(doc, "#light-color"),
     darkColor: readColor(doc, "#dark-color"),
+    readingScript: readReadingScript(doc),
   };
 }
 
 export function fillAppearanceForm(doc: Document, settings: AppearanceSettings): void {
   for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
     input.checked = input.value === settings.theme;
+  }
+  for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingScript"]')) {
+    input.checked = input.value === settings.readingScript;
   }
   queryElement<HTMLInputElement>(doc, "#light-color").value = toColorInputValue(
     settings.lightColor,

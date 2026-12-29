@@ -15,10 +15,10 @@ The package metadata declares the MIT license; see [`LICENSE`](LICENSE).
 
 ## Use
 
-- Visit a Japanese page and Ygana adds hiragana `<ruby>` readings above kanji-bearing words.
+- Visit a Japanese page and Ygana adds `<ruby>` readings above kanji-bearing words, in hiragana by default.
 - Click the Ygana toolbar button to toggle furigana for the exact hostname of the active tab. The badge shows `ON` or `OFF`, and the button title names the hostname and state.
 - Toggling updates every open tab for that exact hostname immediately, including page content, badge, and title. State is stored per exact hostname; `github.com` and `gist.github.com` are independent.
-- Open Ygana's options page from Firefox's extension details to choose Auto, Light, or Dark theme and set the light/dark furigana colors. Auto follows `prefers-color-scheme`, and open tabs update immediately without reloading. Defaults are `#06c` (light) and `#8ab4f8` (dark).
+- Open Ygana's options page from Firefox's extension details to choose Auto, Light, or Dark theme, set the light/dark furigana colors, and choose whether readings use **Hiragana** (default) or **Katakana**. Auto follows `prefers-color-scheme`, and open tabs update immediately without reloading, including existing `<rt>` readings when the reading script changes. Defaults are `#06c` (light), `#8ab4f8` (dark), and `hiragana`.
 - Ygana leaves excluded content untouched: `script`, `style`, `noscript`, `head`, `title`, `code`, `pre`, `kbd`, `samp`, `textarea`, `input`, `select`, `option`, `ruby`, `rt`, `rp`, `svg`, `math`, `contenteditable`, and `translate="no"` subtrees. Changes inside those regions, including `document.title`, remain plain text.
 - If the dictionary fails to load, Ygana retries on the next page change and recovers without reloading.
 - The local manual test page is available with `npm run serve` at <http://localhost:8765/test.html>.
@@ -28,7 +28,7 @@ The package metadata declares the MIT license; see [`LICENSE`](LICENSE).
 - Ygana collects no analytics, telemetry, or browsing data.
 - No text is sent anywhere and the extension makes no remote network requests.
 - The kuromoji dictionary is bundled locally at build time; tokenization happens in the page.
-- The only stored data is the `siteOverrides` object in `browser.storage.local`, mapping exact hostnames to enabled/disabled booleans, and the `appearance` object holding the theme choice and light/dark furigana colors. It stays on your machine and survives reloads and Firefox restarts.
+- The only stored data is the `siteOverrides` object in `browser.storage.local`, mapping exact hostnames to enabled/disabled booleans, and the `appearance` object holding `theme`, `lightColor`, `darkColor`, and `readingScript`. It stays on your machine and survives reloads and Firefox restarts.
 - Permissions: `storage` persists the per-site overrides and appearance settings; `tabs` reads tab URLs for the toolbar badge/title and to update every matching open tab.
 
 See [`docs/explanation/architecture-and-privacy.md`](docs/explanation/architecture-and-privacy.md) for the architecture and privacy model.

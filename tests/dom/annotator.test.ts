@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Token } from "../../src/core/annotate";
+import type { ReadingScript } from "../../src/core/appearance";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
 import { createAnnotator } from "../../src/dom/annotator";
 
@@ -164,6 +165,48 @@ describe("annotator", () => {
     const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
     expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
     expect(baseText(document.getElementById("target")!)).toBe("今日はいい天気ですね。");
+  });
+
+  it("renders katakana readings when configured and updates existing ruby live", async () => {
+    let script: ReadingScript = "hiragana";
+    const annotator = createAnnotator(async () => fakeTokenizer(), {
+      getReadingScript: () => script,
+    });
+    document.body.innerHTML = `
+      <p id="target">今日はいい天気ですね。</p>
+      <p id="existing"><ruby>漢字<rt>かんじ</rt></ruby></p>
+    `;
+    await annotator.processRoots([document.body]);
+    expect(
+      [...document.querySelectorAll("ruby.ygana-ruby rt")].map((rt) => rt.textContent),
+    ).toEqual(["きょう", "てんき"]);
+
+    script = "katakana";
+    annotator.updateReadings(document.body);
+    expect(
+      [...document.querySelectorAll("ruby.ygana-ruby rt")].map((rt) => rt.textContent),
+    ).toEqual(["キョウ", "テンキ"]);
+    expect(document.querySelector("#existing ruby")?.outerHTML).toBe(
+      "<ruby>漢字<rt>かんじ</rt></ruby>",
+    );
+    expect(baseText(document.getElementById("target")!)).toBe("今日はいい天気ですね。");
+
+    script = "hiragana";
+    annotator.updateReadings(document.body);
+    expect(
+      [...document.querySelectorAll("ruby.ygana-ruby rt")].map((rt) => rt.textContent),
+    ).toEqual(["きょう", "てんき"]);
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(2);
+
+    script = "katakana";
+    const added = document.createElement("p");
+    added.textContent = "漢字のテスト";
+    document.body.append(added);
+    await annotator.processRoots([added]);
+    expect(
+      [...document.querySelectorAll("ruby.ygana-ruby rt")].map((rt) => rt.textContent),
+    ).toEqual(["きょう", "てんき", "カンジ"]);
+    expect(baseText(added)).toBe("漢字のテスト");
   });
 
   it("does not load the tokenizer while inactive", async () => {

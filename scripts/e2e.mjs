@@ -40,6 +40,7 @@ const dynamicExpected = [
 ];
 const updatedTitle = "日本語の動的タイトル";
 const spacedText = "新しいページの漢字も振り仮名が付きます。";
+const flexNoticeText = "NHK ONEのシステムに不正アクセスがあり、情報漏洩が発生しました。ご迷惑をおかけします。";
 const spaExpected = [
   ["新しい", "あたらしい"],
   ["漢字", "かんじ"],
@@ -78,12 +79,17 @@ function pageStateScript(selector) {
     ]);
     const clone = root.cloneNode(true);
     clone.querySelectorAll("rt").forEach((rt) => rt.remove());
+    const firstRuby = root.querySelector("ruby.ygana-ruby");
+    const firstRt = firstRuby?.querySelector("rt");
     return {
       pairs,
       baseText: clone.textContent,
       textContent: root.textContent,
       rubyCount: root.querySelectorAll("ruby.ygana-ruby").length,
       nestedRubyCount: root.querySelectorAll("ruby ruby").length,
+      rubyDisplay: firstRuby ? getComputedStyle(firstRuby).display : null,
+      rtPosition: firstRt ? getComputedStyle(firstRt).position : null,
+      rtWhiteSpace: firstRt ? getComputedStyle(firstRt).whiteSpace : null,
       html: root.innerHTML,
     };
   `;
@@ -311,6 +317,34 @@ async function runSmokeTest() {
       assert.equal(staticState.baseText, staticText, "static paragraph base text");
       assert.equal(staticState.rubyCount, staticExpected.length, "static paragraph ruby count");
       assert.equal(staticState.nestedRubyCount, 0, "static paragraph nested ruby");
+      assert.equal(staticState.rubyDisplay, "inline", "ruby display");
+      assert.equal(staticState.rtPosition, "absolute", "reading position");
+      assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
+      const flexState = await page.waitFor(
+        "flex notice annotations",
+        `
+          const text = document.getElementById("flex-notice-text");
+          if (!text) return null;
+          const wrapper = text.querySelector("span.ygana-run");
+          const p = text.closest("p");
+          const rect = text.getBoundingClientRect();
+          const pRect = p?.getBoundingClientRect();
+          const clone = wrapper?.cloneNode(true);
+          clone?.querySelectorAll("rt").forEach((rt) => rt.remove());
+          return {
+            hasRun: Boolean(wrapper),
+            baseText: clone?.textContent ?? null,
+            rubyCount: text.querySelectorAll("ruby.ygana-ruby").length,
+            height: rect.height,
+            overflow: pRect ? rect.right > pRect.right + 1 || rect.left < pRect.left - 1 : false,
+          };
+        `,
+        (state) => state !== null && state.rubyCount > 0,
+      );
+      assert.equal(flexState.hasRun, true, "flex text run wrapper");
+      assert.equal(flexState.baseText, flexNoticeText, "flex notice base text");
+      assert.equal(flexState.overflow, false, "flex notice horizontal overflow");
+      assert.ok(flexState.height < 80, `flex notice height: ${flexState.height}`);
 
       const excluded = await client.execute(`
         const siteRuby = document.querySelector("ruby:not(.ygana-ruby)");

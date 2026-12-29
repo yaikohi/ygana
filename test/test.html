@@ -9,6 +9,10 @@
       .case { border-top: 1px solid #ddd; margin-top: 1.5rem; padding-top: 1rem; }
       [contenteditable] { border: 1px dashed #999; padding: 0.25rem 0.5rem; }
       textarea { width: 100%; min-height: 3rem; }
+      #flex-notice { display: flex; align-items: center; width: 552px; padding: 0 16px; }
+      #flex-notice .flex-label { display: flex; align-items: center; justify-content: center; width: 90px; background: #1a8762; color: #fff; font-size: 14px; line-height: 125%; padding: 7px 17px; }
+      #flex-notice p { width: calc(100% - 96px); font-size: 14px; line-height: 125%; margin: 0; }
+      #flex-notice-text { display: inline-flex; align-items: center; justify-content: flex-start; padding: 0 8px; }
     </style>
   </head>
   <body>
@@ -17,6 +21,14 @@
     <p>カタカナとひらがなだけの文はそのままです。</p>
     <p>Mixed English と 日本語 の文も大丈夫です。 😀</p>
     <p>食べる、飲む、行く、来る、見る、聞く。</p>
+
+    <section class="case">
+      <h2>Flex notice layout</h2>
+      <div id="flex-notice">
+        <span class="flex-label">お知らせ</span>
+        <p><span id="flex-notice-text">NHK ONEのシステムに不正アクセスがあり、情報漏洩が発生しました。ご迷惑をおかけします。</span></p>
+      </div>
+    </section>
 
     <section class="case">
       <h2>Existing ruby</h2>

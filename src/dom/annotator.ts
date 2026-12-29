@@ -73,6 +73,21 @@ function isBlockBoundary(element: Element): boolean {
   return BLOCK_TAGS.has(element.tagName.toLowerCase());
 }
 
+function isFlexOrGridContainer(element: Element | null): boolean {
+  let current = element;
+  while (current) {
+    const view = current.ownerDocument.defaultView;
+    if (!view) return false;
+    const display = view.getComputedStyle(current).display;
+    if (display === "contents") {
+      current = current.parentElement;
+      continue;
+    }
+    return display === "flex" || display === "inline-flex" || display === "grid" || display === "inline-grid";
+  }
+  return false;
+}
+
 export function createAnnotator(
   getTokenizer: () => Promise<JapaneseTokenizer>,
   options: AnnotatorOptions = {},
@@ -139,15 +154,19 @@ export function createAnnotator(
 
   function replaceWithSegments(node: Text, segments: readonly Segment[]): void {
     const fragment = document.createDocumentFragment();
+    const wrapper = isFlexOrGridContainer(node.parentElement) ? document.createElement("span") : null;
+    const container: ParentNode = wrapper ?? fragment;
+    if (wrapper) wrapper.className = "ygana-run";
     for (const segment of segments) {
       if (segment.kind === "ruby") {
-        fragment.append(makeRuby(segment.text, segment.reading, segment.word));
+        container.append(makeRuby(segment.text, segment.reading, segment.word));
       } else {
         const textNode = document.createTextNode(segment.text);
         seen.set(textNode, segment.text);
-        fragment.append(textNode);
+        container.append(textNode);
       }
     }
+    if (wrapper) fragment.append(wrapper);
     node.parentNode?.replaceChild(fragment, node);
   }
 
@@ -217,6 +236,13 @@ export function createAnnotator(
       const parent = ruby.parentNode;
       if (!parent) continue;
       parent.replaceChild(document.createTextNode(surface), ruby);
+      parents.add(parent);
+    }
+    for (const run of [...root.querySelectorAll("span.ygana-run")]) {
+      const parent = run.parentNode;
+      if (!parent) continue;
+      while (run.firstChild) parent.insertBefore(run.firstChild, run);
+      parent.removeChild(run);
       parents.add(parent);
     }
     for (const parent of parents) parent.normalize();

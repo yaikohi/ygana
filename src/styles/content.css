@@ -1,5 +1,17 @@
+ruby.ygana-ruby {
+  display: inline;
+  position: relative;
+}
+
 ruby.ygana-ruby rt {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
   font-size: 0.55em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
   color: var(--ygana-furigana-color, #06c);
 }
 

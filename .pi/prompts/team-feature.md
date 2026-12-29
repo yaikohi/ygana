@@ -1,5 +1,5 @@
 ---
-description: Pick the next PLAN item or use an idea/spec, then run the developer-auditor-merge-gate loop
+description: Pick the next PLAN item or use an idea/spec, then run the developer-auditor-merge-gate-integration loop
 argument-hint: [idea or spec path]
 ---
 
@@ -28,6 +28,6 @@ For a feature idea, follow the `/feature` preparation flow in `.pi/prompts/featu
 
 Once the spec exists with status `ready`, call `subagent_workflow` with `file: "./.pi/workflows/feature-team.js"`, `cwd: "."` (the current project directory), and `args: { "spec": "<spec path>" }`. Do not implement code yourself.
 
-Each role opens in its own Herdr tab when launched from Herdr. The workflow loops up to three times: developer implements and commits on `feat/<slug>`, auditor reviews read-only and runs `npm run check`, and merge gate returns `VERDICT: MERGE` or `VERDICT: BLOCK`. On a block, the next round continues on the same branch and addresses the feedback.
+Each role opens in its own Herdr tab when launched from Herdr. The workflow loops up to three times: developer implements and commits on `feat/<slug>`, auditor reviews read-only and runs `npm run check`, and merge gate returns `VERDICT: MERGE` or `VERDICT: BLOCK`. On a block, the next round continues on the same branch and addresses the feedback. After `VERDICT: MERGE`, an integration role pushes the branch, opens or reuses a pull request, waits for the required CI check named `check`, and merges to `main` only if CI passes.
 
-Wait for the workflow to finish, then report which `PLAN.md` item was selected (if automatic), the branch, commits, checks, auditor findings, merge-gate verdict, and anything still pending or needing manual Firefox verification. Do not merge into `main` or push. When the merge gate says `VERDICT: MERGE`, tell the user the branch is ready and ask for explicit approval before merging.
+Wait for the workflow to finish, then report which `PLAN.md` item was selected (if automatic), the branch, commits, checks, auditor findings, merge-gate verdict, integration result (pull request, CI status, merge outcome, or blocker), and anything still pending or needing manual Firefox verification.

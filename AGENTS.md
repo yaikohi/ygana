@@ -21,8 +21,8 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
 - `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`, `/team-feature`
-- `.pi/agents/` — project subagent roles: `feature-developer`, `feature-auditor`, `merge-gate`
-- `.pi/workflows/feature-team.js` — developer → auditor → merge-gate workflow used by `/team-feature`
+- `.pi/agents/` — project subagent roles: `feature-developer`, `feature-auditor`, `merge-gate`, `feature-integrator`
+- `.pi/workflows/feature-team.js` — developer → auditor → merge-gate → integrator workflow used by `/team-feature`
 - `AGENTS.md` — this file
 
 ## Commands
@@ -45,8 +45,8 @@ Read this file, then the relevant spec in `specs/` and phase in `PLAN.md`.
 1. Clarify an idea into `specs/NNN-slug.md` with `/feature <idea>`; do not write code before the spec is approved.
 2. Implement from the spec with `/implement-feature specs/NNN-slug.md`; write failing tests first where practical.
 3. Verify using the Definition of Done below.
-4. Review against both the spec's acceptance criteria and these invariants (`/parallel-review` or `/review-loop`). For a full role-separated pass, run `/team-feature` with no argument to pick the first unchecked `Product` item in `PLAN.md`, or pass an idea/spec path: it creates a spec from the idea when needed, then loops developer → auditor → merge-gate (up to three rounds) on `feat/NNN-slug`. A developer implements and commits, a read-only auditor checks the branch and runs `npm run check`, and a read-only merge gate returns `VERDICT: MERGE` or `VERDICT: BLOCK`. On a block, the next round continues on the same branch. The three roles open as visible Herdr tabs when launched inside Herdr; none merges to `main`.
-5. Update the spec status, link it from `PLAN.md`, and commit one logical change. Ask before committing on `main` and before merging any feature branch into `main`.
+4. Review against both the spec's acceptance criteria and these invariants (`/parallel-review` or `/review-loop`). For a full role-separated pass, run `/team-feature` with no argument to pick the first unchecked `Product` item in `PLAN.md`, or pass an idea/spec path: it creates a spec from the idea when needed, then loops developer → auditor → merge-gate (up to three rounds) on `feat/NNN-slug`. A developer implements and commits, a read-only auditor checks the branch and runs `npm run check`, and a read-only merge gate returns `VERDICT: MERGE` or `VERDICT: BLOCK`. On a block, the next round continues on the same branch. On `VERDICT: MERGE`, an integration role pushes the branch, opens or reuses a pull request, waits for the required CI `check`, and merges to `main` only if CI passes. The roles open as visible Herdr tabs when launched inside Herdr.
+5. Update the spec status, link it from `PLAN.md`, and commit one logical change. Ask before committing directly on `main`; the feature loop merges through a pull request only after the merge gate and required CI check pass.
 
 ## Definition of Done
 

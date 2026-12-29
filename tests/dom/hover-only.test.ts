@@ -37,4 +37,10 @@ describe("hover-only display", () => {
     expect(css).toContain("html.ygana-hover-only ruby.ygana-ruby:focus rt");
     expect(css).toContain("visibility: visible");
   });
+
+  it("stacks readings above neighboring page content", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/styles/content.css"), "utf-8");
+    expect(css).toMatch(/ruby\.ygana-ruby\s*\{[^}]*z-index:\s*1/);
+    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*z-index:\s*1/);
+  });
 });

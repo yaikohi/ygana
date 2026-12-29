@@ -53,6 +53,14 @@ describe("options appearance form", () => {
     expect(doc.querySelector('label[for="dark-color"]')?.textContent).toContain("Dark");
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.type).toBe("color");
     expect(doc.querySelector<HTMLInputElement>("#dark-color")?.type).toBe("color");
+    const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
+    expect(hoverOnly?.type).toBe("checkbox");
+    expect(hoverOnly?.closest("label")?.textContent?.trim()).not.toBe("");
+    expect(
+      [...doc.querySelectorAll("legend")].some((legend) =>
+        legend.textContent?.includes("Reading visibility"),
+      ),
+    ).toBe(true);
   });
 
   it("initializes defaults and saves changes to browser.storage.local", async () => {
@@ -67,6 +75,7 @@ describe("options appearance form", () => {
     ).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
+    expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
 
     const dark = doc.querySelector<HTMLInputElement>('input[value="dark"]');
     if (!dark) throw new Error("missing dark radio");
@@ -90,12 +99,18 @@ describe("options appearance form", () => {
     katakana.checked = true;
     katakana.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
+    if (!hoverOnly) throw new Error("missing hover-only checkbox");
+    hoverOnly.checked = true;
+    hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
 
     expect((await fakeBrowser.storage.local.get(APPEARANCE_KEY))[APPEARANCE_KEY]).toEqual({
       theme: "dark",
       lightColor: "#112233",
       darkColor: "#aabbcc",
       readingScript: "katakana",
+      hoverOnly: true,
     });
     expect(doc.getElementById("status")?.textContent).toBe("Saved.");
   });
@@ -107,6 +122,7 @@ describe("options appearance form", () => {
         lightColor: "#123456",
         darkColor: "#abcdef",
         readingScript: "katakana",
+        hoverOnly: true,
       },
     });
     const storedDoc = parseOptionsPage();
@@ -120,9 +136,16 @@ describe("options appearance form", () => {
     ).toBe(true);
     expect(storedDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#123456");
     expect(storedDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#abcdef");
+    expect(storedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
 
     await fakeBrowser.storage.local.set({
-      [APPEARANCE_KEY]: { theme: "nope", lightColor: "bad", darkColor: 7, readingScript: "romaji" },
+      [APPEARANCE_KEY]: {
+        theme: "nope",
+        lightColor: "bad",
+        darkColor: 7,
+        readingScript: "romaji",
+        hoverOnly: "yes",
+      },
     });
     const invalidDoc = parseOptionsPage();
     await initAppearanceForm(invalidDoc, createAppearanceStore(fakeBrowser.storage.local));
@@ -135,6 +158,7 @@ describe("options appearance form", () => {
     ).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
+    expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
   });
 
   it("reflects saved settings again on a fresh options page load", async () => {
@@ -152,6 +176,11 @@ describe("options appearance form", () => {
     katakana.checked = true;
     katakana.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const hoverOnly = firstDoc.querySelector<HTMLInputElement>("#hover-only");
+    if (!hoverOnly) throw new Error("missing hover-only checkbox");
+    hoverOnly.checked = true;
+    hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
 
     const reloadedDoc = parseOptionsPage();
     await initAppearanceForm(reloadedDoc, createAppearanceStore(fakeBrowser.storage.local));
@@ -162,5 +191,6 @@ describe("options appearance form", () => {
         'input[name="readingScript"][value="katakana"]',
       )?.checked,
     ).toBe(true);
+    expect(reloadedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
   });
 });

@@ -38,6 +38,7 @@ export function readAppearanceForm(doc: Document): AppearanceSettings {
     lightColor: readColor(doc, "#light-color"),
     darkColor: readColor(doc, "#dark-color"),
     readingScript: readReadingScript(doc),
+    hoverOnly: queryElement<HTMLInputElement>(doc, "#hover-only").checked,
   };
 }
 
@@ -54,6 +55,7 @@ export function fillAppearanceForm(doc: Document, settings: AppearanceSettings):
   queryElement<HTMLInputElement>(doc, "#dark-color").value = toColorInputValue(
     settings.darkColor,
   );
+  queryElement<HTMLInputElement>(doc, "#hover-only").checked = settings.hoverOnly;
 }
 
 export async function initAppearanceForm(

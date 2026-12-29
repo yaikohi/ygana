@@ -33,6 +33,7 @@ describe("appearance store", () => {
       lightColor: "#112233",
       darkColor: "#aabbcc",
       readingScript: "katakana" as const,
+      hoverOnly: true,
     };
 
     expect(await store.save(settings)).toEqual(settings);
@@ -47,6 +48,7 @@ describe("appearance store", () => {
         lightColor: "not-a-color",
         darkColor: "#12345",
         readingScript: "romaji",
+        hoverOnly: "true",
       },
     });
     const store = createAppearanceStore(storage);
@@ -62,12 +64,14 @@ describe("appearance store", () => {
       lightColor: "#111111",
       darkColor: "#222222",
       readingScript: "hiragana" as const,
+      hoverOnly: false,
     };
     const second = {
       theme: "dark" as const,
       lightColor: "#333333",
       darkColor: "#444444",
       readingScript: "katakana" as const,
+      hoverOnly: true,
     };
 
     await Promise.all([store.save(first), store.save(second)]);

@@ -1,6 +1,6 @@
 # 005 — Optional hover-only furigana
 
-Status: ready
+Status: done
 Phase: 2
 
 ## Problem / user story
@@ -9,13 +9,13 @@ As a Japanese learner reading busy pages, I want an optional mode that hides Yga
 
 ## Acceptance criteria
 
-- [ ] Given no saved hover-only setting, when Ygana renders furigana, then readings are always visible as before; a missing or invalid stored value falls back to off.
-- [ ] Given a loaded extension, when the options page is opened, then it provides a labelled control to enable or disable hover-only readings, initializes it from stored settings, and saves changes automatically to `browser.storage.local`.
-- [ ] Given hover-only mode is enabled, when a page displays Ygana furigana, then `<rt>` readings are visually hidden by default and become visible while the annotated kanji/`<ruby>` is hovered or receives keyboard focus; leaving hover/focus hides them again without changing base text or causing duplicate annotations.
-- [ ] Given hover-only mode is enabled, when a Ygana annotation is focused with the keyboard, then keyboard focus can reach it and reveal its reading; enabling/disabling the mode adds/removes only Ygana-owned focus affordances and never changes site-provided `<ruby>` elements.
-- [ ] Given a page is open, when hover-only mode is toggled in the options page, then all open tabs update immediately without reloading, existing and dynamically added annotations follow the new mode, and color/reading-script options continue to work together with it.
-- [ ] Given the setting was saved, when the page reloads or Firefox restarts, then the options page and page rendering reflect the stored mode; disabling it restores always-visible readings and leaves no leftover focus attributes on Ygana annotations.
-- [ ] Given the implementation is reviewed, then the options page, README, how-to guide, reference, and architecture explanation describe the mode, default, storage field, keyboard behavior, and live updates.
+- [x] Given no saved hover-only setting, when Ygana renders furigana, then readings are always visible as before; a missing or invalid stored value falls back to off.
+- [x] Given a loaded extension, when the options page is opened, then it provides a labelled control to enable or disable hover-only readings, initializes it from stored settings, and saves changes automatically to `browser.storage.local`.
+- [x] Given hover-only mode is enabled, when a page displays Ygana furigana, then `<rt>` readings are visually hidden by default and become visible while the annotated kanji/`<ruby>` is hovered or receives keyboard focus; leaving hover/focus hides them again without changing base text or causing duplicate annotations.
+- [x] Given hover-only mode is enabled, when a Ygana annotation is focused with the keyboard, then keyboard focus can reach it and reveal its reading; enabling/disabling the mode adds/removes only Ygana-owned focus affordances and never changes site-provided `<ruby>` elements.
+- [x] Given a page is open, when hover-only mode is toggled in the options page, then all open tabs update immediately without reloading, existing and dynamically added annotations follow the new mode, and color/reading-script options continue to work together with it.
+- [x] Given the setting was saved, when the page reloads or Firefox restarts, then the options page and page rendering reflect the stored mode; disabling it restores always-visible readings and leaves no leftover focus attributes on Ygana annotations.
+- [x] Given the implementation is reviewed, then the options page, README, how-to guide, reference, and architecture explanation describe the mode, default, storage field, keyboard behavior, and live updates.
 
 ## Out of scope
 

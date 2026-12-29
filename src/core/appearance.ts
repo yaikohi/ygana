@@ -1,0 +1,56 @@
+export const APPEARANCE_KEY = "appearance";
+
+export type ThemePreference = "auto" | "light" | "dark";
+
+export interface AppearanceSettings {
+  theme: ThemePreference;
+  lightColor: string;
+  darkColor: string;
+}
+
+export const DEFAULT_APPEARANCE: AppearanceSettings = {
+  theme: "auto",
+  lightColor: "#06c",
+  darkColor: "#8ab4f8",
+};
+
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+export function isThemePreference(value: unknown): value is ThemePreference {
+  return value === "auto" || value === "light" || value === "dark";
+}
+
+export function isValidThemeColor(value: unknown): value is string {
+  return typeof value === "string" && HEX_COLOR.test(value);
+}
+
+export function parseAppearance(value: unknown): AppearanceSettings {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { ...DEFAULT_APPEARANCE };
+  }
+  const stored = value as Record<string, unknown>;
+  return {
+    theme: isThemePreference(stored.theme) ? stored.theme : DEFAULT_APPEARANCE.theme,
+    lightColor: isValidThemeColor(stored.lightColor)
+      ? stored.lightColor
+      : DEFAULT_APPEARANCE.lightColor,
+    darkColor: isValidThemeColor(stored.darkColor)
+      ? stored.darkColor
+      : DEFAULT_APPEARANCE.darkColor,
+  };
+}
+
+export function resolveFuriganaColor(appearance: AppearanceSettings, prefersDark: boolean): string {
+  const useDark =
+    appearance.theme === "dark" || (appearance.theme === "auto" && prefersDark);
+  return useDark ? appearance.darkColor : appearance.lightColor;
+}
+
+export function toColorInputValue(color: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(color)) {
+    const [r, g, b] = color.slice(1).split("");
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return toColorInputValue(DEFAULT_APPEARANCE.lightColor);
+}

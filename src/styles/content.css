@@ -1,4 +1,4 @@
 ruby.ygana-ruby rt {
   font-size: 0.55em;
-  color: #06c;
+  color: var(--ygana-furigana-color, #06c);
 }

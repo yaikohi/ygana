@@ -4,9 +4,12 @@ import "../styles/content.css";
 import { containsJapanese } from "../core/kanji";
 import { loadTokenizer } from "../core/tokenizer";
 import { isSiteStateMessage } from "../core/site-state";
+import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "../core/appearance";
 import { createAnnotator } from "../dom/annotator";
 import { createPageObserver } from "../dom/observer";
 import { createSiteStore } from "../dom/site-store";
+import { createAppearanceStore } from "../dom/appearance-store";
+import { applyFuriganaColor } from "../dom/furigana-color";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -16,7 +19,19 @@ export default defineContentScript({
     if (!hostname) return;
 
     const store = createSiteStore(browser.storage.local);
+    const appearanceStore = createAppearanceStore(browser.storage.local);
     let enabled = false;
+    let appearance = { ...DEFAULT_APPEARANCE };
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyAppearance = () =>
+      applyFuriganaColor(document, appearance, darkQuery.matches);
+    applyAppearance();
+    darkQuery.addEventListener("change", applyAppearance);
+    browser.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "local" || !(APPEARANCE_KEY in changes)) return;
+      appearance = parseAppearance(changes[APPEARANCE_KEY]?.newValue);
+      applyAppearance();
+    });
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
     let tokenizerFailed = false;
 
@@ -68,10 +83,17 @@ export default defineContentScript({
       }
     };
 
-    const ready = store
-      .isEnabled(hostname)
-      .catch(() => true)
-      .then((initialEnabled) => applyEnabled(initialEnabled));
+    const enabledReady = store.isEnabled(hostname).catch(() => true);
+    const appearanceReady = appearanceStore.get().then(
+      (loaded) => {
+        appearance = loaded;
+        applyAppearance();
+      },
+      () => applyAppearance(),
+    );
+    const ready = Promise.all([enabledReady, appearanceReady]).then(([initialEnabled]) =>
+      applyEnabled(initialEnabled),
+    );
 
     browser.runtime.onMessage.addListener((message) => {
       if (!isSiteStateMessage(message) || message.hostname !== hostname) return;

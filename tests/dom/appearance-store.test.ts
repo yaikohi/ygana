@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { APPEARANCE_KEY, DEFAULT_APPEARANCE } from "../../src/core/appearance";
+import { createAppearanceStore } from "../../src/dom/appearance-store";
+import type { StorageArea } from "../../src/dom/site-store";
+
+function memoryStorage(initial: Record<string, unknown> = {}) {
+  const data: Record<string, unknown> = { ...initial };
+  const storage: StorageArea = {
+    async get(key) {
+      return { [key]: data[key] };
+    },
+    async set(items) {
+      Object.assign(data, items);
+    },
+  };
+  return { storage, data };
+}
+
+describe("appearance store", () => {
+  it("returns defaults without writing storage when nothing is stored", async () => {
+    const { storage, data } = memoryStorage();
+    const store = createAppearanceStore(storage);
+
+    expect(await store.get()).toEqual(DEFAULT_APPEARANCE);
+    expect(data).toEqual({});
+  });
+
+  it("saves and reloads appearance settings", async () => {
+    const { storage, data } = memoryStorage();
+    const store = createAppearanceStore(storage);
+    const settings = { theme: "dark" as const, lightColor: "#112233", darkColor: "#aabbcc" };
+
+    expect(await store.save(settings)).toEqual(settings);
+    expect(data[APPEARANCE_KEY]).toEqual(settings);
+    expect(await createAppearanceStore(storage).get()).toEqual(settings);
+  });
+
+  it("normalizes invalid stored values to defaults", async () => {
+    const { storage } = memoryStorage({
+      [APPEARANCE_KEY]: { theme: "bad", lightColor: "not-a-color", darkColor: "#12345" },
+    });
+    const store = createAppearanceStore(storage);
+
+    expect(await store.get()).toEqual(DEFAULT_APPEARANCE);
+  });
+
+  it("serializes concurrent saves so the last change wins", async () => {
+    const { storage, data } = memoryStorage();
+    const store = createAppearanceStore(storage);
+    const first = { theme: "light" as const, lightColor: "#111111", darkColor: "#222222" };
+    const second = { theme: "dark" as const, lightColor: "#333333", darkColor: "#444444" };
+
+    await Promise.all([store.save(first), store.save(second)]);
+
+    expect(data[APPEARANCE_KEY]).toEqual(second);
+  });
+});

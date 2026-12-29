@@ -1,0 +1,144 @@
+# Ygana plan: build the extension, learn pi
+
+Goal: ship a Firefox furigana extension I actually use, while deliberately practicing pi's workflow features. Each phase pairs one product change with one pi skill. Do phases in order; commit at the end of each.
+
+## Ground rules
+
+- One logical change per commit, Conventional Commits, body explains why.
+- Verify before calling done: `npm run check`, plus a real Firefox check via `npm run serve` + `npm run dev`.
+- Ask pi to plan before non-trivial DOM/tokenizer changes; keep plans short and in-repo.
+- Update `AGENTS.md` whenever a convention or command changes, so future sessions start smarter.
+- Start each session by reading `AGENTS.md`; use `/name` for sessions worth resuming.
+
+## Phase 0 — Done
+
+- [x] Scaffold MV3 extension, bundled kuromoji, text-node annotation, MutationObserver on `document.documentElement`
+- [x] Test page and project `AGENTS.md`
+- [x] Initial commit `feat: scaffold Firefox extension for kanji furigana`
+- [x] Migrate to WXT + strict TypeScript, `src/` layout, explicit imports, Vitest + happy-dom, pure core tests, strict typecheck
+- [x] `.output/` build, dictionary copied from `node_modules` at build time (no 18 MB vendor dir in git)
+
+Pi practice learned: project `AGENTS.md`, small verified slice, commit hygiene, tooling migration with checks (`npm run check`).
+
+## Phase 1 — Verify in Firefox and tune rendering
+
+Product:
+- [ ] Run `npm run serve` + `npm run dev`; check `test/test.html` against the invariants in `AGENTS.md`
+- [ ] Check a real GitHub Japanese README and an issue thread
+- [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
+- [ ] Fix any double-annotation, page-lag, or missed-node cases found
+
+Pi practice:
+- [ ] Report concrete observations ("this paragraph is slow/untouched") and let pi diagnose before patching
+- [ ] Use `/compact` on a long session instead of restarting
+- [ ] Practice resuming a session (`pi --resume` / session picker) after closing the terminal
+
+Verify: `npm run check` + manual checklist; commit `fix:`/`style:` per change.
+
+## Phase 2 — Controls and options
+
+Product:
+- [ ] Toolbar action to toggle furigana on the current site
+- [ ] Persist per-site/global state (`browser.storage`)
+- [ ] Reading display option: hiragana vs katakana
+- [ ] Popup or simple options page with the toggles
+
+Pi practice:
+- [ ] Use a prompt template (`~/.pi/agent/prompts/`) for repeated requests, e.g. `/review-check` that runs lint and diffs against `AGENTS.md` invariants
+- [ ] Ask pi to write an implementation plan first; compare its plan to yours before letting it edit
+
+Verify: `npm run check`; toggle off/on on two sites; restart Firefox and confirm state persists.
+
+## Phase 3 — Performance pass
+
+Product:
+- [ ] Move tokenizer + dictionary load into a background page/worker; content script sends text, receives tokens
+- [ ] Only scan visible/needed nodes; batch processing on long pages
+- [ ] Measure before/after on a long Japanese Wikipedia article or GitHub issue thread
+
+Pi practice:
+- [ ] Define the measurement with pi before changing code ("what proves it's faster?")
+- [ ] Use `git bisect`/a checkpoint commit deliberately to learn safe recovery from a bad agent change
+
+Verify: numbers before/after recorded in the commit body; `npm run check`; manual check.
+
+## Phase 4 — Capture conventions as a pi skill
+
+Product/docs:
+- [ ] Write `~/.pi/agent/skills/ygana-ext/SKILL.md` describing the architecture, DOM invariants, tokenizer usage, and verification steps
+- [ ] Trim duplicated detail out of `AGENTS.md` and point at the skill
+
+Pi practice:
+- [ ] Learn skill structure: frontmatter with a routing-focused `description` ("Use when changing Ygana's DOM annotation/...")
+- [ ] Test it cold: new session, ask a small change, confirm pi loads the skill and follows it
+- [ ] Use `/skill:ygana-ext ...` to force-load when the model misses it
+- [ ] `/reload` after editing the skill in-session
+
+Verify: the cold-session test works without re-explaining conventions.
+
+## Phase 5 — Write a small pi extension
+
+Product/tooling (pick one):
+- [ ] A `pi.registerTool` tool that runs `npm run lint` and returns a short summary, or
+- [ ] A `pi.on("tool_call")` guard that blocks edits to `extension/manifest.json` without a version bump
+
+Pi practice:
+- [ ] Reference examples in `~/.../pi-monorepo/examples/extensions/` (`hello.ts`, `permission-gate.ts`)
+- [ ] Test with `pi -e ./path.ts`, then install under `~/.pi/agent/extensions/` for `/reload`
+- [ ] Clean up resources in `session_shutdown`; never start timers in the factory
+
+Verify: tool/guard behaves in a fresh pi session; no breakage when extension is disabled; `npm run check` still passes.
+
+## Phase 6 — Package and share (optional)
+
+Product:
+- [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)
+- [ ] Publish Firefox add-on build (`npm run build` with `web-ext build`), maybe AMO
+
+Pi practice:
+- [ ] Learn `pi install`/`pi list`/`pi remove`, package manifests, dependency rules (`peerDependencies` for pi packages)
+- [ ] Try SDK or RPC mode for a tiny script (e.g. batch-annotate a file) to see pi outside the TUI
+
+Verify: fresh machine-style install from git/npm source works; lint/build succeeds.
+
+## Phase 7 — Nix flake and home-manager packaging (end goal)
+
+Ship the extension as a Nix flake so NixOS/home-manager users can install it declaratively. Decide exact module shape in this phase; keep the constraints below in mind from now on.
+
+Constraints that affect earlier phases:
+- **Offline, deterministic build**: after `node_modules` is populated (Nix `fetchNpmDeps`/`buildNpmPackage`), `wxt build -b firefox` must not touch the network. No build hook may fetch anything; dictionary copying from `node_modules` (already done) is the right pattern.
+- **Version from `package.json`** drives the generated manifest version; bump it in `package.json`, never a generated manifest.
+- **No postinstall-dependent state**: `wxt prepare` must be runnable explicitly in the build; do not rely on interactive setup.
+- **Fixed gecko id** (`ygana@ygana.local`) in `wxt.config.ts` so Firefox/AMO/policy references are stable.
+- **Output artifact**: the `.output/firefox-mv3/` directory (and a zipped `.xpi`) is the package payload; keep `npm run build` and `npm run zip` behavior predictable.- **Licensing/metadata** in `package.json` and manifest must be accurate for redistribution.
+
+Product/packaging:
+- [ ] Add `flake.nix` with `packages.<system>.ygana-firefox` (or similar) building the Firefox MV3 extension offline with pinned npm deps
+- [ ] Produce an installable artifact (zip/xpi) and verify `web-ext lint` and the manifest inside the Nix build
+- [ ] Add `homeManagerModules.default` (or a plain module) wiring the extension into `programs.firefox.profiles.<name>.extensions` or Firefox `ExtensionSettings` policy
+- [ ] Decide whether/how to support non-flake NixOS and direct `.xpi` install docs
+- [ ] Document install/update in `README.md` (needed anyway)
+
+Pi practice:
+- [ ] Practice `nix build --dry-run` / `nix build` verification before claiming flake changes work
+- [ ] Ask pi to explain the flake module interface and keep it minimal (no invented options)
+- [ ] Add a Nix check (`checks.<system>`) if it stays cheap
+
+Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox; home-manager module evaluates via a minimal test config; `npm run check` still passes.
+
+## Later / backlog
+
+- Chrome build via `npm run build:chrome` (WXT multi-browser), then package/distribute
+- Optional: user dictionary for names / domain terms
+- Optional: only annotate kanji at or below a JLPT level (frequency-based)
+- Keep a short CHANGELOG or session notes in Obsidian; link commits to lessons learned
+
+## Pi quick reference
+
+- Project context: `AGENTS.md` in repo root; global rules in `~/.pi/agent/AGENTS.md`
+- Test extension without installing: `pi -e ./path.ts`
+- Hot reload auto-discovered extensions/skills: `/reload`
+- Force a skill: `/skill:name args`
+- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`
+- Session ops: `/name`, `/resume`, `/compact`, `pi -c` (continue), `pi -r` (resume)
+- Docs: `docs/extensions.md`, `docs/skills.md`, `docs/packages.md`, `docs/sdk.md` in the pi install

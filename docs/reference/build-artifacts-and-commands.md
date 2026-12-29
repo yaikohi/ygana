@@ -8,7 +8,8 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 
 | Task | Purpose |
 | --- | --- |
-| `task check` | Run typecheck, tests, Firefox build, and `web-ext lint`. |
+| `task check` | Run typecheck, tests, Firefox build, and `web-ext lint`; fast and Firefox-free. |
+| `task e2e` | Build the extension, start the local fixture server, run headless Firefox smoke checks against the temporary add-on, and clean up. |
 | `task build` | Build Firefox output into `.output/firefox-mv3/`. |
 | `task build:chrome` | Build Chrome output into `.output/chrome-mv3/`. |
 | `task package` | Run `wxt zip` and verify the Firefox archives, manifest, and checksums. Alias: `task zip`. |
@@ -23,6 +24,8 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 | `task lint` | Build and run `web-ext lint` on `.output/firefox-mv3/`. |
 
 `task check` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency. `task verify:artifact` requires `unzip`.
+
+`task e2e` requires a headless-capable Firefox executable on `PATH`; set `FIREFOX=/path/to/firefox` to use another binary. It builds `.output/firefox-mv3/`, starts the local fixture server on a free port, installs the unpacked extension as a temporary add-on, and checks static/dynamic/SPA annotations with the bundled dictionary, excluded regions and title, uncaught page/extension errors, and options persistence and live updates. It exits nonzero with a failure message when a check or error assertion fails, and cleans up Firefox, the server, and the temporary profile afterward. `task e2e` does not replace `task check`; visual styling and layout remain manual Firefox checks.
 
 ## Artifacts
 
@@ -56,8 +59,9 @@ Runs on pull requests and pushes to `main`:
 1. Checkout and install the pinned Node and Task toolchain with `mise`.
 2. Install dependencies with `npm ci`.
 3. Run `task check`.
-4. Run `task package`.
-5. Upload the Firefox zip, sources zip, and `SHA256SUMS` as a workflow artifact.
+4. Run `task e2e` in the required `check` job on `ubuntu-latest` (which provides Firefox), failing the job if the smoke test fails.
+5. Run `task package`.
+6. Upload the Firefox zip, sources zip, and `SHA256SUMS` as a workflow artifact.
 
 ### `release.yml`
 

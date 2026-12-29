@@ -28,6 +28,7 @@ Product:
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
 - [ ] Fix any double-annotation, page-lag, or missed-node cases found
+- [x] Add a repeatable real-Firefox browser smoke test for the built extension ([spec](specs/006-browser-e2e-smoke.md))
 
 Pi practice:
 - [ ] Report concrete observations ("this paragraph is slow/untouched") and let pi diagnose before patching

@@ -21,6 +21,11 @@ tasks:
     cmds:
       - npm run dev
 
+  e2e:
+    desc: Build and run the headless Firefox smoke test
+    cmds:
+      - npm run e2e
+
   lint:
     desc: Build and lint the extension
     cmds:

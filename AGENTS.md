@@ -14,8 +14,9 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `README.md` — install, use, privacy/data handling, and development overview
 - `LICENSE` — MIT license declared in `package.json`
-- `test/test.html` — manual test page with static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
-- `scripts/serve.mjs` — static test server
+- `test/test.html` — fixture page used by manual checks and `task e2e`; static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
+- `scripts/serve.mjs` — static test server, also exported for `task e2e`
+- `scripts/e2e.mjs` — headless Firefox smoke test that builds the extension, serves the fixture, installs the temporary add-on, checks annotations/options/errors, and cleans up
 - `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries, and writes `.output/SHA256SUMS`
 - `scripts/validate-release.mjs` — validates semantic version, matching `vX.Y.Z` tag, and `CHANGELOG.md` section
 - `scripts/release-notes.mjs` — extracts the current version's changelog section to `.output/release-notes.md`
@@ -34,7 +35,8 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 ## Commands
 
 - `mise install` — install pinned Node and Task
-- `task check` — typecheck, tests, build, and lint; used in CI and before commits
+- `task check` — typecheck, tests, build, and lint; fast check without Firefox, used in CI and before commits
+- `task e2e` — build the extension and run the headless Firefox smoke test; requires Firefox (or `FIREFOX=/path/to/firefox`)
 - `task dev` — WXT dev mode for Firefox with reload-on-change
 - `task build` — production build to `.output/firefox-mv3/`
 - `task build:chrome` — Chrome build to `.output/chrome-mv3/`
@@ -58,7 +60,8 @@ Read this file, then the relevant spec in `specs/` and phase in `PLAN.md`.
 
 ## Definition of Done
 
-- `npm run check` passes; the single expected `web-ext lint` `DANGEROUS_EVAL` warning is allowed.
+- `task check` passes; the single expected `web-ext lint` `DANGEROUS_EVAL` warning is allowed.
+- `task e2e` passes for browser-dependent changes (DOM/rendering, options, manifest, storage, dictionary); visual styling and layout still need a manual Firefox check.
 - Behaviour has tests where practical; DOM/rendering changes are checked in real Firefox.
 - Invariants below are respected; no unnecessary dependencies; smallest coherent change.
 - Relevant docs are updated in the correct Diataxis location, or the spec states docs impact is `none`.
@@ -77,8 +80,11 @@ Create a page only when there is content, and keep each page in one quadrant.
 
 ## Verification
 
-Run `npm run check`. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. When DOM/rendering changes, also load the extension in Firefox (`npm run serve` + `npm run dev`) and check `test/test.html`:
-static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `textarea`, `contenteditable`, and `translate="no"` untouched, clicking the button annotates the dynamic paragraph, dynamic excluded-content and Japanese title updates stay plain text, in-app SPA navigation (e.g. GitHub repo navigation) still annotates, and toggling one of two tabs on the same hostname updates both pages and badges immediately.
+Run `task check` (or `npm run check`). `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. `task check` stays Firefox-free.
+
+When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled dictionary, exclusions and title, uncaught page/extension errors, options persistence and live updates), and cleans up Firefox, the server, and the temporary profile.
+
+`task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, or hover-only visuals, still check `test/test.html` manually in Firefox (`npm run serve` + `npm run dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
 
 ## Rules and invariants
 

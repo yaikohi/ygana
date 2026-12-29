@@ -27,6 +27,9 @@ Product:
 - [ ] Run `npm run serve` + `npm run dev`; check `test/test.html` against the invariants in `AGENTS.md`
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
+- [ ] Add compact, comfortable, and large reading style presets backed by CSS variables
+- [ ] Support vertical-writing (`writing-mode: vertical-rl`) pages with readable ruby placement
+- [ ] Improve inline boundary handling for punctuation, parentheses, links, and mixed kanji/kana text, with tests
 - [ ] Fix any double-annotation, page-lag, or missed-node cases found
 - [x] Add a repeatable real-Firefox browser smoke test for the built extension ([spec](specs/006-browser-e2e-smoke.md))
 
@@ -46,8 +49,11 @@ Product:
 - [x] Reading display option: hiragana vs katakana ([spec](specs/004-reading-display.md))
 - [x] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection) ([spec](specs/003-furigana-theme-colors.md))
 - [x] Optional hover-only mode: hide `<rt>` until the kanji is hovered or focused ([spec](specs/005-hover-only-readings.md))
-- [ ] Hover dictionary entry: show reading and meaning for the hovered kanji; choose an offline data source (e.g. JMdict/KANJIDIC) respecting licensing, bundle size, and the Nix offline-build constraint before implementing
-- [ ] Popup or simple options page with the toggles
+- [x] Hover dictionary entry: show reading and meaning for the hovered kanji; choose an offline data source (e.g. JMdict/KANJIDIC) respecting licensing, bundle size, and the Nix offline-build constraint before implementing ([spec](specs/007-hover-dictionary.md), [ADR](docs/decisions/001-kanjidic2-hover-dictionary.md))
+- [ ] Popup UI with current-site toggle, reading script/theme summary, shortcut hints, and a link to options
+- [ ] Add keyboard shortcuts to toggle Ygana on the current site and open options
+- [ ] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged
+- [ ] Support per-site appearance profiles (reading colors, reading script, hover-only) overriding a global default
 
 Pi practice:
 - [ ] Use a prompt template (`~/.pi/agent/prompts/`) for repeated requests, e.g. `/review-check` that runs lint and diffs against `AGENTS.md` invariants
@@ -139,10 +145,13 @@ Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox;
 
 ## Later / backlog
 
-- Chrome build via `npm run build:chrome` (WXT multi-browser), then package/distribute
-- Optional: user dictionary for names / domain terms
-- Optional: only annotate kanji at or below a JLPT level (frequency-based)
-- Keep a short CHANGELOG or session notes in Obsidian; link commits to lessons learned
+- [ ] Chrome build via `npm run build:chrome` (WXT multi-browser), then package/distribute
+- [ ] User dictionary for names / domain terms
+- [ ] JLPT/frequency-based annotation filter and fade modes: bundle a local JLPT/kanji-frequency list, show readings only for less-familiar kanji or with lower opacity for familiar ones, and keep the data/Nix build offline
+- [ ] Personal known-kanji deck: mark kanji as known, skip or fade their readings, and support local import/export without adding remote sync
+- [ ] Saved-word list: save hovered or selected words locally and export them as CSV, Markdown, or Anki-compatible text; coordinate with the offline dictionary entry work
+- [ ] Reading quiz mode: hide readings on a page, reveal them on click or hover, and record `got it` / `review` marks in optional local progress
+- [ ] Keep a short CHANGELOG or session notes in Obsidian; link commits to lessons learned
 
 ## Pi quick reference
 

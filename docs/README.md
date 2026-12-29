@@ -7,8 +7,10 @@
   - [Change the furigana color](how-to/change-furigana-color.md)
   - [Change the reading script](how-to/change-reading-script.md)
   - [Hide readings until hover or focus](how-to/hide-readings-until-hover.md)
+  - [Look up a kanji](how-to/look-up-kanji.md)
 - Reference
   - [Build artifacts and commands](reference/build-artifacts-and-commands.md)
+  - [Dictionary data](reference/dictionary-data.md)
   - [Toolbar action, options, and storage](reference/toolbar-and-storage.md)
 - Explanation
   - [Architecture and privacy](explanation/architecture-and-privacy.md)

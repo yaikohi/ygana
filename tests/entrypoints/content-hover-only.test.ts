@@ -87,7 +87,7 @@ describe("content hover-only readings", () => {
     vi.restoreAllMocks();
   });
 
-  it("defaults to always-visible readings without focus affordances", async () => {
+  it("defaults to always-visible readings while keeping Ygana ruby focusable", async () => {
     document.body.innerHTML = `
       <p>今日はいい天気ですね。</p>
       <p id="existing"><ruby>漢字<rt>かんじ</rt></ruby></p>
@@ -98,7 +98,7 @@ describe("content hover-only readings", () => {
 
     expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
     expect(yganaRubies()).toHaveLength(2);
-    expect(yganaRubies().every((ruby) => !ruby.hasAttribute("tabindex"))).toBe(true);
+    expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
     expect(siteRubyHtml()).toBe("<ruby>漢字<rt>かんじ</rt></ruby>");
   });
 
@@ -118,7 +118,7 @@ describe("content hover-only readings", () => {
     });
     await settle();
     expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
-    expect(yganaRubies().every((ruby) => !ruby.hasAttribute("tabindex"))).toBe(true);
+    expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
   });
 
   it("updates existing and dynamic annotations live without changing site ruby, color, or script", async () => {
@@ -177,7 +177,7 @@ describe("content hover-only readings", () => {
       "てんき",
       "かんじ",
     ]);
-    expect(yganaRubies().every((ruby) => !ruby.hasAttribute("tabindex"))).toBe(true);
+    expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
     expect(siteRubyHtml()).toBe("<ruby>漢字<rt>かんじ</rt></ruby>");
   });
 });

@@ -1,0 +1,293 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { KanjiDictionary } from "../../src/core/dictionary";
+import { createDictionaryTooltip } from "../../src/dom/dictionary-tooltip";
+import { isExcluded } from "../../src/dom/excluded";
+
+const dictionary: KanjiDictionary = {
+  今: { on: ["コン", "キン"], kun: ["いま"], meanings: ["now"] },
+  日: { on: ["ニチ", "ジツ"], kun: ["ひ", "-び", "-か"], meanings: ["day", "sun", "Japan", "counter for days"] },
+  語: { on: ["ゴ"], kun: ["かた.る"], meanings: ["word", "speech", "language"] },
+};
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 12; i++) await Promise.resolve();
+}
+
+function makeRuby(base: string, className = "ygana-ruby"): HTMLElement {
+  const ruby = document.createElement("ruby");
+  ruby.className = className;
+  ruby.setAttribute("tabindex", "0");
+  ruby.append(document.createTextNode(base));
+  const rt = document.createElement("rt");
+  rt.textContent = "よみ";
+  ruby.append(rt);
+  document.body.append(ruby);
+  return ruby;
+}
+
+function tooltipElement(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(".ygana-dictionary-tooltip");
+}
+
+function entryKanji(): (string | null)[] {
+  return [...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) =>
+    entry.getAttribute("data-kanji"),
+  );
+}
+
+describe("dictionary tooltip", () => {
+  let script: "hiragana" | "katakana";
+  let getDictionary: ReturnType<typeof vi.fn<() => Promise<KanjiDictionary>>>;
+
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    script = "hiragana";
+    getDictionary = vi.fn(async () => dictionary);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.innerHTML = "";
+  });
+
+  it("shows entries for unique kanji on pointerover and hides on pointerout", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日今");
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    const element = tooltipElement();
+    expect(element).not.toBeNull();
+    expect(element?.hidden).toBe(false);
+    expect([...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji"))).toEqual(["今", "日"]);
+    expect(element?.textContent).toContain("今");
+    expect(element?.textContent).toContain("こん");
+    expect(element?.textContent).toContain("いま");
+    expect(element?.textContent).toContain("day");
+    expect(element?.textContent).not.toContain("extra");
+    expect(isExcluded(element!)).toBe(true);
+
+    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("supports keyboard focus, blur, and Escape dismissal", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("日本語");
+
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+    expect(element?.textContent).toContain("かた.る");
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(element?.hidden).toBe(true);
+
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    expect(element?.hidden).toBe(false);
+    ruby.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("ignores unrelated pointerout events while shown by keyboard focus", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今");
+    const unrelated = document.createElement("p");
+    unrelated.textContent = "unrelated";
+    document.body.append(unrelated);
+
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    unrelated.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    expect(element?.hidden).toBe(false);
+
+    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("ignores unrelated focusout events while shown by pointer hover", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今");
+    const unrelated = document.createElement("button");
+    unrelated.textContent = "unrelated";
+    document.body.append(unrelated);
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    unrelated.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(false);
+
+    ruby.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("skips missing kanji and shows nothing when no entry exists", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const mixed = makeRuby("今漢");
+    mixed.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect([...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji"))).toEqual(["今"]);
+
+    tooltip.hide();
+    const missing = makeRuby("漢字");
+    missing.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()?.hidden ?? true).toBe(true);
+    expect(document.querySelectorAll(".ygana-dictionary-entry")).toHaveLength(1);
+    tooltip.stop();
+  });
+
+  it("never triggers for site-provided ruby or excluded regions", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const siteRuby = makeRuby("今日", "site-ruby");
+    const excluded = document.createElement("div");
+    excluded.setAttribute("translate", "no");
+    const hiddenRuby = document.createElement("ruby");
+    hiddenRuby.className = "ygana-ruby";
+    hiddenRuby.textContent = "今日";
+    excluded.append(hiddenRuby);
+    document.body.append(excluded);
+
+    siteRuby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    hiddenRuby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    expect(tooltipElement()).toBeNull();
+    expect(getDictionary).not.toHaveBeenCalled();
+    tooltip.stop();
+  });
+
+  it("refreshes readings when the reading script changes and clamps within the viewport", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("ygana-dictionary-tooltip")) {
+        return { left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100, x: 0, y: 0, toJSON() {} } as DOMRect;
+      }
+      if (this.classList.contains("ygana-ruby")) {
+        return { left: 900, top: 700, right: 920, bottom: 720, width: 20, height: 20, x: 900, y: 700, toJSON() {} } as DOMRect;
+      }
+      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("日");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    const element = tooltipElement();
+    expect(element?.style.left).toBe("792px");
+    expect(element?.style.top).toBe("592px");
+    expect(element?.textContent).toContain("にち");
+    expect(element?.textContent).toContain("ひ");
+
+    script = "katakana";
+    tooltip.refresh();
+    await settle();
+    expect(element?.textContent).toContain("ニチ");
+    expect(element?.textContent).toContain("ヒ");
+    tooltip.stop();
+  });
+
+  it("removes the tooltip and listeners on stop", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()).not.toBeNull();
+
+    tooltip.stop();
+    expect(tooltipElement()).toBeNull();
+
+    const other = makeRuby("日");
+    other.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()).toBeNull();
+    expect(getDictionary).toHaveBeenCalledTimes(1);
+  });
+
+  it("recreates the tooltip after page content is replaced", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const first = makeRuby("今");
+    first.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()).not.toBeNull();
+
+    const replacement = document.createElement("p");
+    replacement.textContent = "replacement";
+    document.body.replaceChildren(replacement);
+    const second = makeRuby("日");
+    second.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    expect(tooltipElement()?.isConnected).toBe(true);
+    expect(tooltipElement()?.hidden).toBe(false);
+    expect(entryKanji()).toEqual(["日"]);
+    tooltip.stop();
+  });
+
+  it("reports load failures safely and shows nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    getDictionary.mockRejectedValue(new Error("dictionary failed"));
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(warn).toHaveBeenCalled();
+    expect(tooltipElement()?.hidden ?? true).toBe(true);
+    tooltip.stop();
+  });
+});

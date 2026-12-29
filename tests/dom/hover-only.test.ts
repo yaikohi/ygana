@@ -9,9 +9,9 @@ describe("hover-only display", () => {
     document.body.innerHTML = "";
   });
 
-  it("toggles the root class and focusable tabindex only on Ygana ruby", () => {
+  it("toggles the root class while preserving Ygana focusability and site ruby", () => {
     document.body.innerHTML = `
-      <p><ruby class="ygana-ruby">漢字<rt>かんじ</rt></ruby></p>
+      <p><ruby class="ygana-ruby" tabindex="0">漢字<rt>かんじ</rt></ruby></p>
       <p><ruby class="site-ruby" tabindex="-1">漢字<rt>かんじ</rt></ruby></p>
     `;
     const ygana = document.querySelector<HTMLElement>("ruby.ygana-ruby");
@@ -25,7 +25,7 @@ describe("hover-only display", () => {
 
     applyHoverOnly(document, false);
     expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
-    expect(ygana.hasAttribute("tabindex")).toBe(false);
+    expect(ygana.getAttribute("tabindex")).toBe("0");
     expect(site.outerHTML).toBe('<ruby class="site-ruby" tabindex="-1">漢字<rt>かんじ</rt></ruby>');
   });
 

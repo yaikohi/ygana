@@ -167,25 +167,25 @@ describe("annotator", () => {
     expect(baseText(document.getElementById("target")!)).toBe("今日はいい天気ですね。");
   });
 
-  it("adds focusability only to new ruby while hover-only mode is active", async () => {
-    let hoverOnly = true;
-    const annotator = createAnnotator(async () => fakeTokenizer(), {
-      isHoverOnly: () => hoverOnly,
-    });
-    document.body.innerHTML = "<p id='target'>今日はいい天気ですね。</p>";
+  it("makes only Ygana ruby keyboard-focusable and leaves site ruby untouched", async () => {
+    document.body.innerHTML = `
+      <p id="target">今日はいい天気ですね。</p>
+      <p id="existing"><ruby>漢字<rt>かんじ</rt></ruby></p>
+    `;
+    const annotator = setup();
     await annotator.processRoots([document.body]);
 
     const rubies = [...document.querySelectorAll<HTMLElement>("ruby.ygana-ruby")];
     expect(rubies).toHaveLength(2);
     expect(rubies.every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
+    expect(document.querySelector("#existing ruby")?.hasAttribute("tabindex")).toBe(false);
 
-    hoverOnly = false;
     const added = document.createElement("p");
     added.textContent = "漢字のテスト";
     document.body.append(added);
     await annotator.processRoots([added]);
     const addedRuby = added.querySelector<HTMLElement>("ruby.ygana-ruby");
-    expect(addedRuby?.hasAttribute("tabindex")).toBe(false);
+    expect(addedRuby?.getAttribute("tabindex")).toBe("0");
   });
 
   it("renders katakana readings when configured and updates existing ruby live", async () => {

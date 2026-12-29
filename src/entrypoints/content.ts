@@ -11,6 +11,8 @@ import { createSiteStore } from "../dom/site-store";
 import { createAppearanceStore } from "../dom/appearance-store";
 import { applyFuriganaColor } from "../dom/furigana-color";
 import { applyHoverOnly } from "../dom/hover-only";
+import { createDictionaryTooltip } from "../dom/dictionary-tooltip";
+import { loadKanjiDictionary } from "../dom/dictionary-loader";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -62,7 +64,21 @@ export default defineContentScript({
     const annotator = createAnnotator(getTokenizer, {
       isActive: () => enabled,
       getReadingScript: () => appearance.readingScript,
-      isHoverOnly: () => appearance.hoverOnly,
+    });
+    let dictionaryPromise: ReturnType<typeof loadKanjiDictionary> | null = null;
+    const getDictionary = () => {
+      if (!dictionaryPromise) {
+        const load = loadKanjiDictionary(browser.runtime.getURL("/data/kanjidic2.json.gz"));
+        dictionaryPromise = load.catch((err: unknown) => {
+          dictionaryPromise = null;
+          throw err;
+        });
+      }
+      return dictionaryPromise;
+    };
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => appearance.readingScript,
     });
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local" || !(APPEARANCE_KEY in changes)) return;
@@ -71,6 +87,7 @@ export default defineContentScript({
       applyAppearance();
       if (appearance.readingScript !== previousScript) {
         annotator.updateReadings(document.body ?? document);
+        tooltip.refresh();
       }
     });
     const observer = createPageObserver((roots) => processRoots(roots));
@@ -85,10 +102,12 @@ export default defineContentScript({
       enabled = nextEnabled;
       if (enabled) {
         observer.start();
+        tooltip.start();
         if (document.body && containsJapanese(document.body.textContent ?? "")) {
           void processRoots([document.body]).catch((err) => console.warn("[ygana]", err));
         }
       } else {
+        tooltip.stop();
         observer.stop();
         annotator.removeAnnotations(document.body ?? document);
       }

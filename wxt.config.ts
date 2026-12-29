@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   srcDir: "src",
   imports: false,
+  zip: {
+    excludeSources: ["theloop.md"],
+  },
   manifestVersion: 3,
   vite: () => ({
     define: {
@@ -33,7 +36,7 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ["dict/*"],
+        resources: ["dict/*", "data/kanjidic2.json.gz", "data/KANJIDIC2-NOTICE.md"],
         matches: ["<all_urls>"],
       },
     ],

@@ -6,18 +6,21 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 
 - `wxt.config.ts` — WXT config, manifest metadata generated from here (do not add a static `manifest.json`)
 - `modules/kuromoji-dict.ts` — copies kuromoji's `dict/*.dat.gz` from `node_modules` into the build output and registers public paths for `browser.runtime.getURL`
-- `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer, appearance color
+- `modules/kanjidic-data.ts` — copies the committed `data/kanjidic2.json.gz` and `data/KANJIDIC2-NOTICE.md` into the build output under `data/`
+- `data/KANJIDIC2-NOTICE.md` — EDRDG/KANJIDIC2 attribution and CC BY-SA 4.0 notice for the derived payload
+- `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer, appearance color, hover-only class, and lazy dictionary tooltip
 - `src/entrypoints/options/` — options page for theme choice, light/dark furigana colors, reading script, and hover-only readings
-- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, hiragana↔katakana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper), `site-state.ts`, `appearance.ts` (appearance defaults/validation/color resolution/reading script/hover-only)
-- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion and live reading-script updates, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`), `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`, `hover-only.ts` (hover-only class and Ygana-only focusability)
+- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, hiragana↔katakana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper), `site-state.ts`, `appearance.ts` (appearance defaults/validation/color resolution/reading script/hover-only), `dictionary.ts` (KANJIDIC2 payload parsing and unique-kanji lookup), `tooltip-position.ts` (viewport clamping)
+- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion and live reading-script updates, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`), `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`, `hover-only.ts` (hover-only class), `dictionary-loader.ts` (lazy bundled gzip fetch/decompress), `dictionary-tooltip.ts` (delegated hover/focus lifecycle, rendering, positioning)
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `README.md` — install, use, privacy/data handling, and development overview
 - `LICENSE` — MIT license declared in `package.json`
 - `test/test.html` — fixture page used by manual checks and `task e2e`; static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
 - `scripts/serve.mjs` — static test server, also exported for `task e2e`
-- `scripts/e2e.mjs` — headless Firefox smoke test that builds the extension, serves the fixture, installs the temporary add-on, checks annotations/options/errors, and cleans up
-- `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries, and writes `.output/SHA256SUMS`
+- `scripts/e2e.mjs` — headless Firefox smoke test that builds the extension, serves the fixture, installs the temporary add-on, checks annotations/tooltips/options/errors, and cleans up
+- `scripts/build-kanjidic2-data.mjs` — regenerates `data/kanjidic2.json.gz` from a local KANJIDIC2 XML/XML gzip file; not run during normal builds
+- `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries including the dictionary payload/notice and 2 MiB budget, and writes `.output/SHA256SUMS`
 - `scripts/validate-release.mjs` — validates semantic version, matching `vX.Y.Z` tag, and `CHANGELOG.md` section
 - `scripts/release-notes.mjs` — extracts the current version's changelog section to `.output/release-notes.md`
 - `scripts/sign-amo.mjs` — signs the packaged extension with AMO unlisted using `WEB_EXT_API_KEY`/`WEB_EXT_API_SECRET`
@@ -82,17 +85,18 @@ Create a page only when there is content, and keep each page in one quadrant.
 
 Run `task check` (or `npm run check`). `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. `task check` stays Firefox-free.
 
-When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled dictionary, exclusions and title, uncaught page/extension errors, options persistence and live updates), and cleans up Firefox, the server, and the temporary profile.
+When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled kuromoji dictionary, hover/focus dictionary tooltip loading the bundled payload, exclusions and title, uncaught page/extension errors, options persistence and live updates including hover-only mode), and cleans up Firefox, the server, and the temporary profile.
 
-`task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, or hover-only visuals, still check `test/test.html` manually in Firefox (`npm run serve` + `npm run dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
+`task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, hover-only visuals, or tooltip placement/readability, still check `test/test.html` manually in Firefox (`npm run serve` + `npm run dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
 
 ## Rules and invariants
 
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnused*`). Auto-imports are disabled (`imports: false`); use explicit imports.
 - Keep pure decision logic in `src/core/` and DOM work in `src/dom/`; inject the tokenizer into `createAnnotator` so tests never need kuromoji or `browser`.
 - Tokenizer: `kuromoji` npm package; dictionary is NOT committed — it is copied at build time from `node_modules/kuromoji/dict` by the WXT module. Manifest version `0.1.0` comes from `package.json`; MV3 is pinned in `wxt.config.ts`.
+- Hover dictionary: KANJIDIC2-derived gzipped JSON and CC BY-SA 4.0 notice are committed under `data/`; `modules/kanjidic-data.ts` copies them at build time and the content script loads the payload lazily from `browser.runtime.getURL` on first tooltip, caching it and retrying after a safe failure. Keep the compressed payload at or below 2 MiB; regenerate only from a local KANJIDIC2 XML file, never in a build hook or from the network. Attribution must name KANJIDIC2, EDRDG, the source URL, CC BY-SA 4.0, and modifications; record source/license decisions in `docs/decisions/` and `docs/reference/dictionary-data.md`.
 - Annotate only kanji-bearing tokens; `<rt>` shows the configured reading script (hiragana by default, or katakana). Never rewrite `innerHTML`; only replace individual text nodes. Group inline text nodes within a block before tokenizing so words split by inline tags keep correct readings, and track each text node's last value in a `WeakMap` so in-place updates are re-annotated.
-- Never modify `head`, `title`, `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees (ancestor-aware exclusion), including in-place character-data mutations inside those ancestors. Hover-only mode may add/remove `tabindex` only on Ygana-owned `ruby.ygana-ruby` elements and must leave site-provided `<ruby>` untouched.
+- Never modify `head`, `title`, `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, `contenteditable`/`translate="no"` subtrees, or the tooltip container (ancestor-aware exclusion), including in-place character-data mutations inside those ancestors. Ygana-owned `ruby.ygana-ruby` elements are focusable with `tabindex="0"` in either hover-only mode; site-provided `<ruby>` elements must stay untouched and never trigger the tooltip. The tooltip itself uses `data-ygana-tooltip`, ignores pointer events, stays in the viewport without layout shift, hides on leave/blur/Escape, and is removed when annotations/site are disabled.
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
 - Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.
 - Do not add dependencies unless needed; package installs are recorded in `package.json`.

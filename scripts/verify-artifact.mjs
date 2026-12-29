@@ -37,6 +37,18 @@ function unzipEntry(zipPath, entry) {
   }
 }
 
+function unzipBuffer(zipPath, entry) {
+  try {
+    return execFileSync("unzip", ["-p", zipPath, entry], {
+      encoding: "buffer",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch {
+    console.error(`Could not read ${entry} from ${zipPath}. Is unzip installed?`);
+    process.exit(1);
+  }
+}
+
 function unzipList(zipPath) {
   return execFileSync("unzip", ["-Z1", zipPath], {
     encoding: "utf8",
@@ -69,8 +81,25 @@ for (const required of [
   "content-scripts/content.css",
   "options.html",
   "dict/base.dat.gz",
+  "data/kanjidic2.json.gz",
+  "data/KANJIDIC2-NOTICE.md",
 ]) {
   if (!extensionEntries.has(required)) fail(`Extension zip is missing ${required}`);
+}
+
+const dictionaryPayload = unzipBuffer(extensionZip, "data/kanjidic2.json.gz");
+const dictionaryBudget = 2 * 1024 * 1024;
+if (dictionaryPayload.length === 0) fail("Bundled kanji dictionary payload is empty");
+if (dictionaryPayload.length > dictionaryBudget) {
+  fail(
+    `Bundled kanji dictionary payload is ${dictionaryPayload.length} bytes, exceeding the ${dictionaryBudget} byte budget`,
+  );
+}
+const dictionaryNotice = unzipEntry(extensionZip, "data/KANJIDIC2-NOTICE.md");
+for (const required of ["KANJIDIC2", "EDRDG", "CC BY-SA 4.0"]) {
+  if (!dictionaryNotice.includes(required)) {
+    fail(`Dictionary notice is missing ${required}`);
+  }
 }
 
 const sourceManifest = JSON.parse(unzipEntry(sourcesZip, "package.json"));
@@ -94,6 +123,9 @@ const checksumPath = join(outputDir, "SHA256SUMS");
 writeFileSync(checksumPath, `${checksumLines.join("\n")}\n`);
 
 console.log(`Verified ${basename(extensionZip)} (manifest version ${manifest.version})`);
+console.log(
+  `Verified bundled kanji dictionary payload (${dictionaryPayload.length} bytes; budget ${dictionaryBudget} bytes)`,
+);
 console.log(`Verified ${basename(sourcesZip)}`);
 if (existsSync(signedXpi)) console.log(`Included ${basename(signedXpi)} in checksums`);
 console.log(`Wrote ${checksumPath}`);

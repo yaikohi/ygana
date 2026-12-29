@@ -1,5 +1,12 @@
 import type { ReadingScript } from "../core/appearance";
-import { lookupKanjiEntries, type KanjiDictionary, type KanjiLookupEntry } from "../core/dictionary";
+import {
+  lookupKanjiEntries,
+  lookupWordEntry,
+  type KanjiDictionary,
+  type KanjiLookupEntry,
+  type WordDictionary,
+  type WordLookupEntry,
+} from "../core/dictionary";
 import { clampTooltipPosition } from "../core/tooltip-position";
 import { isExcluded } from "./excluded";
 
@@ -8,7 +15,9 @@ const TOOLTIP_ATTRIBUTE = "data-ygana-tooltip";
 
 export interface DictionaryTooltipOptions {
   getDictionary: () => Promise<KanjiDictionary>;
+  getWordDictionary: () => Promise<WordDictionary>;
   getReadingScript: () => ReadingScript;
+  getShowIndividualKanji: () => boolean;
   doc?: Document;
 }
 
@@ -31,6 +40,12 @@ function rubyBaseText(ruby: Element): string {
   return text;
 }
 
+function rubyWordText(ruby: HTMLElement, baseText: string): string {
+  const word = ruby.getAttribute("data-ygana-word")?.trim();
+  if (word) return word;
+  return baseText;
+}
+
 function yganaRubyFromEvent(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof Element)) return null;
   const ruby = target.closest("ruby.ygana-ruby");
@@ -39,8 +54,38 @@ function yganaRubyFromEvent(target: EventTarget | null): HTMLElement | null {
   return ruby as HTMLElement;
 }
 
+function renderWordEntry(doc: Document, container: HTMLElement, entry: WordLookupEntry): void {
+  const item = doc.createElement("div");
+  item.className = "ygana-dictionary-word";
+  item.setAttribute("data-word", entry.word);
+
+  const head = doc.createElement("div");
+  head.className = "ygana-dictionary-word-head";
+
+  const word = doc.createElement("span");
+  word.className = "ygana-dictionary-word-text";
+  word.textContent = entry.word;
+  head.append(word);
+
+  if (entry.readings.length > 0) {
+    const readings = doc.createElement("span");
+    readings.className = "ygana-dictionary-word-readings";
+    readings.textContent = entry.readings.join(", ");
+    head.append(readings);
+  }
+  item.append(head);
+
+  if (entry.meanings.length > 0) {
+    const meanings = doc.createElement("div");
+    meanings.className = "ygana-dictionary-meanings";
+    meanings.textContent = entry.meanings.join("; ");
+    item.append(meanings);
+  }
+
+  container.append(item);
+}
+
 function renderEntries(doc: Document, container: HTMLElement, entries: KanjiLookupEntry[]): void {
-  container.replaceChildren();
   for (const entry of entries) {
     const item = doc.createElement("div");
     item.className = "ygana-dictionary-entry";
@@ -139,26 +184,42 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     const token = ++showToken;
     activeRuby = ruby;
     const script = options.getReadingScript();
-    let dictionary: KanjiDictionary;
-    try {
-      dictionary = await options.getDictionary();
-    } catch (err) {
-      if (token === showToken) activeRuby = null;
-      console.warn("[ygana]", err);
-      return;
-    }
+    const showIndividualKanji = options.getShowIndividualKanji();
+    const [wordResult, kanjiResult] = await Promise.allSettled([
+      options.getWordDictionary(),
+      showIndividualKanji ? options.getDictionary() : Promise.resolve(null),
+    ]);
     if (token !== showToken) return;
     if (!ruby.isConnected) {
       activeRuby = null;
       return;
     }
-    const entries = lookupKanjiEntries(rubyBaseText(ruby), dictionary, script);
-    if (entries.length === 0) {
+    if (wordResult.status === "rejected") console.warn("[ygana]", wordResult.reason);
+    if (kanjiResult.status === "rejected") console.warn("[ygana]", kanjiResult.reason);
+    const baseText = rubyBaseText(ruby);
+    const wordDictionary: WordDictionary | null =
+      wordResult.status === "fulfilled" ? wordResult.value : null;
+    const kanjiDictionary: KanjiDictionary | null =
+      kanjiResult.status === "fulfilled" ? kanjiResult.value : null;
+    const wordEntry =
+      wordDictionary === null
+        ? null
+        : lookupWordEntry(rubyWordText(ruby, baseText), wordDictionary, script) ??
+          (rubyWordText(ruby, baseText) === baseText
+            ? null
+            : lookupWordEntry(baseText, wordDictionary, script));
+    const kanjiEntries =
+      showIndividualKanji && kanjiDictionary !== null
+        ? lookupKanjiEntries(baseText, kanjiDictionary, script)
+        : [];
+    if (!wordEntry && kanjiEntries.length === 0) {
       hide();
       return;
     }
     const element = getTooltip();
-    renderEntries(doc, element, entries);
+    element.replaceChildren();
+    if (wordEntry) renderWordEntry(doc, element, wordEntry);
+    renderEntries(doc, element, kanjiEntries);
     position(ruby, element);
     visible = true;
   };

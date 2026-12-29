@@ -34,6 +34,7 @@ describe("appearance store", () => {
       darkColor: "#aabbcc",
       readingScript: "katakana" as const,
       hoverOnly: true,
+      showIndividualKanji: true,
     };
 
     expect(await store.save(settings)).toEqual(settings);
@@ -65,6 +66,7 @@ describe("appearance store", () => {
       darkColor: "#222222",
       readingScript: "hiragana" as const,
       hoverOnly: false,
+      showIndividualKanji: true,
     };
     const second = {
       theme: "dark" as const,
@@ -72,6 +74,7 @@ describe("appearance store", () => {
       darkColor: "#444444",
       readingScript: "katakana" as const,
       hoverOnly: true,
+      showIndividualKanji: false,
     };
 
     await Promise.all([store.save(first), store.save(second)]);

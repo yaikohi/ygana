@@ -56,9 +56,17 @@ describe("options appearance form", () => {
     const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
     expect(hoverOnly?.type).toBe("checkbox");
     expect(hoverOnly?.closest("label")?.textContent?.trim()).not.toBe("");
+    const showIndividualKanji = doc.querySelector<HTMLInputElement>("#show-individual-kanji");
+    expect(showIndividualKanji?.type).toBe("checkbox");
+    expect(showIndividualKanji?.closest("label")?.textContent?.trim()).not.toBe("");
     expect(
       [...doc.querySelectorAll("legend")].some((legend) =>
         legend.textContent?.includes("Reading visibility"),
+      ),
+    ).toBe(true);
+    expect(
+      [...doc.querySelectorAll("legend")].some((legend) =>
+        legend.textContent?.includes("Dictionary tooltip"),
       ),
     ).toBe(true);
   });
@@ -76,6 +84,7 @@ describe("options appearance form", () => {
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
+    expect(doc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
 
     const dark = doc.querySelector<HTMLInputElement>('input[value="dark"]');
     if (!dark) throw new Error("missing dark radio");
@@ -104,6 +113,11 @@ describe("options appearance form", () => {
     hoverOnly.checked = true;
     hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const showIndividualKanji = doc.querySelector<HTMLInputElement>("#show-individual-kanji");
+    if (!showIndividualKanji) throw new Error("missing show-individual-kanji checkbox");
+    showIndividualKanji.checked = false;
+    showIndividualKanji.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
 
     expect((await fakeBrowser.storage.local.get(APPEARANCE_KEY))[APPEARANCE_KEY]).toEqual({
       theme: "dark",
@@ -111,6 +125,7 @@ describe("options appearance form", () => {
       darkColor: "#aabbcc",
       readingScript: "katakana",
       hoverOnly: true,
+      showIndividualKanji: false,
     });
     expect(doc.getElementById("status")?.textContent).toBe("Saved.");
   });
@@ -123,6 +138,7 @@ describe("options appearance form", () => {
         darkColor: "#abcdef",
         readingScript: "katakana",
         hoverOnly: true,
+        showIndividualKanji: false,
       },
     });
     const storedDoc = parseOptionsPage();
@@ -137,6 +153,7 @@ describe("options appearance form", () => {
     expect(storedDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#123456");
     expect(storedDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#abcdef");
     expect(storedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
+    expect(storedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(false);
 
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: {
@@ -145,6 +162,7 @@ describe("options appearance form", () => {
         darkColor: 7,
         readingScript: "romaji",
         hoverOnly: "yes",
+        showIndividualKanji: "no",
       },
     });
     const invalidDoc = parseOptionsPage();
@@ -159,6 +177,7 @@ describe("options appearance form", () => {
     expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
     expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(false);
+    expect(invalidDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
   });
 
   it("reflects saved settings again on a fresh options page load", async () => {
@@ -181,6 +200,11 @@ describe("options appearance form", () => {
     hoverOnly.checked = true;
     hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const showIndividualKanji = firstDoc.querySelector<HTMLInputElement>("#show-individual-kanji");
+    if (!showIndividualKanji) throw new Error("missing show-individual-kanji checkbox");
+    showIndividualKanji.checked = false;
+    showIndividualKanji.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
 
     const reloadedDoc = parseOptionsPage();
     await initAppearanceForm(reloadedDoc, createAppearanceStore(fakeBrowser.storage.local));
@@ -192,5 +216,6 @@ describe("options appearance form", () => {
       )?.checked,
     ).toBe(true);
     expect(reloadedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
+    expect(reloadedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(false);
   });
 });

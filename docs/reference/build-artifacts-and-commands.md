@@ -25,7 +25,7 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 
 `task check` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency. `task verify:artifact` requires `unzip`.
 
-`task e2e` requires a headless-capable Firefox executable on `PATH`; set `FIREFOX=/path/to/firefox` to use another binary. It builds `.output/firefox-mv3/`, starts the local fixture server on a free port, installs the unpacked extension as a temporary add-on, and checks static/dynamic/SPA annotations with the bundled kuromoji dictionary, hover/focus dictionary tooltips with the bundled KANJIDIC2 payload, excluded regions and title, uncaught page/extension errors, and options persistence and live updates including hover-only mode. It exits nonzero with a failure message when a check or error assertion fails, and cleans up Firefox, the server, and the temporary profile afterward. `task e2e` does not replace `task check`; visual styling and layout remain manual Firefox checks.
+`task e2e` requires a headless-capable Firefox executable on `PATH`; set `FIREFOX=/path/to/firefox` to use another binary. It builds `.output/firefox-mv3/`, starts the local fixture server on a free port, installs the unpacked extension as a temporary add-on, and checks static/dynamic/SPA annotations with the bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltips with the bundled JMdict and KANJIDIC2 payloads, excluded regions and title, uncaught page/extension errors, and options persistence and live updates including hover-only mode and individual-kanji visibility. It exits nonzero with a failure message when a check or error assertion fails, and cleans up Firefox, the server, and the temporary profile afterward. `task e2e` does not replace `task check`; visual styling and layout remain manual Firefox checks.
 
 ## Artifacts
 
@@ -33,7 +33,7 @@ All artifacts are written under `.output/`:
 
 | Artifact | Producer | Meaning |
 | --- | --- | --- |
-| `.output/firefox-mv3/` | WXT build tasks | Unpacked Firefox MV3 extension with the bundled kuromoji dictionary, KANJIDIC2 payload, and dictionary notice. |
+| `.output/firefox-mv3/` | WXT build tasks | Unpacked Firefox MV3 extension with the bundled kuromoji dictionary, KANJIDIC2 and JMdict payloads, and dictionary notices. |
 | `.output/ygana-firefox-<version>-firefox.zip` | `wxt zip` / `task package` | Unsigned Firefox build archive uploaded by CI. |
 | `.output/ygana-firefox-<version>-sources.zip` | `wxt zip` / `task package` | Source archive for AMO source review. |
 | `.output/ygana-firefox-<version>-firefox.xpi` | `task sign` / Release workflow | AMO-unlisted-signed extension for permanent installation. |

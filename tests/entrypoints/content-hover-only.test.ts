@@ -138,6 +138,7 @@ describe("content hover-only readings", () => {
         lightColor: "#112233",
         readingScript: "katakana",
         hoverOnly: true,
+        showIndividualKanji: true,
       },
     });
     await settle();
@@ -167,6 +168,7 @@ describe("content hover-only readings", () => {
         lightColor: "#445566",
         readingScript: "hiragana",
         hoverOnly: false,
+        showIndividualKanji: true,
       },
     });
     await settle();

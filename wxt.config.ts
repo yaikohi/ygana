@@ -36,7 +36,13 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ["dict/*", "data/kanjidic2.json.gz", "data/KANJIDIC2-NOTICE.md"],
+        resources: [
+          "dict/*",
+          "data/kanjidic2.json.gz",
+          "data/KANJIDIC2-NOTICE.md",
+          "data/jmdict.json.gz",
+          "data/JMDICT-NOTICE.md",
+        ],
         matches: ["<all_urls>"],
       },
     ],

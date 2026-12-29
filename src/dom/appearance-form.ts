@@ -39,6 +39,7 @@ export function readAppearanceForm(doc: Document): AppearanceSettings {
     darkColor: readColor(doc, "#dark-color"),
     readingScript: readReadingScript(doc),
     hoverOnly: queryElement<HTMLInputElement>(doc, "#hover-only").checked,
+    showIndividualKanji: queryElement<HTMLInputElement>(doc, "#show-individual-kanji").checked,
   };
 }
 
@@ -56,6 +57,8 @@ export function fillAppearanceForm(doc: Document, settings: AppearanceSettings):
     settings.darkColor,
   );
   queryElement<HTMLInputElement>(doc, "#hover-only").checked = settings.hoverOnly;
+  queryElement<HTMLInputElement>(doc, "#show-individual-kanji").checked =
+    settings.showIndividualKanji;
 }
 
 export async function initAppearanceForm(

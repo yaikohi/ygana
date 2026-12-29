@@ -31,10 +31,27 @@ html.ygana-hover-only ruby.ygana-ruby:focus rt {
   pointer-events: none;
 }
 
+.ygana-dictionary-word + .ygana-dictionary-entry,
 .ygana-dictionary-entry + .ygana-dictionary-entry {
   margin-top: 0.5rem;
   padding-top: 0.5rem;
   border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.ygana-dictionary-word-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.ygana-dictionary-word-text {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.ygana-dictionary-word-readings {
+  color: #444;
 }
 
 .ygana-dictionary-kanji {

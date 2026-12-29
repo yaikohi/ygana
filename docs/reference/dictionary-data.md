@@ -1,17 +1,41 @@
 # Dictionary data
 
-Ygana's hover/focus tooltip uses an offline KANJIDIC2-derived dictionary bundled with the extension.
+Ygana's hover/focus tooltip uses two offline EDRDG-derived dictionaries bundled with the extension: JMdict for the matching word entry and KANJIDIC2 for optional individual kanji entries.
 
-## Source and license
+## Sources and licenses
 
-- Source: [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) from the Electronic Dictionary Research and Development Group (EDRDG), specifically `kanjidic2.xml.gz`.
+- Source: [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) from the Electronic Dictionary Research and Development Group (EDRDG), specifically `JMdict_e.gz` from `https://www.edrdg.org/pub/Nihongo/JMdict_e.gz`.
+- License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+- Attribution and modification notice: [`data/JMDICT-NOTICE.md`](../../data/JMDICT-NOTICE.md), packaged with the extension as `data/JMDICT-NOTICE.md`.
+
+- Source: [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) from EDRDG, specifically `kanjidic2.xml.gz` from `https://www.edrdg.org/kanjidic/kanjidic2.xml.gz`.
 - License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
 - Attribution and modification notice: [`data/KANJIDIC2-NOTICE.md`](../../data/KANJIDIC2-NOTICE.md), packaged with the extension as `data/KANJIDIC2-NOTICE.md`.
-- The derived payload and notice are distributed under CC BY-SA 4.0. The extension source code remains under the MIT license in `LICENSE`.
 
-The decision to use KANJIDIC2 is recorded in [ADR 001](../decisions/001-kanjidic2-hover-dictionary.md).
+The derived payloads and notices are distributed under CC BY-SA 4.0. The extension source code remains under the MIT license in `LICENSE`.
+
+The decisions to use KANJIDIC2 and JMdict are recorded in [ADR 001](../decisions/001-kanjidic2-hover-dictionary.md) and [ADR 002](../decisions/002-jmdict-word-tooltip.md).
 
 ## Payload format and size budget
+
+### Word dictionary
+
+`data/jmdict.json.gz` is gzipped JSON keyed by kanji-bearing surface form. Each entry contains only the fields the tooltip needs:
+
+```json
+{
+  "今日": { "readings": ["きょう", "こんにち"], "meanings": ["today", "these days"] },
+  "天気": { "readings": ["てんき"], "meanings": ["weather"] }
+}
+```
+
+- `readings` holds up to four readings; the content script converts them to the configured hiragana or katakana reading script at display time.
+- `meanings` holds up to four English meanings; part-of-speech tags, examples, cross-references, and non-English glosses are omitted.
+- The committed payload covers 12,633 word entries and is 852,049 bytes compressed, within the 2 MiB compressed budget. `scripts/verify-artifact.mjs` enforces the 2 MiB limit and requires both the payload and notice in the packaged extension, including during `task package`.
+
+`scripts/build-jmdict-data.mjs` regenerates the payload from a local `JMdict_e` XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. The WXT module `modules/kanjidic-data.ts` copies the committed payload and notice into the build output under `data/`, and `wxt.config.ts` exposes those paths as web-accessible resources so the content script can fetch them via `browser.runtime.getURL`.
+
+### Kanji dictionary
 
 `data/kanjidic2.json.gz` is gzipped JSON keyed by kanji literal. Each entry contains only the fields the tooltip needs:
 
@@ -24,16 +48,16 @@ The decision to use KANJIDIC2 is recorded in [ADR 001](../decisions/001-kanjidic
 
 - `on` holds KANJIDIC2 `ja_on` readings; `kun` holds `ja_kun` readings. The content script converts them to the configured hiragana or katakana reading script at display time.
 - `meanings` holds up to four English meanings; non-English meanings and other KANJIDIC2 fields are omitted.
-- The committed payload covers 12,633 kanji entries and is about 281 KB compressed, within the 2 MiB compressed budget. `scripts/verify-artifact.mjs` enforces the 2 MiB limit and requires both the payload and notice in the packaged extension, including during `task package`.
+- The committed payload covers 12,633 kanji entries and is 281,327 bytes compressed, within the 2 MiB compressed budget. It is checked alongside the word payload by `scripts/verify-artifact.mjs` and `task package`.
 
-`scripts/build-kanjidic2-data.mjs` regenerates the payload from a local KANJIDIC2 XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. The WXT module `modules/kanjidic-data.ts` copies the committed payload and notice into the build output under `data/`, and `wxt.config.ts` exposes those paths as web-accessible resources so the content script can fetch them via `browser.runtime.getURL`.
+`scripts/build-kanjidic2-data.mjs` regenerates the payload from a local KANJIDIC2 XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. It is packaged by the same WXT module and web-accessible resource entries as the word payload.
 
 ## Lazy loading and offline behavior
 
-The dictionary is not loaded at startup. On the first hover or keyboard focus on a Ygana annotation, the content script fetches the bundled `data/kanjidic2.json.gz` from the extension URL, decompresses it with the browser's `DecompressionStream`, and reuses the parsed dictionary for the rest of the page session. If loading or parsing fails, Ygana logs a safe warning and leaves annotation intact; the next tooltip attempt retries loading.
+The dictionaries are not loaded at startup. On the first hover or keyboard focus on a Ygana annotation, the content script fetches the bundled `data/jmdict.json.gz` and, when **Show individual kanji entries** is enabled (the default), `data/kanjidic2.json.gz` from the extension URLs, decompresses them with the browser's `DecompressionStream`, and reuses the parsed dictionaries for the rest of the page session. Turning individual kanji entries off skips loading KANJIDIC2. If loading or parsing fails, Ygana logs a safe warning, keeps any loaded entry available, leaves annotation intact, and retries the failed dictionary on the next tooltip attempt.
 
-All dictionary data is local to the extension package. No remote dictionary service, runtime network request, or build-time download is used after `npm install`; the derived payload is committed so builds stay offline and deterministic.
+All dictionary data is local to the extension package. No remote dictionary service, runtime network request, or build-time download is used after `npm install`; the derived payloads are committed so builds stay offline and deterministic.
 
 ## Tooltip display limits
 
-The tooltip is clamped to the viewport and ignores pointer events so it never intercepts the pointer needed to leave an annotation. It is not scrollable or focusable; if a single annotation produces more entries than fit in the viewport, the excess content is clipped at the viewport height.
+The tooltip is clamped to the viewport and ignores pointer events so it never intercepts the pointer needed to leave an annotation. It is not scrollable or focusable; if a single annotation produces more entries than fit in the viewport, the excess content is clipped at the viewport height. The matching word entry is shown first, followed by the individual kanji entries when that option is enabled.

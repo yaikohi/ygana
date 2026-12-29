@@ -81,10 +81,11 @@ export function createAnnotator(
   const isActive = options.isActive ?? (() => true);
   const getReadingScript = options.getReadingScript ?? (() => "hiragana");
 
-  function makeRuby(surface: string, reading: string): HTMLElement {
+  function makeRuby(surface: string, reading: string, word?: string): HTMLElement {
     const ruby = document.createElement("ruby");
     ruby.className = "ygana-ruby";
     ruby.setAttribute("tabindex", "0");
+    if (word) ruby.setAttribute("data-ygana-word", word);
     ruby.append(document.createTextNode(surface));
     const rt = document.createElement("rt");
     rt.textContent = reading;
@@ -140,7 +141,7 @@ export function createAnnotator(
     const fragment = document.createDocumentFragment();
     for (const segment of segments) {
       if (segment.kind === "ruby") {
-        fragment.append(makeRuby(segment.text, segment.reading));
+        fragment.append(makeRuby(segment.text, segment.reading, segment.word));
       } else {
         const textNode = document.createTextNode(segment.text);
         seen.set(textNode, segment.text);

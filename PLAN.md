@@ -49,7 +49,7 @@ Product:
 - [x] Reading display option: hiragana vs katakana ([spec](specs/004-reading-display.md))
 - [x] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection) ([spec](specs/003-furigana-theme-colors.md))
 - [x] Optional hover-only mode: hide `<rt>` until the kanji is hovered or focused ([spec](specs/005-hover-only-readings.md))
-- [x] Hover dictionary entry: show reading and meaning for the hovered kanji; choose an offline data source (e.g. JMdict/KANJIDIC) respecting licensing, bundle size, and the Nix offline-build constraint before implementing ([spec](specs/007-hover-dictionary.md), [ADR](docs/decisions/001-kanjidic2-hover-dictionary.md))
+- [x] Hover dictionary entry: show the matching word entry first (JMdict) followed by optional individual kanji readings/meanings (KANJIDIC2), with an options toggle and offline data respecting licensing, bundle size, and the Nix offline-build constraint ([spec 007](specs/007-hover-dictionary.md), [spec 008](specs/008-word-tooltip-and-kanji-toggle.md), [ADR 001](docs/decisions/001-kanjidic2-hover-dictionary.md), [ADR 002](docs/decisions/002-jmdict-word-tooltip.md))
 - [ ] Popup UI with current-site toggle, reading script/theme summary, shortcut hints, and a link to options
 - [ ] Add keyboard shortcuts to toggle Ygana on the current site and open options
 - [ ] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged

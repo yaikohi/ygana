@@ -1,7 +1,12 @@
 import path from "node:path";
 import { defineWxtModule } from "wxt/modules";
 
-const files = ["kanjidic2.json.gz", "KANJIDIC2-NOTICE.md"];
+const files = [
+  "kanjidic2.json.gz",
+  "KANJIDIC2-NOTICE.md",
+  "jmdict.json.gz",
+  "JMDICT-NOTICE.md",
+];
 
 export default defineWxtModule({
   name: "kanjidic-data",

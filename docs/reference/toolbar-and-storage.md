@@ -15,8 +15,9 @@ Ygana has an options page reachable from Firefox's extension details (**Preferen
 - **Theme**: `Auto` (follow `prefers-color-scheme`), `Light`, or `Dark`.
 - **Reading script**: `Hiragana` (default) or `Katakana` for furigana readings.
 - **Reading visibility**: **Hide readings until hover or keyboard focus** (off by default). When enabled, Ygana `<rt>` readings are visually hidden until the annotated `<ruby>` is hovered or receives keyboard focus. Ygana's own `<ruby class="ygana-ruby">` elements are focusable with `tabindex="0"` so keyboard focus can reach them and show the hover dictionary tooltip; site-provided `<ruby>` elements are never modified. Moving the pointer or keyboard focus away hides the reading again without changing base text or duplicating annotations.
+- **Dictionary tooltip**: **Show individual kanji entries below the matching word** (on by default). The tooltip always shows the matching word entry first when data exists; turn this off to show only the word entry and skip loading KANJIDIC2.
 - **Light theme furigana color** and **Dark theme furigana color**: native color inputs.
-- Changes save automatically to `browser.storage.local` and update open tabs immediately without reloading. Changing the reading script updates existing Ygana `<rt>` readings and later dynamic annotations; site-provided `<ruby>` elements are untouched. Hover-only mode applies to existing and later dynamic Ygana annotations and works together with color and reading-script changes.
+- Changes save automatically to `browser.storage.local` and update open tabs immediately without reloading. Changing the reading script updates existing Ygana `<rt>` readings and later dynamic annotations; site-provided `<ruby>` elements are untouched. Hover-only mode applies to existing and later dynamic Ygana annotations and works together with color and reading-script changes. Toggling individual kanji entries refreshes a visible dictionary tooltip live.
 
 ## Storage
 
@@ -24,15 +25,16 @@ Ygana has an options page reachable from Firefox's extension details (**Preferen
 
 Appearance settings are stored in `browser.storage.local` under the key `appearance`.
 
-- Value: an object with `theme`, `lightColor`, `darkColor`, `readingScript`, and `hoverOnly`, for example `{ "theme": "auto", "lightColor": "#06c", "darkColor": "#8ab4f8", "readingScript": "hiragana", "hoverOnly": false }`.
+- Value: an object with `theme`, `lightColor`, `darkColor`, `readingScript`, `hoverOnly`, and `showIndividualKanji`, for example `{ "theme": "auto", "lightColor": "#06c", "darkColor": "#8ab4f8", "readingScript": "hiragana", "hoverOnly": false, "showIndividualKanji": true }`.
 - `theme` is `auto`, `light`, or `dark`.
 - Colors are hex strings accepted by native color inputs (`#rgb` or `#rrggbb`).
 - `readingScript` is `hiragana` or `katakana`.
 - `hoverOnly` is a boolean: `false` keeps readings always visible, `true` hides `<rt>` until hover or keyboard focus.
-- Defaults when nothing is stored: `theme: "auto"`, `lightColor: "#06c"`, `darkColor: "#8ab4f8"`, `readingScript: "hiragana"`, `hoverOnly: false`.
-- Missing or invalid fields fall back to their defaults individually, including non-boolean `hoverOnly`.
+- `showIndividualKanji` is a boolean: `true` shows optional per-kanji entries below the word entry, `false` shows only the matching word entry.
+- Defaults when nothing is stored: `theme: "auto"`, `lightColor: "#06c"`, `darkColor: "#8ab4f8"`, `readingScript: "hiragana"`, `hoverOnly: false`, `showIndividualKanji: true`.
+- Missing or invalid fields fall back to their defaults individually, including non-boolean `hoverOnly` and `showIndividualKanji`.
 - In `Auto`, the active color follows `prefers-color-scheme` and changes when the system preference changes without a reload. `Light` and `Dark` ignore the system preference.
-- Open tabs update immediately when appearance settings change and keep the stored values across reloads and Firefox restarts. Changing `readingScript` updates existing Ygana `<rt>` readings without reloading and does not affect existing site-provided `<ruby>` elements. Changing `hoverOnly` updates open tabs immediately, including existing and later dynamic annotations; disabling it restores always-visible readings. Ygana rubies remain focusable in either mode so keyboard users can open the hover dictionary tooltip.
+- Open tabs update immediately when appearance settings change and keep the stored values across reloads and Firefox restarts. Changing `readingScript` updates existing Ygana `<rt>` readings without reloading and does not affect existing site-provided `<ruby>` elements. Changing `hoverOnly` updates open tabs immediately, including existing and later dynamic annotations; disabling it restores always-visible readings. Changing `showIndividualKanji` refreshes a visible dictionary tooltip and skips KANJIDIC2 loading when disabled. Ygana rubies remain focusable in either mode so keyboard users can open the hover dictionary tooltip.
 
 ### Per-site overrides
 

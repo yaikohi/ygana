@@ -31,9 +31,9 @@ The decisions to use KANJIDIC2 and JMdict are recorded in [ADR 001](../decisions
 
 - `readings` holds up to four readings; the content script converts them to the configured hiragana or katakana reading script at display time.
 - `meanings` holds up to four English meanings; part-of-speech tags, examples, cross-references, and non-English glosses are omitted.
-- The committed payload covers 12,633 word entries and is 852,049 bytes compressed, within the 2 MiB compressed budget. `scripts/verify-artifact.mjs` enforces the 2 MiB limit and requires both the payload and notice in the packaged extension, including during `task package`.
+- The committed payload covers 36,546 word entries and is 852,049 bytes compressed, within the 2 MiB compressed budget. `scripts/verify-artifact.mjs` enforces the 2 MiB limit and requires both the payload and notice in the packaged extension, including during `task package`.
 
-`scripts/build-jmdict-data.mjs` regenerates the payload from a local `JMdict_e` XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. The WXT module `modules/kanjidic-data.ts` copies the committed payload and notice into the build output under `data/`. `modules/dictionary-assets.ts` is the shared dictionary asset list used by both that module and the manifest `web_accessible_resources` in `wxt.config.ts`, so the content script can fetch the same paths via `browser.runtime.getURL`.
+`scripts/build-jmdict-data.mjs` regenerates the payload from a local `JMdict_e` XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. The WXT module `modules/kanjidic-data.ts` copies the committed payload and notice into the build output under `data/`. `modules/dictionary-assets.ts` lists all copied dictionary files and the smaller web-accessible payload subset used by the manifest `web_accessible_resources` in `wxt.config.ts`, so the content script can fetch the payload paths via `browser.runtime.getURL` while the notices are copied into the package but not exposed to pages.
 
 ### Kanji dictionary
 
@@ -50,7 +50,7 @@ The decisions to use KANJIDIC2 and JMdict are recorded in [ADR 001](../decisions
 - `meanings` holds up to four English meanings; non-English meanings and other KANJIDIC2 fields are omitted.
 - The committed payload covers 12,633 kanji entries and is 281,327 bytes compressed, within the 2 MiB compressed budget. It is checked alongside the word payload by `scripts/verify-artifact.mjs` and `task package`.
 
-`scripts/build-kanjidic2-data.mjs` regenerates the payload from a local KANJIDIC2 XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. It is packaged by the same WXT module and shared `modules/dictionary-assets.ts` web-accessible resource entries as the word payload.
+`scripts/build-kanjidic2-data.mjs` regenerates the payload from a local KANJIDIC2 XML or XML gzip file; the source XML itself is not committed and the normal build never downloads it. It is packaged by the same WXT module and exposed through the shared `modules/dictionary-assets.ts` web-accessible payload subset like the word payload; the notices are not web-accessible.
 
 ## Lazy loading and offline behavior
 

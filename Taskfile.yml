@@ -11,11 +11,6 @@ tasks:
     cmds:
       - npm run build
 
-  build:chrome:
-    desc: Build the Chrome extension
-    cmds:
-      - npm run build:chrome
-
   dev:
     desc: Run the extension in Firefox with reload
     cmds:

@@ -18,12 +18,13 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 | `task release:validate` | Validate `package.json` version, an optional tag, and the matching `CHANGELOG.md` section. |
 | `task release:notes` | Extract the current version's changelog section to `.output/release-notes.md`. |
 | `task dev` | Run WXT Firefox development mode with reload. |
+| `task install` | Build and install Ygana temporarily into your default Firefox profile (close Firefox first). |
 | `task serve` | Serve the local test page on port 8765. |
 | `task test` | Run Vitest. |
 | `task typecheck` | Run `wxt prepare` and TypeScript checking. |
 | `task lint` | Build and run `web-ext lint` on `.output/firefox-mv3/`. |
 
-`task check` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency. `task verify:artifact` requires `unzip`.
+`task check` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency. `task verify:artifact` requires `unzip`. `task install` launches Firefox directly with your existing default profile and installs the unpacked build as a temporary add-on over Marionette; close Firefox before running it, or set `FIREFOX_PROFILE=/path/to/profile`. It requires local port 2828 to be free. The add-on is removed when Firefox exits, so rerun the task after closing the browser.
 
 `task e2e` requires a headless-capable Firefox executable on `PATH`; set `FIREFOX=/path/to/firefox` to use another binary. It builds `.output/firefox-mv3/`, starts the local fixture server on a free port, installs the unpacked extension as a temporary add-on, and checks static/dynamic/SPA annotations with the bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltips with the bundled JMdict and KANJIDIC2 payloads, excluded regions and title, uncaught page/extension errors, and options persistence and live updates including hover-only mode and individual-kanji visibility. It exits nonzero with a failure message when a check or error assertion fails, and cleans up Firefox, the server, and the temporary profile afterward. `task e2e` does not replace `task check`; visual styling and layout remain manual Firefox checks.
 

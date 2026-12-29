@@ -17,7 +17,7 @@ The `.xpi` is signed through AMO's unlisted channel. Updates are manual: install
 1. Install the pinned toolchain with `mise install` (Node and Task), or use Node 26 (see `mise.toml`) and npm directly.
 2. Install dependencies with `npm install`.
 3. Build the extension with `task build` (Firefox) or `task build:chrome` (Chrome).
-4. In Firefox open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `.output/firefox-mv3/manifest.json`. Alternatively run `task dev` for a reload-on-change development session.
+4. In Firefox open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `.output/firefox-mv3/manifest.json`. Alternatively run `task dev` for a reload-on-change development session, or close Firefox and run `task install` to open your default profile with the current build installed temporarily.
 
 The package metadata declares the MIT license; see [`LICENSE`](LICENSE).
 
@@ -57,6 +57,7 @@ See [`docs/explanation/architecture-and-privacy.md`](docs/explanation/architectu
 - `task check` — typecheck, tests, build, and lint; fast check without Firefox, run before every commit. The one expected `DANGEROUS_EVAL` warning comes from kuromoji.
 - `task e2e` — build the extension and run the headless Firefox smoke test against the local fixture; requires a headless-capable Firefox executable on `PATH` (or set `FIREFOX=/path/to/firefox`). Required for browser-dependent changes; covers real dictionary annotations, hover/focus word and kanji tooltips and bundled dictionary loading, dynamic/SPA updates, exclusions, options persistence/live updates including individual-kanji visibility, and uncaught errors. It does not assert visual styling or layout, which remain manual Firefox checks.
 - `task dev` — WXT dev mode for Firefox with reload-on-change.
+- `task install` — build and open your default Firefox profile with Ygana installed temporarily; close Firefox first. The add-on is removed when Firefox exits.
 - `task build` — production Firefox build to `.output/firefox-mv3/`.
 - `task build:chrome` — Chrome build to `.output/chrome-mv3/`.
 - `task package` — build, package, verify manifest and archive contents, and write `SHA256SUMS` (alias `task zip`).

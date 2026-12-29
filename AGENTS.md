@@ -20,6 +20,8 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `test/test.html` — fixture page used by manual checks and `task e2e`; static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
 - `scripts/serve.mjs` — static test server, also exported for `task e2e`
 - `scripts/e2e.mjs` — headless Firefox smoke test that builds the extension, serves the fixture, installs the temporary add-on, checks annotations/tooltips/options/errors, and cleans up
+- `scripts/install-firefox.mjs` — launches your default Firefox profile with Ygana installed temporarily via Marionette; close Firefox first or use `task dev` for an isolated browser
+- `scripts/marionette.mjs` — shared Firefox Marionette client used by the e2e test and install script
 - `scripts/build-kanjidic2-data.mjs` — regenerates `data/kanjidic2.json.gz` from a local KANJIDIC2 XML/XML gzip file; not run during normal builds
 - `scripts/build-jmdict-data.mjs` — regenerates `data/jmdict.json.gz` from a local JMdict XML/XML gzip file; not run during normal builds
 - `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries including both dictionary payloads/notices and 2 MiB budgets, and writes `.output/SHA256SUMS`
@@ -43,6 +45,7 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `task check` — typecheck, tests, build, and lint; fast check without Firefox, used in CI and before commits
 - `task e2e` — build the extension and run the headless Firefox smoke test; requires Firefox (or `FIREFOX=/path/to/firefox`)
 - `task dev` — WXT dev mode for Firefox with reload-on-change
+- `task install` — build and install Ygana temporarily into your default Firefox profile; close Firefox first (or set `FIREFOX_PROFILE`)
 - `task build` — production build to `.output/firefox-mv3/`
 - `task build:chrome` — Chrome build to `.output/chrome-mv3/`
 - `task package` — build, package, verify Firefox archives/manifest, and write `SHA256SUMS` (alias `task zip`)

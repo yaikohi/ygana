@@ -21,6 +21,13 @@ tasks:
     cmds:
       - npm run dev
 
+  install:
+    desc: Build and install the extension temporarily into your Firefox profile
+    deps:
+      - build
+    cmds:
+      - node scripts/install-firefox.mjs
+
   e2e:
     desc: Build and run the headless Firefox smoke test
     cmds:

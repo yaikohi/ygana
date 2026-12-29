@@ -60,22 +60,86 @@
       <p id="dynamic-translate" translate="no">動的に更新された翻訳しない領域</p>
     </section>
 
+    <script type="application/json" id="fixture-data">
+      {
+        "staticText": "今日はいい天気ですね。私は日本語を勉強しています。",
+        "staticExpected": [
+          ["今日", "きょう"],
+          ["天気", "てんき"],
+          ["私", "わたし"],
+          ["日本語", "にほんご"],
+          ["勉強", "べんきょう"]
+        ],
+        "staticKatakanaExpected": [
+          ["今日", "キョウ"],
+          ["天気", "テンキ"],
+          ["私", "ワタシ"],
+          ["日本語", "ニホンゴ"],
+          ["勉強", "ベンキョウ"]
+        ],
+        "flexNoticeText": "NHK ONEのシステムに不正アクセスがあり、情報漏洩が発生しました。ご迷惑をおかけします。",
+        "initialTitle": "Ygana test page",
+        "siteRubyHtml": "<ruby>漢字<rt>かんじ</rt></ruby>",
+        "excluded": {
+          "inputValue": "漢字の入力欄は触らない",
+          "codeText": "const 漢字 = \"not touched\";",
+          "textareaText": "漢字のテキストエリアは触らない",
+          "editableText": "コンテンツエディタブルの中身は触らない",
+          "translateText": "翻訳しない領域の漢字は触らない"
+        },
+        "dynamicText": "動的に追加された文章でも振り仮名が付きます。",
+        "dynamicExpected": [
+          ["動的", "どうてき"],
+          ["追加", "ついか"],
+          ["文章", "ぶんしょう"],
+          ["振り", "ふり"],
+          ["仮名", "かめい"],
+          ["付き", "つき"]
+        ],
+        "updatedTitle": "日本語の動的タイトル",
+        "titleStatus": "Updated (see tab title)",
+        "dynamicExcluded": {
+          "codeText": "const 動的 = \"plain\"; 更新",
+          "editableText": "編集された漢字の文章",
+          "translateText": "更新された翻訳しない漢字"
+        },
+        "spacedText": "新しいページの漢字も振り仮名が付きます。",
+        "spaExpected": [
+          ["新しい", "あたらしい"],
+          ["漢字", "かんじ"],
+          ["振り", "ふり"],
+          ["仮名", "かめい"],
+          ["付き", "つき"]
+        ],
+        "spaKatakanaExpected": [
+          ["新しい", "アタラシイ"],
+          ["漢字", "カンジ"],
+          ["振り", "フリ"],
+          ["仮名", "カメイ"],
+          ["付き", "ツキ"]
+        ],
+        "spaCodeText": "SPAの漢字はそのまま",
+        "spaTranslateText": "翻訳しないSPAの漢字"
+      }
+    </script>
     <script>
+      const fixtureData = JSON.parse(document.getElementById("fixture-data").textContent);
+
       document.getElementById("add").addEventListener("click", () => {
         const p = document.createElement("p");
-        p.textContent = "動的に追加された文章でも振り仮名が付きます。";
+        p.textContent = fixtureData.dynamicText;
         document.getElementById("dynamic").append(p);
       });
 
       document.getElementById("update-excluded").addEventListener("click", () => {
         const code = document.getElementById("dynamic-code");
-        if (code && code.firstChild) code.firstChild.data += " 更新";
+        if (code && code.firstChild) code.firstChild.data = fixtureData.dynamicExcluded.codeText;
         const editable = document.getElementById("dynamic-editable");
-        if (editable && editable.firstChild) editable.firstChild.data = "編集された漢字の文章";
+        if (editable && editable.firstChild) editable.firstChild.data = fixtureData.dynamicExcluded.editableText;
         const translate = document.getElementById("dynamic-translate");
-        if (translate && translate.firstChild) translate.firstChild.data = "更新された翻訳しない漢字";
-        document.title = "日本語の動的タイトル";
-        document.getElementById("title-status").textContent = "Updated (see tab title)";
+        if (translate && translate.firstChild) translate.firstChild.data = fixtureData.dynamicExcluded.translateText;
+        document.title = fixtureData.updatedTitle;
+        document.getElementById("title-status").textContent = fixtureData.titleStatus;
       });
     </script>
   </body>

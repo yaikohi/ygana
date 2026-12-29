@@ -4,40 +4,23 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 
 ## Layout
 
-- `wxt.config.ts` — WXT config, manifest metadata generated from here (do not add a static `manifest.json`)
-- `modules/kuromoji-dict.ts` — copies kuromoji's `dict/*.dat.gz` from `node_modules` into the build output and registers public paths for `browser.runtime.getURL`
-- `modules/kanjidic-data.ts` — copies the committed KANJIDIC2 and JMdict payloads and notices into the build output under `data/`
-- `data/KANJIDIC2-NOTICE.md` — EDRDG/KANJIDIC2 attribution and CC BY-SA 4.0 notice for the derived payload
-- `data/JMDICT-NOTICE.md` — EDRDG/JMdict attribution and CC BY-SA 4.0 notice for the derived payload
 - `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer, appearance color, hover-only class, and lazy dictionary tooltip
 - `src/entrypoints/options/` — options page for theme choice, light/dark furigana colors, reading script, hover-only readings, and dictionary individual-kanji entries
-- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, hiragana↔katakana), `annotate.ts` (token → segment planning per text run, including base-form word hints), `tokenizer.ts` (kuromoji wrapper), `site-state.ts`, `appearance.ts` (appearance defaults/validation/color resolution/reading script/hover-only/individual-kanji), `dictionary.ts` (KANJIDIC2 and JMdict payload parsing, word lookup, unique-kanji lookup), `tooltip-position.ts` (viewport clamping)
-- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion and live reading-script updates, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`), `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`, `hover-only.ts` (hover-only class), `dictionary-loader.ts` (lazy bundled gzip fetch/decompress), `dictionary-tooltip.ts` (delegated hover/focus lifecycle, rendering, positioning)
+- `src/core/` — pure, unit-tested logic: annotation planning, tokenizer wrapper, site/appearance state, dictionary lookup, and tooltip positioning
+- `src/dom/` — DOM/browser logic: exclusions, annotation, page observer, site/appearance stores and form, furigana color, hover-only class, and lazy dictionary loading/tooltip
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
+- `modules/` — WXT build modules: kuromoji dictionary copy and KANJIDIC2/JMdict asset copy; `modules/dictionary-assets.ts` is the shared asset list used by both the data module and manifest web-accessible resources
+- `data/` — committed KANJIDIC2/JMdict gzipped payloads and attribution notices
+- `fixtures/test.html` — fixture page and shared fixture data used by manual checks and `task e2e`; static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
+- `scripts/` — local test server (`serve.mjs`), headless Firefox e2e entry (`e2e.mjs`) and harness (`e2e/` lifecycle, page helpers, scenarios), temporary profile installer, dictionary data builders, and artifact/release verification and signing scripts
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
-- `README.md` — install, use, privacy/data handling, and development overview
-- `LICENSE` — MIT license declared in `package.json`
-- `test/test.html` — fixture page used by manual checks and `task e2e`; static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
-- `scripts/serve.mjs` — static test server, also exported for `task e2e`
-- `scripts/e2e.mjs` — headless Firefox smoke test that builds the extension, serves the fixture, installs the temporary add-on, checks annotations/tooltips/options/errors, and cleans up
-- `scripts/install-firefox.mjs` — launches your default Firefox profile with Ygana installed temporarily via Marionette; close Firefox first or use `task dev` for an isolated browser
-- `scripts/marionette.mjs` — shared Firefox Marionette client used by the e2e test and install script
-- `scripts/build-kanjidic2-data.mjs` — regenerates `data/kanjidic2.json.gz` from a local KANJIDIC2 XML/XML gzip file; not run during normal builds
-- `scripts/build-jmdict-data.mjs` — regenerates `data/jmdict.json.gz` from a local JMdict XML/XML gzip file; not run during normal builds
-- `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries including both dictionary payloads/notices and 2 MiB budgets, and writes `.output/SHA256SUMS`
-- `scripts/validate-release.mjs` — validates semantic version, matching `vX.Y.Z` tag, and `CHANGELOG.md` section
-- `scripts/release-notes.mjs` — extracts the current version's changelog section to `.output/release-notes.md`
-- `scripts/sign-amo.mjs` — signs the packaged extension with AMO unlisted using `WEB_EXT_API_KEY`/`WEB_EXT_API_SECRET`
-- `CHANGELOG.md` — versioned release history; required for release validation
-- `.releaserc.yml` — `release-skills` configuration for versioning, changelog, tags, and package verification hook
-- `mise.toml` — pinned Node and Task versions
-- `Taskfile.yml` — canonical local and CI task surface over npm scripts and release scripts
-- `.github/workflows/check.yml` — GitHub Actions check and unsigned artifact upload on PRs and `main`
-- `.github/workflows/release.yml` — tag-triggered validation, packaging, AMO unlisted signing, and GitHub Release publication
-- `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
+- `specs/` — one-page feature specs; template at `specs/000-template.md`; older completed specs are historical snapshots, not current setup guides
+- `wxt.config.ts` — WXT config and generated manifest metadata (do not add a static `manifest.json`)
+- `Taskfile.yml` and `mise.toml` — canonical local/CI task surface and pinned Node and Task versions
+- `.github/workflows/` — GitHub Actions check, artifact upload, tag validation, AMO unlisted signing, and GitHub Release publication
+- `README.md`, `PLAN.md`, `CHANGELOG.md`, `LICENSE`, `AGENTS.md` — overview, roadmap, release history, license, and contributor rules
 - `~/projects/pi-workflows/` — shared prompt templates (`/feature`, `/implement-feature`, `/team-feature`), subagent roles, and the developer → auditor → merge-gate → integrator workflow; linked into `~/.pi/agent/` by duskfig
-- `AGENTS.md` — this file
 
 ## Commands
 
@@ -78,7 +61,6 @@ Read this file, then the relevant spec in `specs/` and phase in `PLAN.md`.
 
 ## Docs map
 
-- `docs/tutorials/` — guided first use.
 - `docs/how-to/` — task recipes.
 - `docs/reference/` — settings, storage keys, exclusions, commands.
 - `docs/explanation/` — architecture, design rationale, privacy model.
@@ -92,14 +74,14 @@ Run `task check` (or `npm run check`). `web-ext lint` reports one expected `DANG
 
 When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltip loading the bundled payloads, exclusions and title, uncaught page/extension errors, options persistence and live updates including hover-only mode and individual-kanji visibility), and cleans up Firefox, the server, and the temporary profile.
 
-`task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, hover-only visuals, or tooltip placement/readability, still check `test/test.html` manually in Firefox (`npm run serve` + `npm run dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
+`task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, hover-only visuals, or tooltip placement/readability, still check `fixtures/test.html` manually in Firefox (`npm run serve` + `npm run dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
 
 ## Rules and invariants
 
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnused*`). Auto-imports are disabled (`imports: false`); use explicit imports.
 - Keep pure decision logic in `src/core/` and DOM work in `src/dom/`; inject the tokenizer into `createAnnotator` so tests never need kuromoji or `browser`.
 - Tokenizer: `kuromoji` npm package; dictionary is NOT committed — it is copied at build time from `node_modules/kuromoji/dict` by the WXT module. Manifest version `0.1.0` comes from `package.json`; MV3 is pinned in `wxt.config.ts`.
-- Hover dictionary: KANJIDIC2- and JMdict-derived gzipped JSON payloads and CC BY-SA 4.0 notices are committed under `data/`; `modules/kanjidic-data.ts` copies them at build time and the content script loads them lazily from `browser.runtime.getURL` on first tooltip, caching each and retrying the failed one after a safe failure. The tooltip shows the matching word entry first (using `data-ygana-word` base form when available), then optional per-kanji entries controlled by `appearance.showIndividualKanji` (default on); when off, KANJIDIC2 is not loaded. Keep each compressed payload at or below 2 MiB; regenerate only from local KANJIDIC2/JMdict XML files, never in a build hook or from the network. Attribution must name KANJIDIC2 or JMdict, EDRDG, the source URL, CC BY-SA 4.0, and modifications; record source/license decisions in `docs/decisions/` and `docs/reference/dictionary-data.md`.
+- Hover dictionary: KANJIDIC2- and JMdict-derived gzipped JSON payloads and CC BY-SA 4.0 notices are committed under `data/`; `modules/kanjidic-data.ts` copies them at build time (asset names shared with manifest web-accessible resources through `modules/dictionary-assets.ts`) and the content script loads them lazily from `browser.runtime.getURL` on first tooltip, caching each and retrying the failed one after a safe failure. The tooltip shows the matching word entry first (using `data-ygana-word` base form when available), then optional per-kanji entries controlled by `appearance.showIndividualKanji` (default on); when off, KANJIDIC2 is not loaded. Keep each compressed payload at or below 2 MiB; regenerate only from local KANJIDIC2/JMdict XML files, never in a build hook or from the network. Attribution must name KANJIDIC2 or JMdict, EDRDG, the source URL, CC BY-SA 4.0, and modifications; record source/license decisions in `docs/decisions/` and `docs/reference/dictionary-data.md`.
 - Annotate only kanji-bearing tokens; `<rt>` shows the configured reading script (hiragana by default, or katakana). Never rewrite `innerHTML`; only replace individual text nodes. Group inline text nodes within a block before tokenizing so words split by inline tags keep correct readings, and track each text node's last value in a `WeakMap` so in-place updates are re-annotated.
 - Never modify `head`, `title`, `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, `contenteditable`/`translate="no"` subtrees, or the tooltip container (ancestor-aware exclusion), including in-place character-data mutations inside those ancestors. Ygana-owned `ruby.ygana-ruby` elements are focusable with `tabindex="0"` in either hover-only mode; site-provided `<ruby>` elements must stay untouched and never trigger the tooltip. The tooltip itself uses `data-ygana-tooltip`, ignores pointer events, stays in the viewport without layout shift, hides on leave/blur/Escape, and is removed when annotations/site are disabled.
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.

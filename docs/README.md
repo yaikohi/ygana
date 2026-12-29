@@ -15,4 +15,4 @@
 - Explanation
   - [Architecture and privacy](explanation/architecture-and-privacy.md)
 
-Contributor workflow and invariants live in [`AGENTS.md`](../AGENTS.md). Feature specs live in [`specs/`](../specs/).
+Contributor workflow and invariants live in [`AGENTS.md`](../AGENTS.md). Feature specs live in [`specs/`](../specs/); the [spec index](../specs/README.md) marks completed specs as historical snapshots.

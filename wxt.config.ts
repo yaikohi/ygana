@@ -1,12 +1,10 @@
 import { defineConfig } from "wxt";
 import { fileURLToPath } from "node:url";
+import { dictionaryAssetPaths } from "./modules/dictionary-assets";
 
 export default defineConfig({
   srcDir: "src",
   imports: false,
-  zip: {
-    excludeSources: ["theloop.md"],
-  },
   manifestVersion: 3,
   vite: () => ({
     define: {
@@ -36,13 +34,7 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: [
-          "dict/*",
-          "data/kanjidic2.json.gz",
-          "data/KANJIDIC2-NOTICE.md",
-          "data/jmdict.json.gz",
-          "data/JMDICT-NOTICE.md",
-        ],
+        resources: ["dict/*", ...dictionaryAssetPaths],
         matches: ["<all_urls>"],
       },
     ],

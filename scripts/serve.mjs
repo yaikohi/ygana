@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
-const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "test");
+const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 
 const types = {
   ".html": "text/html; charset=utf-8",

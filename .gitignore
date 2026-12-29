@@ -3,4 +3,3 @@ node_modules/
 .wxt/
 web-ext-artifacts/
 *.log
-theloop.md

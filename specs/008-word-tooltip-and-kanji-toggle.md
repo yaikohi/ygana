@@ -3,6 +3,8 @@
 Status: implemented
 Phase: 2
 
+> Historical snapshot: this spec records the change as originally implemented; current behavior, paths, and commands are documented in `README.md` and `docs/`. Spec 009 moved `test/test.html` to `fixtures/test.html`.
+
 ## Problem / user story
 
 As a Japanese learner hovering an annotated word, I want the tooltip to show the matching word and its reading/meaning first, and optionally hide the per-character entries, so I can look up the word I actually hovered instead of only individual kanji.

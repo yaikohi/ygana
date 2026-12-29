@@ -5,10 +5,10 @@
 Ygana is a Firefox MV3 extension built with WXT and TypeScript. It has three entrypoints:
 
 - **Background script** (`src/entrypoints/background.ts`): owns the toolbar action badge and title, reads and serializes per-site toggle clicks in `browser.storage.local`, and broadcasts toggle messages to open tabs matching the exact hostname.
-- **Content script** (`src/entrypoints/content.ts`): loads the per-site state and appearance settings, lazily loads the tokenizer, annotates kanji-bearing text nodes, observes page mutations, applies the resolved furigana color via a CSS custom property and the hover-only display class, and responds to toggle messages for its exact hostname.
+- **Content script** (`src/entrypoints/content.ts`): loads the per-site state and appearance settings, lazily loads the tokenizer and KANJIDIC2 dictionary, annotates kanji-bearing text nodes, observes page mutations, manages the hover dictionary tooltip, applies the resolved furigana color via a CSS custom property and the hover-only display class, and responds to toggle messages for its exact hostname.
 - **Options page** (`src/entrypoints/options/`): lets the user choose Auto, Light, or Dark theme, light/dark furigana colors, hiragana or katakana readings, and hover-only reading visibility, saving them to `browser.storage.local`.
 
-Pure decision logic lives in `src/core/` (`kanji.ts`, `annotate.ts`, `tokenizer.ts`, `site-state.ts`, `appearance.ts`). DOM and browser work lives in `src/dom/` (`excluded.ts`, `annotator.ts`, `observer.ts`, `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`, `hover-only.ts`). The tokenizer is injected into `createAnnotator` so unit tests do not need kuromoji or browser storage.
+Pure decision logic lives in `src/core/` (`kanji.ts`, `annotate.ts`, `tokenizer.ts`, `site-state.ts`, `appearance.ts`, `dictionary.ts`, `tooltip-position.ts`). DOM and browser work lives in `src/dom/` (`excluded.ts`, `annotator.ts`, `observer.ts`, `site-store.ts`, `appearance-store.ts`, `appearance-form.ts`, `furigana-color.ts`, `hover-only.ts`, `dictionary-loader.ts`, `dictionary-tooltip.ts`). The tokenizer is injected into `createAnnotator` so unit tests do not need kuromoji or browser storage.
 
 ## Annotation flow
 
@@ -20,6 +20,14 @@ Pure decision logic lives in `src/core/` (`kanji.ts`, `annotate.ts`, `tokenizer.
 6. A `WeakMap` records each text node's last processed value so in-place character-data updates are re-annotated once, while unchanged nodes are skipped.
 7. A debounced `MutationObserver` on `document.documentElement` stays connected and collects added nodes and character-data changes while enabled. It remains connected across async tokenizer loads.
 
+## Hover dictionary tooltip
+
+- Ygana's own `<ruby class="ygana-ruby">` elements are focusable with `tabindex="0"`, so keyboard focus can reach them whether or not hover-only mode is enabled. Site-provided `<ruby>` elements are never modified.
+- Delegated document listeners handle `pointerover`, `pointerout`, `focusin`, and `focusout` on Ygana rubies, skipping site-provided ruby and any ruby inside an excluded region. They show a designated tooltip element with entries for each unique kanji in the ruby's base text, in text order, using KANJIDIC2 on/kun readings in the configured reading script and up to four English meanings. Kanji missing from the dictionary are skipped.
+- The tooltip is a single `position: fixed` element with `pointer-events: none`, `role="tooltip"`, and a `data-ygana-tooltip` marker. Its position is clamped within the viewport, flipping above the ruby when there is not enough room below, without changing page layout or intercepting pointer events needed to leave the ruby.
+- The tooltip hides on pointer leave, focus blur, or Escape. Changing the reading script refreshes a visible tooltip. Disabling the site stops the listeners and annotation and removes the tooltip element; SPA content replacement recreated it on the next hover.
+- On first use, `loadKanjiDictionary` fetches the bundled gzipped payload from `browser.runtime.getURL("/data/kanjidic2.json.gz")`, decompresses it with `DecompressionStream`, parses and validates it with `parseKanjiDictionary`, and caches the result for the page session. A failed load logs a safe warning and leaves annotation intact; the next tooltip attempt retries loading.
+
 ## Exclusions
 
 The following subtrees and tags are never annotated, including when a character-data mutation happens in place inside them:
@@ -28,6 +36,7 @@ The following subtrees and tags are never annotated, including when a character-
 - Code and sample elements: `code`, `pre`, `kbd`, `samp`
 - Form fields: `input`, `textarea`, `select`, `option`
 - Existing ruby and embedded content: `ruby`, `rt`, `rp`, `svg`, `math`
+- Ygana's tooltip container: `[data-ygana-tooltip]`
 - Editable and untranslated regions: `contenteditable` subtrees and `translate="no"`
 
 The check is ancestor-aware (`closest` on the node or its parent), so text nodes passed directly by the observer are still protected. In particular, Japanese `document.title` updates remain plain text.
@@ -38,7 +47,7 @@ The check is ancestor-aware (`closest` on the node or its parent), so text nodes
 - After a toggle, the background script updates the badge (`ON`/`OFF`) and title for every open tab whose URL has that exact hostname and sends a site-state message to each of those tabs. Matching content scripts update immediately without reloading; tabs on other hostnames are unaffected.
 - Per-site overrides are stored in `browser.storage.local` under `siteOverrides`, an object mapping exact hostnames to booleans. Missing entries mean enabled by default. State survives reloads and Firefox restarts.
 - Appearance settings are stored under `appearance` (`theme`, `lightColor`, `darkColor`, `readingScript`, `hoverOnly`) with defaults Auto, `#06c`, `#8ab4f8`, `hiragana`, and `false`. The content script listens for storage changes and `prefers-color-scheme` changes, updating the `--ygana-furigana-color` CSS custom property on `document.documentElement` and converting existing Ygana `<rt>` readings when `readingScript` changes, so open tabs update without reloading. Missing or invalid values fall back to defaults.
-- Hover-only mode is applied by toggling the `ygana-hover-only` class on `document.documentElement`; CSS hides `ruby.ygana-ruby rt` with `visibility: hidden` and reveals it on `:hover` or `:focus`. While enabled, Ygana adds `tabindex="0"` to its own `<ruby class="ygana-ruby">` elements (existing and newly created) so keyboard focus can reach each annotation and reveal its reading; disabling the mode removes the class and those focus attributes. Site-provided `<ruby>` elements are never selected or modified. Because new ruby creation checks the current mode and storage changes update existing annotations, both existing and dynamically added annotations follow the mode live, alongside color and reading-script settings.
+- Hover-only mode is applied by toggling the `ygana-hover-only` class on `document.documentElement`; CSS hides `ruby.ygana-ruby rt` with `visibility: hidden` and reveals it on `:hover` or `:focus`. Ygana's own `<ruby class="ygana-ruby">` elements always receive `tabindex="0"` so keyboard focus can reach each annotation in either mode and reveal its reading and hover dictionary tooltip; disabling hover-only removes only the class and leaves focusability intact. Site-provided `<ruby>` elements are never selected or modified. Because storage changes update existing annotations, both existing and dynamically added annotations follow the mode live, alongside color and reading-script settings.
 - When a site is disabled, existing Ygana-generated `<ruby class="ygana-ruby">` elements are unwrapped to plain text, the observer stops, and the tokenizer is not loaded.
 
 ## Permissions
@@ -48,7 +57,7 @@ Ygana declares two permissions:
 - `storage` — persists the `siteOverrides` map and `appearance` settings in `browser.storage.local`.
 - `tabs` — reads tab URLs to compute the exact hostname for the toolbar badge/title and to broadcast toggle updates to every matching open tab.
 
-Content scripts match `<all_urls>` so annotation works on arbitrary Japanese pages; no host permissions are requested beyond what content-script matching uses. The dictionary files are exposed as web-accessible resources under `dict/*` so the content script can load them via `browser.runtime.getURL`.
+Content scripts match `<all_urls>` so annotation works on arbitrary Japanese pages; no host permissions are requested beyond what content-script matching uses. The kuromoji files and the KANJIDIC2 payload/notice are exposed as web-accessible resources under `dict/*`, `data/kanjidic2.json.gz`, and `data/KANJIDIC2-NOTICE.md` so the content script can load them via `browser.runtime.getURL`.
 
 ## Privacy and local data
 
@@ -56,6 +65,7 @@ Content scripts match `<all_urls>` so annotation works on arbitrary Japanese pag
 - Page text is processed locally in the tab and is never sent anywhere; the extension makes no remote network requests at runtime or build time.
 - No browsing history is stored. The only persisted data is the user's per-site on/off choices and appearance settings (including `hoverOnly`) in `browser.storage.local`.
 - The kuromoji dictionary is not committed to git; it is copied from `node_modules/kuromoji/dict` during the build into the extension package, keeping the build offline and deterministic after `npm install`.
+- The hover dictionary is a committed KANJIDIC2-derived payload (`data/kanjidic2.json.gz`) with its CC BY-SA 4.0 attribution notice (`data/KANJIDIC2-NOTICE.md`), copied into the package by the WXT build module. It is fetched lazily from the extension package only, never from a remote server, and the source XML is not needed at build or runtime. See [Dictionary data](../reference/dictionary-data.md).
 - The extension declares `data_collection_permissions.required: ["none"]` for Firefox.
 
 ## Known dependency note

@@ -18,11 +18,31 @@ export default defineContentScript({
     const store = createSiteStore(browser.storage.local);
     let enabled = false;
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
+    let tokenizerFailed = false;
 
     const getTokenizer = () => {
       if (!tokenizerPromise) {
         const dictFile = browser.runtime.getURL("/dict/base.dat.gz");
-        tokenizerPromise = loadTokenizer(dictFile.slice(0, dictFile.lastIndexOf("/") + 1));
+        const load = loadTokenizer(dictFile.slice(0, dictFile.lastIndexOf("/") + 1));
+        tokenizerPromise = load.then(
+          (tokenizer) => {
+            if (tokenizerFailed) {
+              tokenizerFailed = false;
+              const root = document.body ?? document.documentElement;
+              if (root) {
+                void annotator
+                  .processRoots([root])
+                  .catch((err) => console.warn("[ygana]", err));
+              }
+            }
+            return tokenizer;
+          },
+          (err: unknown) => {
+            tokenizerPromise = null;
+            tokenizerFailed = true;
+            throw err;
+          },
+        );
       }
       return tokenizerPromise;
     };

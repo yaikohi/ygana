@@ -1,10 +1,12 @@
 ruby.ygana-ruby {
   display: inline;
   position: relative;
+  z-index: 1;
 }
 
 ruby.ygana-ruby rt {
   position: absolute;
+  z-index: 1;
   left: 50%;
   bottom: 100%;
   transform: translateX(-50%);

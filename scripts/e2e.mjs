@@ -88,7 +88,9 @@ function pageStateScript(selector) {
       rubyCount: root.querySelectorAll("ruby.ygana-ruby").length,
       nestedRubyCount: root.querySelectorAll("ruby ruby").length,
       rubyDisplay: firstRuby ? getComputedStyle(firstRuby).display : null,
+      rubyZIndex: firstRuby ? getComputedStyle(firstRuby).zIndex : null,
       rtPosition: firstRt ? getComputedStyle(firstRt).position : null,
+      rtZIndex: firstRt ? getComputedStyle(firstRt).zIndex : null,
       rtWhiteSpace: firstRt ? getComputedStyle(firstRt).whiteSpace : null,
       html: root.innerHTML,
     };
@@ -318,7 +320,9 @@ async function runSmokeTest() {
       assert.equal(staticState.rubyCount, staticExpected.length, "static paragraph ruby count");
       assert.equal(staticState.nestedRubyCount, 0, "static paragraph nested ruby");
       assert.equal(staticState.rubyDisplay, "inline", "ruby display");
+      assert.equal(staticState.rubyZIndex, "1", "ruby stacking level");
       assert.equal(staticState.rtPosition, "absolute", "reading position");
+      assert.equal(staticState.rtZIndex, "1", "reading stacking level");
       assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
       const defaultHoverState = await client.execute(`
         const ruby = document.querySelector("#static ruby.ygana-ruby");

@@ -13,6 +13,9 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `test/test.html` — manual test page with static, dynamic, excluded-node, and existing-ruby cases
 - `scripts/serve.mjs` — static test server
+- `mise.toml` — pinned Node and Task versions
+- `Taskfile.yml` — thin wrappers over npm scripts; CI runs `task check`
+- `.github/workflows/ci.yml` — GitHub Actions check on PRs and `main`
 - `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
 - `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`, `/team-feature`
@@ -22,6 +25,8 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 
 ## Commands
 
+- `mise install` — install pinned Node and Task
+- `task check` — same gate as `npm run check`; used in CI
 - `npm run dev` — WXT dev mode for Firefox with reload-on-change
 - `npm run build` — production build to `.output/firefox-mv3/`
 - `npm run build:chrome` — Chrome build to `.output/chrome-mv3/`

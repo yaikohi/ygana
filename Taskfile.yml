@@ -1,0 +1,47 @@
+version: "3"
+
+tasks:
+  check:
+    desc: Run typecheck, tests, build, and extension lint
+    cmds:
+      - npm run check
+
+  build:
+    desc: Build the Firefox extension
+    cmds:
+      - npm run build
+
+  build:chrome:
+    desc: Build the Chrome extension
+    cmds:
+      - npm run build:chrome
+
+  dev:
+    desc: Run the extension in Firefox with reload
+    cmds:
+      - npm run dev
+
+  lint:
+    desc: Build and lint the extension
+    cmds:
+      - npm run lint
+
+  serve:
+    desc: Serve the local test page
+    cmds:
+      - npm run serve
+
+  test:
+    desc: Run the test suite
+    cmds:
+      - npm run test
+
+  typecheck:
+    desc: Run TypeScript type checking
+    cmds:
+      - npm run typecheck
+
+  zip:
+    desc: Build and package the extension
+    cmds:
+      - npm run zip

@@ -1,0 +1,7 @@
+[tools]
+node = "26.15.1"
+"aqua:go-task/task" = "3.48.0"
+
+[settings]
+all_compile = false
+experimental = true

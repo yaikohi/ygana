@@ -28,6 +28,7 @@ Product:
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
 - [ ] Fix any double-annotation, page-lag, or missed-node cases found
+- [x] Add a repeatable real-Firefox browser smoke test for the built extension ([spec](specs/006-browser-e2e-smoke.md))
 
 Pi practice:
 - [ ] Report concrete observations ("this paragraph is slow/untouched") and let pi diagnose before patching
@@ -94,9 +95,13 @@ Pi practice:
 
 Verify: tool/guard behaves in a fresh pi session; no breakage when extension is disabled; `npm run check` still passes.
 
-## Phase 6 — Package and share (optional)
+## Phase 6 — Package, document, and share builds
 
 Product:
+- [x] Decide the build distribution path before implementing publish: GitHub Releases is canonical; AMO unlisted signing for permanent installs; GitHub-hosted CI first; Zot deferred
+- [x] Documentation pass to make it clear how people (including me) install and use the extension: `README.md`, `docs/how-to/install-from-release.md`, `docs/how-to/cut-a-release.md`, and `docs/reference/build-artifacts-and-commands.md`
+- [x] Update `Taskfile.yml` as the canonical local/CI command surface for check, Firefox build, zip/package, artifact verification (version, manifest, checksum), and release validation; npm scripts remain implementation details
+- [x] Update CI for builds: `task` tasks are job entry points, pull requests upload packaged artifacts, and a tag/release workflow validates and publishes GitHub Release artifacts with AMO unlisted signing
 - [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)
 - [ ] Publish Firefox add-on build (`npm run build` with `web-ext build`), maybe AMO
 
@@ -104,7 +109,7 @@ Pi practice:
 - [ ] Learn `pi install`/`pi list`/`pi remove`, package manifests, dependency rules (`peerDependencies` for pi packages)
 - [ ] Try SDK or RPC mode for a tiny script (e.g. batch-annotate a file) to see pi outside the TUI
 
-Verify: fresh machine-style install from git/npm source works; lint/build succeeds.
+Verify: fresh machine-style install from git/npm source works; lint/build succeeds; release artifact is reproducible, versioned, checksummed, and downloadable by the chosen distribution path.
 
 ## Phase 7 — Nix flake and home-manager packaging (end goal)
 
@@ -145,7 +150,7 @@ Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox;
 - Test extension without installing: `pi -e ./path.ts`
 - Hot reload auto-discovered extensions/skills: `/reload`
 - Force a skill: `/skill:name args`
-- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`; project templates in `.pi/prompts/`
+- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`; shared project-agnostic templates live in `~/projects/pi-workflows/prompts/` and are linked into `~/.pi/agent/prompts/` by duskfig
 - Feature loop: `/feature <idea>` → `specs/NNN-slug.md`, then `/implement-feature specs/NNN-slug.md`
 - Team loop: `/team-feature` picks the next unchecked Product item in `PLAN.md`; `/team-feature <idea or spec path>` overrides it → create spec when needed, then developer → auditor → merge-gate → integrator loop on a feature branch; integration pushes a PR, waits for CI, and merges after a passing check
 - Session ops: `/name`, `/resume`, `/compact`, `pi -c` (continue), `pi -r` (resume)

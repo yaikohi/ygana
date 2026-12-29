@@ -14,30 +14,39 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `README.md` — install, use, privacy/data handling, and development overview
 - `LICENSE` — MIT license declared in `package.json`
-- `test/test.html` — manual test page with static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
-- `scripts/serve.mjs` — static test server
+- `test/test.html` — fixture page used by manual checks and `task e2e`; static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
+- `scripts/serve.mjs` — static test server, also exported for `task e2e`
+- `scripts/e2e.mjs` — headless Firefox smoke test that builds the extension, serves the fixture, installs the temporary add-on, checks annotations/options/errors, and cleans up
+- `scripts/verify-artifact.mjs` — verifies Firefox archives, manifest version, required entries, and writes `.output/SHA256SUMS`
+- `scripts/validate-release.mjs` — validates semantic version, matching `vX.Y.Z` tag, and `CHANGELOG.md` section
+- `scripts/release-notes.mjs` — extracts the current version's changelog section to `.output/release-notes.md`
+- `scripts/sign-amo.mjs` — signs the packaged extension with AMO unlisted using `WEB_EXT_API_KEY`/`WEB_EXT_API_SECRET`
+- `CHANGELOG.md` — versioned release history; required for release validation
+- `.releaserc.yml` — `release-skills` configuration for versioning, changelog, tags, and package verification hook
 - `mise.toml` — pinned Node and Task versions
-- `Taskfile.yml` — thin wrappers over npm scripts; CI runs `task check`
-- `.github/workflows/check.yml` — GitHub Actions check on PRs and `main`
+- `Taskfile.yml` — canonical local and CI task surface over npm scripts and release scripts
+- `.github/workflows/check.yml` — GitHub Actions check and unsigned artifact upload on PRs and `main`
+- `.github/workflows/release.yml` — tag-triggered validation, packaging, AMO unlisted signing, and GitHub Release publication
 - `specs/` — one-page feature specs; template at `specs/000-template.md`
 - `docs/` — user and contributor documentation; index at `docs/README.md`
-- `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`, `/team-feature`
-- `.pi/agents/` — project subagent roles: `feature-developer`, `feature-auditor`, `merge-gate`, `feature-integrator`
-- `.pi/workflows/feature-team.js` — developer → auditor → merge-gate → integrator workflow used by `/team-feature`
+- `~/projects/pi-workflows/` — shared prompt templates (`/feature`, `/implement-feature`, `/team-feature`), subagent roles, and the developer → auditor → merge-gate → integrator workflow; linked into `~/.pi/agent/` by duskfig
 - `AGENTS.md` — this file
 
 ## Commands
 
 - `mise install` — install pinned Node and Task
-- `task check` — same gate as `npm run check`; used in CI
-- `npm run dev` — WXT dev mode for Firefox with reload-on-change
-- `npm run build` — production build to `.output/firefox-mv3/`
-- `npm run build:chrome` — Chrome build to `.output/chrome-mv3/`
-- `npm run typecheck` — `wxt prepare && tsc --noEmit`
-- `npm run test` — Vitest run
-- `npm run lint` — build + `web-ext lint` on `.output/firefox-mv3`
-- `npm run check` — typecheck + tests + lint (use before every commit)
-- `npm run serve` — serve `test/test.html` at http://localhost:8765/test.html
+- `task check` — typecheck, tests, build, and lint; fast check without Firefox, used in CI and before commits
+- `task e2e` — build the extension and run the headless Firefox smoke test; requires Firefox (or `FIREFOX=/path/to/firefox`)
+- `task dev` — WXT dev mode for Firefox with reload-on-change
+- `task build` — production build to `.output/firefox-mv3/`
+- `task build:chrome` — Chrome build to `.output/chrome-mv3/`
+- `task package` — build, package, verify Firefox archives/manifest, and write `SHA256SUMS` (alias `task zip`)
+- `task verify:artifact` — re-verify packaged artifacts and regenerate checksums; requires `unzip`
+- `task sign` — package and sign with AMO unlisted; requires `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`
+- `task release:validate` — validate package version, optional `TAG`, and `CHANGELOG.md` entry
+- `task release:notes` — write the current changelog section to `.output/release-notes.md`
+- `task typecheck` / `task test` / `task lint` / `task serve` — individual development tasks
+- npm scripts remain available as implementation details; use Taskfile tasks in docs and CI
 
 ## Feature workflow
 
@@ -51,7 +60,8 @@ Read this file, then the relevant spec in `specs/` and phase in `PLAN.md`.
 
 ## Definition of Done
 
-- `npm run check` passes; the single expected `web-ext lint` `DANGEROUS_EVAL` warning is allowed.
+- `task check` passes; the single expected `web-ext lint` `DANGEROUS_EVAL` warning is allowed.
+- `task e2e` passes for browser-dependent changes (DOM/rendering, options, manifest, storage, dictionary); visual styling and layout still need a manual Firefox check.
 - Behaviour has tests where practical; DOM/rendering changes are checked in real Firefox.
 - Invariants below are respected; no unnecessary dependencies; smallest coherent change.
 - Relevant docs are updated in the correct Diataxis location, or the spec states docs impact is `none`.
@@ -70,8 +80,11 @@ Create a page only when there is content, and keep each page in one quadrant.
 
 ## Verification
 
-Run `npm run check`. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. When DOM/rendering changes, also load the extension in Firefox (`npm run serve` + `npm run dev`) and check `test/test.html`:
-static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `textarea`, `contenteditable`, and `translate="no"` untouched, clicking the button annotates the dynamic paragraph, dynamic excluded-content and Japanese title updates stay plain text, in-app SPA navigation (e.g. GitHub repo navigation) still annotates, and toggling one of two tabs on the same hostname updates both pages and badges immediately.
+Run `task check` (or `npm run check`). `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. `task check` stays Firefox-free.
+
+When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled dictionary, exclusions and title, uncaught page/extension errors, options persistence and live updates), and cleans up Firefox, the server, and the temporary profile.
+
+`task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, or hover-only visuals, still check `test/test.html` manually in Firefox (`npm run serve` + `npm run dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
 
 ## Rules and invariants
 
@@ -83,6 +96,9 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `t
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
 - Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.
 - Do not add dependencies unless needed; package installs are recorded in `package.json`.
+- `package.json` `version` is the source of truth; WXT generates the manifest version. Never edit a generated manifest. Releases require a matching `v<version>` tag and `## <version>` section in `CHANGELOG.md`.
+- Release artifacts live under `.output/`: unsigned Firefox zip, sources zip, optional AMO-signed `.xpi`, and `SHA256SUMS`. Do not commit artifacts or AMO secrets.
+- `Taskfile.yml` is the canonical command surface; keep docs and CI aligned with it. Release signing runs through `task sign` and the tag-triggered GitHub Actions workflow.
 
 ## Known future work
 

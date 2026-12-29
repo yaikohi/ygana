@@ -21,10 +21,46 @@ tasks:
     cmds:
       - npm run dev
 
+  e2e:
+    desc: Build and run the headless Firefox smoke test
+    cmds:
+      - npm run e2e
+
   lint:
     desc: Build and lint the extension
     cmds:
       - npm run lint
+
+  package:
+    desc: Build, package, and verify Firefox artifacts and checksums
+    aliases:
+      - zip
+    cmds:
+      - npm run zip
+      - node scripts/verify-artifact.mjs
+
+  verify:artifact:
+    desc: Verify packaged Firefox artifacts and regenerate SHA256SUMS
+    cmds:
+      - node scripts/verify-artifact.mjs
+
+  sign:
+    desc: Build, package, and sign the Firefox extension with AMO unlisted
+    deps:
+      - package
+    cmds:
+      - node scripts/sign-amo.mjs
+      - node scripts/verify-artifact.mjs
+
+  release:validate:
+    desc: Validate package version, optional release tag, and CHANGELOG entry
+    cmds:
+      - node scripts/validate-release.mjs
+
+  release:notes:
+    desc: Write release notes for the current package version
+    cmds:
+      - node scripts/release-notes.mjs
 
   serve:
     desc: Serve the local test page
@@ -40,8 +76,3 @@ tasks:
     desc: Run TypeScript type checking
     cmds:
       - npm run typecheck
-
-  zip:
-    desc: Build and package the extension
-    cmds:
-      - npm run zip

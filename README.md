@@ -19,7 +19,7 @@ The package metadata declares the MIT license; see [`LICENSE`](LICENSE).
 - Hover over a Ygana annotation or focus it with Tab to see an offline dictionary tooltip. The first entry is the matching word from JMdict, using the tokenizer's base form for inflected words, with readings in your chosen script and up to four English meanings. When individual kanji entries are enabled, each unique kanji in the ruby's base text follows with KANJIDIC2 on/kun readings and up to four English meanings. The tooltip hides on pointer leave, blur, or Escape, stays within the viewport, ignores pointer events, and skips missing entries. Site-provided `<ruby>` elements and excluded regions never trigger it. See [Look up a word or kanji](docs/how-to/look-up-kanji.md).
 - Ygana leaves excluded content untouched: `script`, `style`, `noscript`, `head`, `title`, `code`, `pre`, `kbd`, `samp`, `textarea`, `input`, `select`, `option`, `ruby`, `rt`, `rp`, `svg`, `math`, `contenteditable`, and `translate="no"` subtrees. Changes inside those regions, including `document.title`, remain plain text.
 - If the tokenizer dictionary fails to load, Ygana retries on the next page change and recovers without reloading. A failed hover dictionary load logs a safe warning without breaking annotation and retries the failed dictionary on the next tooltip attempt.
-- The local manual test page is available with `npm run serve` at <http://localhost:8765/test.html>.
+- The local manual test page is available with `task serve` at <http://localhost:8765/test.html>.
 
 ## Privacy and data handling
 

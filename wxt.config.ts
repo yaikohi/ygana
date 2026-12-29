@@ -1,6 +1,6 @@
 import { defineConfig } from "wxt";
 import { fileURLToPath } from "node:url";
-import { dictionaryAssetPaths } from "./modules/dictionary-assets";
+import { webAccessibleDictionaryAssetPaths } from "./modules/dictionary-assets";
 
 export default defineConfig({
   srcDir: "src",
@@ -34,7 +34,7 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ["dict/*", ...dictionaryAssetPaths],
+        resources: ["dict/*", ...webAccessibleDictionaryAssetPaths],
         matches: ["<all_urls>"],
       },
     ],

@@ -57,7 +57,7 @@ Ygana declares two permissions:
 - `storage` — persists the `siteOverrides` map and `appearance` settings in `browser.storage.local`.
 - `tabs` — reads tab URLs to compute the exact hostname for the toolbar badge/title and to broadcast toggle updates to every matching open tab.
 
-Content scripts match `<all_urls>` so annotation works on arbitrary Japanese pages; no host permissions are requested beyond what content-script matching uses. The kuromoji files, KANJIDIC2 payload/notice, and JMdict payload/notice are exposed as web-accessible resources under `dict/*`, `data/kanjidic2.json.gz`, `data/KANJIDIC2-NOTICE.md`, `data/jmdict.json.gz`, and `data/JMDICT-NOTICE.md` so the content script can load them via `browser.runtime.getURL`.
+Content scripts match `<all_urls>` so annotation works on arbitrary Japanese pages; no host permissions are requested beyond what content-script matching uses. The kuromoji files and the KANJIDIC2 and JMdict payloads are exposed as web-accessible resources under `dict/*`, `data/kanjidic2.json.gz`, and `data/jmdict.json.gz` so the content script can load them via `browser.runtime.getURL`. The attribution notices are copied into the package but are not web-accessible.
 
 ## Privacy and local data
 

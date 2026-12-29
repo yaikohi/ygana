@@ -1,0 +1,94 @@
+function sameArray(actual, expected) {
+  return (
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    actual.every((value, index) => value === expected[index])
+  );
+}
+
+function uniqueResources(manifest) {
+  const resources = [];
+  if (!Array.isArray(manifest.web_accessible_resources)) return resources;
+  for (const entry of manifest.web_accessible_resources) {
+    if (!entry || !Array.isArray(entry.resources)) continue;
+    for (const resource of entry.resources) {
+      if (typeof resource === "string" && !resources.includes(resource)) resources.push(resource);
+    }
+  }
+  return resources;
+}
+
+export function findManifestErrors(manifest, version) {
+  const errors = [];
+  if (!manifest || typeof manifest !== "object") {
+    return ["manifest.json is not a JSON object"];
+  }
+  if (manifest.manifest_version !== 3) errors.push("manifest.json is not Manifest V3");
+  if (manifest.name !== "Ygana") errors.push(`Unexpected manifest name: ${manifest.name}`);
+  if (manifest.version !== version) {
+    errors.push(`Manifest version ${manifest.version} does not match package version ${version}`);
+  }
+
+  const gecko = manifest.browser_specific_settings?.gecko;
+  if (gecko?.id !== "ygana@ygana.local") errors.push("Unexpected Gecko extension id in manifest.json");
+  if (gecko?.strict_min_version !== "142.0") {
+    errors.push(`Unexpected Gecko strict_min_version: ${gecko?.strict_min_version}`);
+  }
+  if (!sameArray(gecko?.data_collection_permissions?.required, ["none"])) {
+    errors.push("Manifest data_collection_permissions.required must be exactly [\"none\"]");
+  }
+  if (!sameArray(manifest.permissions, ["storage", "tabs"])) {
+    errors.push(`Unexpected manifest permissions: ${JSON.stringify(manifest.permissions)}`);
+  }
+  if (!sameArray(manifest.background?.scripts, ["background.js"])) {
+    errors.push("Manifest background script must be background.js");
+  }
+  if (manifest.options_ui?.page !== "options.html") {
+    errors.push(`Unexpected options_ui.page: ${manifest.options_ui?.page}`);
+  }
+  if (manifest.options_ui?.open_in_tab !== true) {
+    errors.push("Manifest options_ui.open_in_tab must be true");
+  }
+
+  const contentScripts = Array.isArray(manifest.content_scripts) ? manifest.content_scripts : [];
+  const hasContentScript = contentScripts.some(
+    (script) =>
+      script &&
+      Array.isArray(script.matches) &&
+      script.matches.includes("<all_urls>") &&
+      script.run_at === "document_idle" &&
+      Array.isArray(script.js) &&
+      script.js.includes("content-scripts/content.js") &&
+      Array.isArray(script.css) &&
+      script.css.includes("content-scripts/content.css"),
+  );
+  if (!hasContentScript) {
+    errors.push(
+      "Manifest content script must match <all_urls> at document_idle with content-scripts/content.js and content-scripts/content.css",
+    );
+  }
+
+  const resources = uniqueResources(manifest);
+  const requiredResources = [
+    "dict/*",
+    "data/kanjidic2.json.gz",
+    "data/jmdict.json.gz",
+  ];
+  for (const resource of requiredResources) {
+    if (!resources.includes(resource)) {
+      errors.push(`Manifest web_accessible_resources is missing ${resource}`);
+    }
+  }
+  for (const notice of ["data/KANJIDIC2-NOTICE.md", "data/JMDICT-NOTICE.md"]) {
+    if (resources.includes(notice)) {
+      errors.push(`Manifest web_accessible_resources must not expose ${notice}`);
+    }
+  }
+  for (const resource of resources) {
+    if (!requiredResources.includes(resource)) {
+      errors.push(`Manifest web_accessible_resources has unexpected resource ${resource}`);
+    }
+  }
+
+  return errors;
+}

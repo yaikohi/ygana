@@ -11,7 +11,6 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 | `task check` | Run typecheck, tests, Firefox build, and `web-ext lint`; fast and Firefox-free. |
 | `task e2e` | Build the extension, start the local fixture server, run headless Firefox smoke checks against the temporary add-on, and clean up. |
 | `task build` | Build Firefox output into `.output/firefox-mv3/`. |
-| `task build:chrome` | Build Chrome output into `.output/chrome-mv3/`. |
 | `task package` | Run `wxt zip` and verify the Firefox archives, manifest, and checksums. Alias: `task zip`. |
 | `task verify:artifact` | Verify existing Firefox artifacts and regenerate `.output/SHA256SUMS`. |
 | `task sign` | Package, sign the Firefox extension with AMO unlisted, copy the signed `.xpi`, and verify checksums. |
@@ -69,7 +68,7 @@ Runs on pull requests and pushes to `main`:
 Runs on `v*` tag pushes with `contents: write` permissions:
 
 1. Validate the tag and `CHANGELOG.md` with `TAG="${GITHUB_REF_NAME}" task release:validate`.
-2. Run `task check`, `task package`, and `task release:notes`.
+2. Run `task check`, `task e2e`, `task package`, and `task release:notes`.
 3. Run `task sign` with `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` repository secrets.
 4. Create or update the GitHub Release for the tag and upload the Firefox zip, signed `.xpi`, sources zip, and `SHA256SUMS`.
 

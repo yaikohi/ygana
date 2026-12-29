@@ -4,12 +4,10 @@ One-page feature specs start from [`000-template.md`](000-template.md). Current 
 
 Completed specs are historical snapshots of the change as originally agreed and implemented; moved paths, superseded defaults, and local workflow links in them may not describe the current repository.
 
-## Current
-
-- [009 — Repository structure cleanup](009-repository-structure-cleanup.md)
-
 ## Completed
 
+- [010 — Configuration and documentation audit fixes](010-configuration-and-docs-fixes.md)
+- [009 — Repository structure cleanup](009-repository-structure-cleanup.md)
 - [001 — Toolbar toggle per site](001-site-toggle.md)
 - [002 — Audit fixes](002-audit-fixes.md)
 - [003 — Furigana color option per light/dark theme](003-furigana-theme-colors.md)

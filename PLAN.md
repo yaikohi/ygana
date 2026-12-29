@@ -5,7 +5,7 @@ Goal: ship a Firefox furigana extension I actually use, while deliberately pract
 ## Ground rules
 
 - One logical change per commit, Conventional Commits, body explains why.
-- Verify before calling done: `npm run check`, plus a real Firefox check via `npm run serve` + `npm run dev`.
+- Verify before calling done: `task check`, plus a real Firefox check via `task serve` + `task dev`.
 - Ask pi to plan before non-trivial DOM/tokenizer changes; keep plans short and in-repo.
 - Update `AGENTS.md` whenever a convention or command changes, so future sessions start smarter.
 - Turn a picked-up feature into a one-page `specs/NNN-slug.md` from `specs/000-template.md` (or `/feature <idea>`) before implementation, and link it from its phase.
@@ -19,12 +19,12 @@ Goal: ship a Firefox furigana extension I actually use, while deliberately pract
 - [x] Migrate to WXT + strict TypeScript, `src/` layout, explicit imports, Vitest + happy-dom, pure core tests, strict typecheck
 - [x] `.output/` build, dictionary copied from `node_modules` at build time (no 18 MB vendor dir in git)
 
-Pi practice learned: project `AGENTS.md`, small verified slice, commit hygiene, tooling migration with checks (`npm run check`).
+Pi practice learned: project `AGENTS.md`, small verified slice, commit hygiene, tooling migration with checks (`task check`).
 
 ## Phase 1 — Verify in Firefox and tune rendering
 
 Product:
-- [ ] Run `npm run serve` + `npm run dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
+- [ ] Run `task serve` + `task dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
 - [ ] Add compact, comfortable, and large reading style presets backed by CSS variables
@@ -38,7 +38,7 @@ Pi practice:
 - [ ] Use `/compact` on a long session instead of restarting
 - [ ] Practice resuming a session (`pi --resume` / session picker) after closing the terminal
 
-Verify: `npm run check` + manual checklist; commit `fix:`/`style:` per change.
+Verify: `task check` + manual checklist; commit `fix:`/`style:` per change.
 
 ## Phase 2 — Controls, options, and hover
 
@@ -59,7 +59,7 @@ Pi practice:
 - [ ] Use a prompt template (`~/.pi/agent/prompts/`) for repeated requests, e.g. `/review-check` that runs lint and diffs against `AGENTS.md` invariants
 - [ ] Ask pi to write an implementation plan first; compare its plan to yours before letting it edit
 
-Verify: `npm run check`; toggle off/on on two sites; restart Firefox and confirm state persists.
+Verify: `task check`; toggle off/on on two sites; restart Firefox and confirm state persists.
 
 ## Phase 3 — Performance pass
 
@@ -72,7 +72,7 @@ Pi practice:
 - [ ] Define the measurement with pi before changing code ("what proves it's faster?")
 - [ ] Use `git bisect`/a checkpoint commit deliberately to learn safe recovery from a bad agent change
 
-Verify: numbers before/after recorded in the commit body; `npm run check`; manual check.
+Verify: numbers before/after recorded in the commit body; `task check`; manual check.
 
 ## Phase 4 — Capture conventions as a pi skill
 
@@ -91,7 +91,7 @@ Verify: the cold-session test works without re-explaining conventions.
 ## Phase 5 — Write a small pi extension
 
 Product/tooling (pick one):
-- [ ] A `pi.registerTool` tool that runs `npm run lint` and returns a short summary, or
+- [ ] A `pi.registerTool` tool that runs `task lint` and returns a short summary, or
 - [ ] A `pi.on("tool_call")` guard that blocks edits to WXT manifest metadata in `wxt.config.ts` without a `package.json` version bump
 
 Pi practice:
@@ -99,7 +99,7 @@ Pi practice:
 - [ ] Test with `pi -e ./path.ts`, then install under `~/.pi/agent/extensions/` for `/reload`
 - [ ] Clean up resources in `session_shutdown`; never start timers in the factory
 
-Verify: tool/guard behaves in a fresh pi session; no breakage when extension is disabled; `npm run check` still passes.
+Verify: tool/guard behaves in a fresh pi session; no breakage when extension is disabled; `task check` still passes.
 
 ## Phase 6 — Package, document, and share builds
 
@@ -107,10 +107,11 @@ Product:
 - [x] Decide the build distribution path before implementing publish: GitHub Releases is canonical; AMO unlisted signing for permanent installs; GitHub-hosted CI first; Zot deferred
 - [x] Documentation pass to make it clear how people (including me) install and use the extension: `README.md`, `docs/how-to/install-from-release.md`, `docs/how-to/cut-a-release.md`, and `docs/reference/build-artifacts-and-commands.md`
 - [x] Repository structure cleanup: fixture under `fixtures/`, canonical docs links, shared dictionary asset list, split e2e harness, and historical spec notes ([spec](specs/009-repository-structure-cleanup.md))
+- [x] Fix configuration, README, and docs audit findings ([spec](specs/010-configuration-and-docs-fixes.md))
 - [x] Update `Taskfile.yml` as the canonical local/CI command surface for check, Firefox build, zip/package, artifact verification (version, manifest, checksum), and release validation; npm scripts remain implementation details
 - [x] Update CI for builds: `task` tasks are job entry points, pull requests upload packaged artifacts, and a tag/release workflow validates and publishes GitHub Release artifacts with AMO unlisted signing
 - [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)
-- [ ] Publish Firefox add-on build (`npm run build` with `web-ext build`), maybe AMO
+- [ ] Publish Firefox add-on build (`task build` with `web-ext build`), maybe AMO
 
 Pi practice:
 - [ ] Learn `pi install`/`pi list`/`pi remove`, package manifests, dependency rules (`peerDependencies` for pi packages)
@@ -127,7 +128,7 @@ Constraints that affect earlier phases:
 - **Version from `package.json`** drives the generated manifest version; bump it in `package.json`, never a generated manifest.
 - **No postinstall-dependent state**: `wxt prepare` must be runnable explicitly in the build; do not rely on interactive setup.
 - **Fixed gecko id** (`ygana@ygana.local`) in `wxt.config.ts` so Firefox/AMO/policy references are stable.
-- **Output artifact**: the `.output/firefox-mv3/` directory (and a zipped `.xpi`) is the package payload; keep `npm run build` and `npm run zip` behavior predictable.
+- **Output artifact**: the `.output/firefox-mv3/` directory (and a zipped `.xpi`) is the package payload; keep `task build` and `task package` behavior predictable.
 - **Licensing/metadata** in `package.json` and manifest must be accurate for redistribution.
 
 Product/packaging:
@@ -142,11 +143,11 @@ Pi practice:
 - [ ] Ask pi to explain the flake module interface and keep it minimal (no invented options)
 - [ ] Add a Nix check (`checks.<system>`) if it stays cheap
 
-Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox; home-manager module evaluates via a minimal test config; `npm run check` still passes.
+Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox; home-manager module evaluates via a minimal test config; `task check` still passes.
 
 ## Later / backlog
 
-- [ ] Chrome build via `npm run build:chrome` (WXT multi-browser), then package/distribute
+- [ ] Chrome build (WXT multi-browser), then package/distribute
 - [ ] User dictionary for names / domain terms
 - [ ] JLPT/frequency-based annotation filter and fade modes: bundle a local JLPT/kanji-frequency list, show readings only for less-familiar kanji or with lower opacity for familiar ones, and keep the data/Nix build offline
 - [ ] Personal known-kanji deck: mark kanji as known, skip or fade their readings, and support local import/export without adding remote sync

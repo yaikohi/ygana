@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { findManifestErrors } from "./manifest-verifier.mjs";
 
 const root = process.cwd();
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
@@ -64,14 +65,7 @@ function fail(message) {
 }
 
 const manifest = JSON.parse(unzipEntry(extensionZip, "manifest.json"));
-if (manifest.manifest_version !== 3) fail("manifest.json is not Manifest V3");
-if (manifest.name !== "Ygana") fail(`Unexpected manifest name: ${manifest.name}`);
-if (manifest.version !== version) {
-  fail(`Manifest version ${manifest.version} does not match package version ${version}`);
-}
-if (manifest.browser_specific_settings?.gecko?.id !== "ygana@ygana.local") {
-  fail("Unexpected Gecko extension id in manifest.json");
-}
+for (const error of findManifestErrors(manifest, version)) fail(error);
 
 const extensionEntries = new Set(unzipList(extensionZip));
 for (const required of [

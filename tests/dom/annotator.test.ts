@@ -72,6 +72,36 @@ describe("annotator", () => {
     expect(baseText(document.getElementById("target")!)).toBe("今日はいい天気ですね。");
   });
 
+  it("wraps text runs in flex and grid containers", async () => {
+    document.body.innerHTML = `
+      <div style="display: flex"><span id="flex" style="display: inline-flex">今日はいい天気ですね。</span></div>
+      <div style="display: grid"><span id="grid" style="display: grid">今日はいい天気ですね。</span></div>
+    `;
+    const annotator = setup();
+    await annotator.processRoots([document.body]);
+
+    for (const id of ["flex", "grid"]) {
+      const parent = document.getElementById(id)!;
+      const run = parent.querySelector("span.ygana-run");
+      expect(run).not.toBeNull();
+      expect(parent.children).toHaveLength(1);
+      expect(parent.querySelectorAll("ruby.ygana-ruby")).toHaveLength(2);
+      expect(baseText(run!)).toBe("今日はいい天気ですね。");
+    }
+
+    annotator.removeAnnotations(document.body);
+    expect(document.querySelector("span.ygana-run")).toBeNull();
+    expect(document.getElementById("flex")?.textContent).toBe("今日はいい天気ですね。");
+    expect(document.getElementById("grid")?.textContent).toBe("今日はいい天気ですね。");
+  });
+
+  it("does not wrap text runs in normal block containers", async () => {
+    document.body.innerHTML = "<p id='target'>今日はいい天気ですね。</p>";
+    await setup().processRoots([document.body]);
+    expect(document.querySelector("span.ygana-run")).toBeNull();
+    expect(document.getElementById("target")?.querySelectorAll("ruby.ygana-ruby")).toHaveLength(2);
+  });
+
   it("skips code ancestors, existing ruby, and editable regions", async () => {
     document.body.innerHTML = `
       <pre><code><span>今日はいい天気ですね。</span></code></pre>

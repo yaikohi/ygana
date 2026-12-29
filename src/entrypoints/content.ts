@@ -12,7 +12,7 @@ import { createAppearanceStore } from "../dom/appearance-store";
 import { applyFuriganaColor } from "../dom/furigana-color";
 import { applyHoverOnly } from "../dom/hover-only";
 import { createDictionaryTooltip } from "../dom/dictionary-tooltip";
-import { loadKanjiDictionary } from "../dom/dictionary-loader";
+import { loadKanjiDictionary, loadWordDictionary } from "../dom/dictionary-loader";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -76,8 +76,21 @@ export default defineContentScript({
       }
       return dictionaryPromise;
     };
+    let wordDictionaryPromise: ReturnType<typeof loadWordDictionary> | null = null;
+    const getWordDictionary = () => {
+      if (!wordDictionaryPromise) {
+        const load = loadWordDictionary(browser.runtime.getURL("/data/jmdict.json.gz"));
+        wordDictionaryPromise = load.catch((err: unknown) => {
+          wordDictionaryPromise = null;
+          throw err;
+        });
+      }
+      return wordDictionaryPromise;
+    };
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
+      getShowIndividualKanji: () => appearance.showIndividualKanji,
       getReadingScript: () => appearance.readingScript,
     });
     browser.storage.onChanged.addListener((changes, areaName) => {
@@ -87,8 +100,8 @@ export default defineContentScript({
       applyAppearance();
       if (appearance.readingScript !== previousScript) {
         annotator.updateReadings(document.body ?? document);
-        tooltip.refresh();
       }
+      tooltip.refresh();
     });
     const observer = createPageObserver((roots) => processRoots(roots));
 

@@ -3,6 +3,7 @@ import {
   DEFAULT_APPEARANCE,
   isHoverOnly,
   isReadingScript,
+  isShowIndividualKanji,
   isValidThemeColor,
   parseAppearance,
   resolveFuriganaColor,
@@ -16,14 +17,16 @@ describe("appearance settings", () => {
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
+      showIndividualKanji: true,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
       theme: "auto",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
+      showIndividualKanji: true,
     });
   });
 
@@ -35,6 +38,7 @@ describe("appearance settings", () => {
         darkColor: "#ABCDEF",
         readingScript: "katakana",
         hoverOnly: true,
+        showIndividualKanji: false,
       }),
     ).toEqual({
       theme: "dark",
@@ -42,13 +46,15 @@ describe("appearance settings", () => {
       darkColor: "#ABCDEF",
       readingScript: "katakana",
       hoverOnly: true,
+      showIndividualKanji: false,
     });
     expect(parseAppearance({ theme: "light", lightColor: "#abc", darkColor: "#def" })).toEqual({
       theme: "light",
       lightColor: "#abc",
       darkColor: "#def",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
+      showIndividualKanji: true,
     });
   });
 
@@ -60,27 +66,31 @@ describe("appearance settings", () => {
         darkColor: "#abcdef",
         readingScript: "romaji",
         hoverOnly: "yes",
+        showIndividualKanji: "no",
       }),
     ).toEqual({
       theme: "auto",
       lightColor: "#123456",
       darkColor: "#abcdef",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
+      showIndividualKanji: true,
     });
     expect(parseAppearance({ theme: "dark", lightColor: "red", darkColor: "#12345" })).toEqual({
       theme: "dark",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
+      showIndividualKanji: true,
     });
     expect(parseAppearance({ theme: 42, lightColor: 123, darkColor: null })).toEqual({
       theme: "auto",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
-      hoverOnly: false,
+      hoverOnly: true,
+      showIndividualKanji: true,
     });
     expect(parseAppearance("bad")).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance(["bad"])).toEqual(DEFAULT_APPEARANCE);
@@ -93,14 +103,24 @@ describe("appearance settings", () => {
     expect(isReadingScript(undefined)).toBe(false);
   });
 
-  it("accepts only boolean hover-only values and defaults missing or invalid to false", () => {
+  it("accepts only boolean hover-only values and defaults missing or invalid to true", () => {
     expect(isHoverOnly(true)).toBe(true);
     expect(isHoverOnly(false)).toBe(true);
     expect(isHoverOnly("true")).toBe(false);
     expect(isHoverOnly(1)).toBe(false);
     expect(isHoverOnly(undefined)).toBe(false);
-    expect(parseAppearance({ hoverOnly: true }).hoverOnly).toBe(true);
-    expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(false);
+    expect(parseAppearance({ hoverOnly: false }).hoverOnly).toBe(false);
+    expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(true);
+  });
+
+  it("accepts only boolean individual kanji values and defaults missing or invalid to true", () => {
+    expect(isShowIndividualKanji(true)).toBe(true);
+    expect(isShowIndividualKanji(false)).toBe(true);
+    expect(isShowIndividualKanji("false")).toBe(false);
+    expect(isShowIndividualKanji(0)).toBe(false);
+    expect(isShowIndividualKanji(undefined)).toBe(false);
+    expect(parseAppearance({ showIndividualKanji: false }).showIndividualKanji).toBe(false);
+    expect(parseAppearance({ showIndividualKanji: "false" }).showIndividualKanji).toBe(true);
   });
 
   it("validates hex colors only", () => {
@@ -119,6 +139,7 @@ describe("appearance settings", () => {
       darkColor: "#222",
       readingScript: "hiragana" as const,
       hoverOnly: false,
+      showIndividualKanji: true,
     };
     expect(resolveFuriganaColor(settings, false)).toBe("#111");
     expect(resolveFuriganaColor(settings, true)).toBe("#222");

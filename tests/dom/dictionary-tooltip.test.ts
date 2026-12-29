@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { KanjiDictionary } from "../../src/core/dictionary";
+import type { KanjiDictionary, WordDictionary } from "../../src/core/dictionary";
 import { createDictionaryTooltip } from "../../src/dom/dictionary-tooltip";
 import { isExcluded } from "../../src/dom/excluded";
+
+const words: WordDictionary = {
+  今日: { readings: ["きょう", "こんにち"], meanings: ["today", "these days"] },
+  食べる: { readings: ["たべる"], meanings: ["to eat"] },
+};
 
 const dictionary: KanjiDictionary = {
   今: { on: ["コン", "キン"], kun: ["いま"], meanings: ["now"] },
@@ -35,14 +40,22 @@ function entryKanji(): (string | null)[] {
   );
 }
 
+function entryWord(): string | null {
+  return document.querySelector(".ygana-dictionary-word")?.getAttribute("data-word") ?? null;
+}
+
 describe("dictionary tooltip", () => {
   let script: "hiragana" | "katakana";
   let getDictionary: ReturnType<typeof vi.fn<() => Promise<KanjiDictionary>>>;
+  let getWordDictionary: ReturnType<typeof vi.fn<() => Promise<WordDictionary>>>;
+  let showIndividualKanji: boolean;
 
   beforeEach(() => {
     document.body.innerHTML = "";
     script = "hiragana";
     getDictionary = vi.fn(async () => dictionary);
+    getWordDictionary = vi.fn(async () => ({}));
+    showIndividualKanji = true;
   });
 
   afterEach(() => {
@@ -53,7 +66,9 @@ describe("dictionary tooltip", () => {
   it("shows entries for unique kanji on pointerover and hides on pointerout", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("今日今");
@@ -80,7 +95,9 @@ describe("dictionary tooltip", () => {
   it("supports keyboard focus, blur, and Escape dismissal", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("日本語");
@@ -105,7 +122,9 @@ describe("dictionary tooltip", () => {
   it("ignores unrelated pointerout events while shown by keyboard focus", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("今");
@@ -129,7 +148,9 @@ describe("dictionary tooltip", () => {
   it("ignores unrelated focusout events while shown by pointer hover", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("今");
@@ -153,7 +174,9 @@ describe("dictionary tooltip", () => {
   it("skips missing kanji and shows nothing when no entry exists", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const mixed = makeRuby("今漢");
@@ -173,7 +196,9 @@ describe("dictionary tooltip", () => {
   it("never triggers for site-provided ruby or excluded regions", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const siteRuby = makeRuby("今日", "site-ruby");
@@ -209,7 +234,9 @@ describe("dictionary tooltip", () => {
 
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("日");
@@ -233,7 +260,9 @@ describe("dictionary tooltip", () => {
   it("removes the tooltip and listeners on stop", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("今");
@@ -254,7 +283,9 @@ describe("dictionary tooltip", () => {
   it("recreates the tooltip after page content is replaced", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const first = makeRuby("今");
@@ -275,12 +306,108 @@ describe("dictionary tooltip", () => {
     tooltip.stop();
   });
 
+  it("shows the matching word before individual kanji entries", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日");
+    ruby.setAttribute("data-ygana-word", "今日");
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    const element = tooltipElement();
+    expect(entryWord()).toBe("今日");
+    expect(entryKanji()).toEqual(["今", "日"]);
+    const children = [...(element?.children ?? [])];
+    expect(children[0]?.classList.contains("ygana-dictionary-word")).toBe(true);
+    expect(element?.textContent).toContain("きょう");
+    expect(element?.textContent).toContain("こんにち");
+    expect(element?.textContent).toContain("today");
+    tooltip.stop();
+  });
+
+  it("uses the basic word for inflected ruby and falls back to the surface", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+    });
+    tooltip.start();
+    const ruby = makeRuby("食べ");
+    ruby.setAttribute("data-ygana-word", "食べる");
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(entryWord()).toBe("食べる");
+    expect(tooltipElement()?.textContent).toContain("to eat");
+
+    tooltip.hide();
+    ruby.removeAttribute("data-ygana-word");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()?.hidden ?? true).toBe(true);
+    tooltip.stop();
+  });
+
+  it("hides individual kanji entries but keeps the word entry when the option is off", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    showIndividualKanji = false;
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日");
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(entryWord()).toBe("今日");
+    expect(entryKanji()).toEqual([]);
+    expect(getDictionary).not.toHaveBeenCalled();
+
+    showIndividualKanji = true;
+    tooltip.refresh();
+    await settle();
+    expect(entryWord()).toBe("今日");
+    expect(entryKanji()).toEqual(["今", "日"]);
+    tooltip.stop();
+  });
+
+  it("hides the tooltip when only word data exists but the word is missing", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    showIndividualKanji = false;
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+    });
+    tooltip.start();
+    const ruby = makeRuby("漢字");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(tooltipElement()?.hidden ?? true).toBe(true);
+    tooltip.stop();
+  });
+
   it("reports load failures safely and shows nothing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     getDictionary.mockRejectedValue(new Error("dictionary failed"));
     const tooltip = createDictionaryTooltip({
       getDictionary,
+      getWordDictionary,
       getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
     });
     tooltip.start();
     const ruby = makeRuby("今");

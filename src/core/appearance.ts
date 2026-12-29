@@ -9,6 +9,7 @@ export interface AppearanceSettings {
   darkColor: string;
   readingScript: ReadingScript;
   hoverOnly: boolean;
+  showIndividualKanji: boolean;
 }
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
@@ -16,7 +17,8 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   lightColor: "#06c",
   darkColor: "#8ab4f8",
   readingScript: "hiragana",
-  hoverOnly: false,
+  hoverOnly: true,
+  showIndividualKanji: true,
 };
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -34,6 +36,10 @@ export function isReadingScript(value: unknown): value is ReadingScript {
 }
 
 export function isHoverOnly(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+export function isShowIndividualKanji(value: unknown): value is boolean {
   return typeof value === "boolean";
 }
 
@@ -56,6 +62,9 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     hoverOnly: isHoverOnly(stored.hoverOnly)
       ? stored.hoverOnly
       : DEFAULT_APPEARANCE.hoverOnly,
+    showIndividualKanji: isShowIndividualKanji(stored.showIndividualKanji)
+      ? stored.showIndividualKanji
+      : DEFAULT_APPEARANCE.showIndividualKanji,
   };
 }
 

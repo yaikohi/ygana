@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { lookupKanjiEntries, parseKanjiDictionary, type KanjiDictionary } from "../../src/core/dictionary";
+import {
+  lookupKanjiEntries,
+  lookupWordEntry,
+  parseKanjiDictionary,
+  parseWordDictionary,
+  type KanjiDictionary,
+  type WordDictionary,
+} from "../../src/core/dictionary";
 
 const dictionary: KanjiDictionary = {
   今: { on: ["コン", "キン"], kun: ["いま"], meanings: ["now"] },
@@ -9,6 +16,12 @@ const dictionary: KanjiDictionary = {
     meanings: ["day", "sun", "Japan", "counter for days", "extra"],
   },
   語: { on: ["ゴ"], kun: ["かた.る"], meanings: ["word", "speech", "language"] },
+};
+
+const words: WordDictionary = {
+  今日: { readings: ["きょう", "こんにち"], meanings: ["today", "these days", "extra", "b", "c"] },
+  人気: { readings: ["にんき"], meanings: ["popularity"] },
+  食べる: { readings: ["たべる"], meanings: ["to eat"] },
 };
 
 describe("kanji dictionary parsing", () => {
@@ -58,5 +71,42 @@ describe("kanji lookup", () => {
   it("returns no entries for kana-only text or entirely missing kanji", () => {
     expect(lookupKanjiEntries("ひらがな", dictionary)).toEqual([]);
     expect(lookupKanjiEntries("漢", dictionary)).toEqual([]);
+  });
+});
+
+describe("word dictionary parsing", () => {
+  it("accepts a keyed payload and filters malformed entries and lists", () => {
+    const parsed = parseWordDictionary({
+      今日: { readings: [" きょう ", 42, ""], meanings: ["today", "  "] },
+      空: { readings: [], meanings: [] },
+      bad: null,
+      語: { readings: ["ご"], meanings: ["a", "b", "c", "d", "e"] },
+    });
+    expect(parsed).toEqual({
+      今日: { readings: ["きょう"], meanings: ["today"] },
+      語: { readings: ["ご"], meanings: ["a", "b", "c", "d"] },
+    });
+  });
+
+  it("rejects non-object payloads", () => {
+    expect(() => parseWordDictionary(null)).toThrow();
+    expect(() => parseWordDictionary([])).toThrow();
+    expect(() => parseWordDictionary("words")).toThrow();
+  });
+});
+
+describe("word lookup", () => {
+  it("returns matching word with converted readings and capped meanings", () => {
+    expect(lookupWordEntry("今日", words)).toEqual({
+      word: "今日",
+      readings: ["きょう", "こんにち"],
+      meanings: ["today", "these days", "extra", "b"],
+    });
+    expect(lookupWordEntry("今日", words, "katakana")?.readings).toEqual(["キョウ", "コンニチ"]);
+  });
+
+  it("returns null for missing or empty words", () => {
+    expect(lookupWordEntry("漢字", words)).toBeNull();
+    expect(lookupWordEntry("空", { 空: { readings: [], meanings: [] } })).toBeNull();
   });
 });

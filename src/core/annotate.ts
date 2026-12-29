@@ -4,11 +4,12 @@ import { containsKanji, toHiragana, toKatakana } from "./kanji";
 export interface Token {
   surface_form: string;
   reading?: string | undefined;
+  basic_form?: string | undefined;
 }
 
 export type Segment =
   | { kind: "text"; text: string }
-  | { kind: "ruby"; text: string; reading: string };
+  | { kind: "ruby"; text: string; reading: string; word?: string };
 
 export function planTextRun(
   texts: readonly string[],
@@ -50,7 +51,16 @@ export function planTextRun(
             : toHiragana(token.reading)
           : "";
         if (containsKanji(surface) && reading && reading !== surface) {
-          results[i]!.segments.push({ kind: "ruby", text: surface, reading });
+          const word =
+            token.basic_form &&
+            token.basic_form !== "*" &&
+            token.basic_form !== surface &&
+            token.basic_form !== reading
+              ? token.basic_form
+              : undefined;
+          results[i]!.segments.push(
+            word ? { kind: "ruby", text: surface, reading, word } : { kind: "ruby", text: surface, reading },
+          );
           results[i]!.annotatable = true;
         } else {
           results[i]!.segments.push({ kind: "text", text: surface });

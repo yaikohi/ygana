@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { SITE_STATE_MESSAGE } from "../../src/core/site-state";
-import { APPEARANCE_KEY } from "../../src/core/appearance";
+import { APPEARANCE_KEY, APPEARANCE_VERSION } from "../../src/core/appearance";
 import type { Token } from "../../src/core/annotate";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
 import { FURIGANA_COLOR_VAR } from "../../src/dom/furigana-color";
@@ -102,13 +102,20 @@ describe("content hover-only readings", () => {
     expect(siteRubyHtml()).toBe("<ruby>漢字<rt>かんじ</rt></ruby>");
   });
 
-  it("loads a saved hover-only mode and falls back to on for invalid values", async () => {
+  it("migrates legacy hover-only settings and honors versioned saved values", async () => {
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: { hoverOnly: false },
     });
     document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
 
     startContent();
+    await settle();
+    expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(true);
+    expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
+
+    await fakeBrowser.storage.local.set({
+      [APPEARANCE_KEY]: { version: APPEARANCE_VERSION, hoverOnly: false },
+    });
     await settle();
     expect(document.documentElement.classList.contains(HOVER_ONLY_CLASS)).toBe(false);
     expect(yganaRubies().every((ruby) => ruby.getAttribute("tabindex") === "0")).toBe(true);
@@ -164,6 +171,7 @@ describe("content hover-only readings", () => {
 
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: {
+        version: APPEARANCE_VERSION,
         theme: "light",
         lightColor: "#445566",
         readingScript: "hiragana",

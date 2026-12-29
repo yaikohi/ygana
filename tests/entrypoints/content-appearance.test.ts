@@ -4,7 +4,10 @@ import { SITE_STATE_MESSAGE } from "../../src/core/site-state";
 import { APPEARANCE_KEY } from "../../src/core/appearance";
 import type { Token } from "../../src/core/annotate";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
-import { FURIGANA_COLOR_VAR } from "../../src/dom/furigana-color";
+import {
+  FURIGANA_BACKGROUND_VAR,
+  FURIGANA_COLOR_VAR,
+} from "../../src/dom/furigana-color";
 
 const loadTokenizer = vi.fn();
 
@@ -53,6 +56,10 @@ function furiganaColor(): string {
   return document.documentElement.style.getPropertyValue(FURIGANA_COLOR_VAR);
 }
 
+function furiganaBackground(): string {
+  return document.documentElement.style.getPropertyValue(FURIGANA_BACKGROUND_VAR);
+}
+
 function mockDarkPreference(initial: boolean): FakeMediaQueryList {
   const query = new FakeMediaQueryList(initial);
   vi.spyOn(window, "matchMedia").mockReturnValue(query as unknown as MediaQueryList);
@@ -71,6 +78,7 @@ describe("content furigana theme colors", () => {
     document.head.innerHTML = "";
     document.body.innerHTML = "";
     document.documentElement.style.removeProperty(FURIGANA_COLOR_VAR);
+    document.documentElement.style.removeProperty(FURIGANA_BACKGROUND_VAR);
     darkQuery = mockDarkPreference(false);
   });
 
@@ -92,12 +100,15 @@ describe("content furigana theme colors", () => {
 
     expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(1);
     expect(furiganaColor()).toBe("#06c");
+    expect(furiganaBackground()).toBe("#fff");
 
     darkQuery.setMatches(true);
     expect(furiganaColor()).toBe("#8ab4f8");
+    expect(furiganaBackground()).toBe("#000");
 
     darkQuery.setMatches(false);
     expect(furiganaColor()).toBe("#06c");
+    expect(furiganaBackground()).toBe("#fff");
   });
 
   it("uses explicit light and dark themes regardless of system preference", async () => {
@@ -110,15 +121,18 @@ describe("content furigana theme colors", () => {
     startContent();
     await settle();
     expect(furiganaColor()).toBe("#112233");
+    expect(furiganaBackground()).toBe("#fff");
 
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: { theme: "dark", lightColor: "#112233", darkColor: "#445566" },
     });
     await settle();
     expect(furiganaColor()).toBe("#445566");
+    expect(furiganaBackground()).toBe("#000");
 
     darkQuery.setMatches(false);
     expect(furiganaColor()).toBe("#445566");
+    expect(furiganaBackground()).toBe("#000");
   });
 
   it("updates open pages immediately when appearance settings change in storage", async () => {

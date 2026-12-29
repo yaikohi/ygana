@@ -25,15 +25,15 @@ Ygana has an options page reachable from Firefox's extension details (**Preferen
 
 Appearance settings are stored in `browser.storage.local` under the key `appearance`.
 
-- Value: an object with `theme`, `lightColor`, `darkColor`, `readingScript`, `hoverOnly`, and `showIndividualKanji`, for example `{ "theme": "auto", "lightColor": "#06c", "darkColor": "#8ab4f8", "readingScript": "hiragana", "hoverOnly": true, "showIndividualKanji": true }`.
+- Value: an object with `theme`, `lightColor`, `darkColor`, `readingScript`, `hoverOnly`, `showIndividualKanji`, and `version`, for example `{ "theme": "auto", "lightColor": "#06c", "darkColor": "#8ab4f8", "readingScript": "hiragana", "hoverOnly": true, "showIndividualKanji": true, "version": 2 }`.
 - `theme` is `auto`, `light`, or `dark`.
 - Colors are hex strings accepted by native color inputs (`#rgb` or `#rrggbb`).
 - `readingScript` is `hiragana` or `katakana`.
-- `hoverOnly` is a boolean: `true` (default) hides `<rt>` until hover or keyboard focus; `false` keeps readings always visible.
+- `hoverOnly` is a boolean: `true` (default) hides `<rt>` until hover or keyboard focus; `false` keeps readings always visible. Saved settings include `version: 2`; legacy settings without a version ignore their old `hoverOnly` value and receive the new hover-only default on load until the next save.
 - `showIndividualKanji` is a boolean: `true` shows optional per-kanji entries below the word entry, `false` shows only the matching word entry.
 - Defaults when nothing is stored: `theme: "auto"`, `lightColor: "#06c"`, `darkColor: "#8ab4f8"`, `readingScript: "hiragana"`, `hoverOnly: true`, `showIndividualKanji: true`.
 - Missing or invalid fields fall back to their defaults individually, including non-boolean `hoverOnly` and `showIndividualKanji`.
-- In `Auto`, the active color follows `prefers-color-scheme` and changes when the system preference changes without a reload. `Light` and `Dark` ignore the system preference.
+- In `Auto`, the active color and opaque reading background follow `prefers-color-scheme` and change when the system preference changes without a reload. `Light` and `Dark` ignore the system preference. Furigana uses a white opaque background in light theme and black in dark theme so readings stay readable over neighboring content.
 - Open tabs update immediately when appearance settings change and keep the stored values across reloads and Firefox restarts. Changing `readingScript` updates existing Ygana `<rt>` readings without reloading and does not affect existing site-provided `<ruby>` elements. Changing `hoverOnly` updates open tabs immediately, including existing and later dynamic annotations; disabling it restores always-visible readings. Changing `showIndividualKanji` refreshes a visible dictionary tooltip and skips KANJIDIC2 loading when disabled. Ygana rubies remain focusable in either mode so keyboard users can open the hover dictionary tooltip.
 
 ### Per-site overrides

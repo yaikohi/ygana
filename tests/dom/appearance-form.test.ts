@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { APPEARANCE_KEY } from "../../src/core/appearance";
+import { APPEARANCE_KEY, APPEARANCE_VERSION } from "../../src/core/appearance";
 import { createAppearanceStore } from "../../src/dom/appearance-store";
 import { initAppearanceForm } from "../../src/dom/appearance-form";
 
@@ -126,6 +126,7 @@ describe("options appearance form", () => {
       readingScript: "katakana",
       hoverOnly: false,
       showIndividualKanji: false,
+      version: APPEARANCE_VERSION,
     });
     expect(doc.getElementById("status")?.textContent).toBe("Saved.");
   });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { APPEARANCE_KEY, DEFAULT_APPEARANCE } from "../../src/core/appearance";
+import {
+  APPEARANCE_KEY,
+  APPEARANCE_VERSION,
+  DEFAULT_APPEARANCE,
+} from "../../src/core/appearance";
 import { createAppearanceStore } from "../../src/dom/appearance-store";
 import type { StorageArea } from "../../src/dom/site-store";
 
@@ -38,7 +42,7 @@ describe("appearance store", () => {
     };
 
     expect(await store.save(settings)).toEqual(settings);
-    expect(data[APPEARANCE_KEY]).toEqual(settings);
+    expect(data[APPEARANCE_KEY]).toEqual({ ...settings, version: APPEARANCE_VERSION });
     expect(await createAppearanceStore(storage).get()).toEqual(settings);
   });
 
@@ -55,6 +59,16 @@ describe("appearance store", () => {
     const store = createAppearanceStore(storage);
 
     expect(await store.get()).toEqual(DEFAULT_APPEARANCE);
+  });
+
+  it("migrates legacy hover-only false to the new default until saved", async () => {
+    const { storage, data } = memoryStorage({
+      [APPEARANCE_KEY]: { hoverOnly: false },
+    });
+    const store = createAppearanceStore(storage);
+
+    expect((await store.get()).hoverOnly).toBe(true);
+    expect(data[APPEARANCE_KEY]).toEqual({ hoverOnly: false });
   });
 
   it("serializes concurrent saves so the last change wins", async () => {
@@ -79,6 +93,6 @@ describe("appearance store", () => {
 
     await Promise.all([store.save(first), store.save(second)]);
 
-    expect(data[APPEARANCE_KEY]).toEqual(second);
+    expect(data[APPEARANCE_KEY]).toEqual({ ...second, version: APPEARANCE_VERSION });
   });
 });

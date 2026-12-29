@@ -1,5 +1,6 @@
 import {
   APPEARANCE_KEY,
+  APPEARANCE_VERSION,
   parseAppearance,
   type AppearanceSettings,
 } from "../core/appearance";
@@ -31,8 +32,10 @@ export function createAppearanceStore(storage: StorageArea): AppearanceStore {
     },
     save(settings) {
       return enqueue(async () => {
-        const parsed = parseAppearance(settings);
-        await storage.set({ [APPEARANCE_KEY]: parsed });
+        const parsed = parseAppearance({ ...settings, version: APPEARANCE_VERSION });
+        await storage.set({
+          [APPEARANCE_KEY]: { ...parsed, version: APPEARANCE_VERSION },
+        });
         return parsed;
       });
     },

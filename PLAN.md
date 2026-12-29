@@ -36,12 +36,15 @@ Pi practice:
 
 Verify: `npm run check` + manual checklist; commit `fix:`/`style:` per change.
 
-## Phase 2 — Controls and options
+## Phase 2 — Controls, options, and hover
 
 Product:
 - [ ] Toolbar action to toggle furigana on the current site
 - [ ] Persist per-site/global state (`browser.storage`)
 - [ ] Reading display option: hiragana vs katakana
+- [ ] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection)
+- [ ] Optional hover-only mode: hide `<rt>` until the kanji is hovered or focused
+- [ ] Hover dictionary entry: show reading and meaning for the hovered kanji; choose an offline data source (e.g. JMdict/KANJIDIC) respecting licensing, bundle size, and the Nix offline-build constraint before implementing
 - [ ] Popup or simple options page with the toggles
 
 Pi practice:

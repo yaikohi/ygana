@@ -18,7 +18,7 @@ html.ygana-hover-only ruby.ygana-ruby:focus rt {
   box-sizing: border-box;
   max-width: min(24rem, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
-  overflow: auto;
+  overflow: hidden;
   padding: 0.5rem 0.75rem;
   border: 1px solid rgba(0, 0, 0, 0.2);
   border-radius: 6px;

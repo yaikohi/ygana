@@ -33,3 +33,7 @@ The decision to use KANJIDIC2 is recorded in [ADR 001](../decisions/001-kanjidic
 The dictionary is not loaded at startup. On the first hover or keyboard focus on a Ygana annotation, the content script fetches the bundled `data/kanjidic2.json.gz` from the extension URL, decompresses it with the browser's `DecompressionStream`, and reuses the parsed dictionary for the rest of the page session. If loading or parsing fails, Ygana logs a safe warning and leaves annotation intact; the next tooltip attempt retries loading.
 
 All dictionary data is local to the extension package. No remote dictionary service, runtime network request, or build-time download is used after `npm install`; the derived payload is committed so builds stay offline and deterministic.
+
+## Tooltip display limits
+
+The tooltip is clamped to the viewport and ignores pointer events so it never intercepts the pointer needed to leave an annotation. It is not scrollable or focusable; if a single annotation produces more entries than fit in the viewport, the excess content is clipped at the viewport height.

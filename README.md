@@ -28,7 +28,7 @@ The package metadata declares the MIT license; see [`LICENSE`](LICENSE).
 - Ygana collects no analytics, telemetry, or browsing data.
 - No text is sent anywhere and the extension makes no remote network requests.
 - The kuromoji dictionary is bundled locally at build time; tokenization happens in the page.
-- The only stored data is the `siteOverrides` object in `browser.storage.local`, mapping exact hostnames to enabled/disabled booleans, and the `appearance` object holding the theme choice, light/dark furigana colors, and reading script. It stays on your machine and survives reloads and Firefox restarts.
+- The only stored data is the `siteOverrides` object in `browser.storage.local`, mapping exact hostnames to enabled/disabled booleans, and the `appearance` object holding `theme`, `lightColor`, `darkColor`, and `readingScript`. It stays on your machine and survives reloads and Firefox restarts.
 - Permissions: `storage` persists the per-site overrides and appearance settings; `tabs` reads tab URLs for the toolbar badge/title and to update every matching open tab.
 
 See [`docs/explanation/architecture-and-privacy.md`](docs/explanation/architecture-and-privacy.md) for the architecture and privacy model.

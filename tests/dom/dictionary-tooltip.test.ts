@@ -102,6 +102,54 @@ describe("dictionary tooltip", () => {
     tooltip.stop();
   });
 
+  it("ignores unrelated pointerout events while shown by keyboard focus", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今");
+    const unrelated = document.createElement("p");
+    unrelated.textContent = "unrelated";
+    document.body.append(unrelated);
+
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    unrelated.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    expect(element?.hidden).toBe(false);
+
+    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("ignores unrelated focusout events while shown by pointer hover", async () => {
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getReadingScript: () => script,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今");
+    const unrelated = document.createElement("button");
+    unrelated.textContent = "unrelated";
+    document.body.append(unrelated);
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    unrelated.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(false);
+
+    ruby.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
   it("skips missing kanji and shows nothing when no entry exists", async () => {
     const tooltip = createDictionaryTooltip({
       getDictionary,

@@ -170,10 +170,10 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
 
   const onPointerOut = (event: Event): void => {
     if (!activeRuby) return;
+    const target = event.target;
+    if (!(target instanceof Node) || !activeRuby.contains(target)) return;
     const related = event instanceof PointerEvent ? event.relatedTarget : null;
     if (related instanceof Node && activeRuby.contains(related)) return;
-    const ruby = yganaRubyFromEvent(event.target);
-    if (ruby && ruby !== activeRuby) return;
     hide();
   };
 
@@ -184,10 +184,10 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
 
   const onFocusOut = (event: Event): void => {
     if (!activeRuby) return;
+    const target = event.target;
+    if (!(target instanceof Node) || !activeRuby.contains(target)) return;
     const related = event instanceof FocusEvent ? event.relatedTarget : null;
     if (related instanceof Node && activeRuby.contains(related)) return;
-    const ruby = yganaRubyFromEvent(event.target);
-    if (ruby && ruby !== activeRuby) return;
     hide();
   };
 

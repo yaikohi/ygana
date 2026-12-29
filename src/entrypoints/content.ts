@@ -18,17 +18,41 @@ export default defineContentScript({
     const store = createSiteStore(browser.storage.local);
     let enabled = false;
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
+    let tokenizerFailed = false;
 
     const getTokenizer = () => {
       if (!tokenizerPromise) {
         const dictFile = browser.runtime.getURL("/dict/base.dat.gz");
-        tokenizerPromise = loadTokenizer(dictFile.slice(0, dictFile.lastIndexOf("/") + 1));
+        const load = loadTokenizer(dictFile.slice(0, dictFile.lastIndexOf("/") + 1));
+        tokenizerPromise = load.then(
+          (tokenizer) => {
+            if (tokenizerFailed) {
+              tokenizerFailed = false;
+              const root = document.body ?? document.documentElement;
+              if (root) {
+                void annotator
+                  .processRoots([root])
+                  .catch((err) => console.warn("[ygana]", err));
+              }
+            }
+            return tokenizer;
+          },
+          (err: unknown) => {
+            tokenizerFailed = true;
+            throw err;
+          },
+        );
       }
       return tokenizerPromise;
     };
 
     const annotator = createAnnotator(getTokenizer, { isActive: () => enabled });
-    const observer = createPageObserver((roots) => annotator.processRoots(roots));
+    const observer = createPageObserver((roots) => processRoots(roots));
+
+    const processRoots = (roots: Iterable<Node>) => {
+      if (tokenizerFailed) tokenizerPromise = null;
+      return annotator.processRoots(roots);
+    };
 
     const applyEnabled = (nextEnabled: boolean) => {
       if (nextEnabled === enabled) return;
@@ -36,9 +60,7 @@ export default defineContentScript({
       if (enabled) {
         observer.start();
         if (document.body && containsJapanese(document.body.textContent ?? "")) {
-          void annotator
-            .processRoots([document.body])
-            .catch((err) => console.warn("[ygana]", err));
+          void processRoots([document.body]).catch((err) => console.warn("[ygana]", err));
         }
       } else {
         observer.stop();

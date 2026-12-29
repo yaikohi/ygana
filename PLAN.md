@@ -40,7 +40,8 @@ Verify: `npm run check` + manual checklist; commit `fix:`/`style:` per change.
 
 Product:
 - [x] Toolbar action to toggle furigana on the current site ([spec](specs/001-site-toggle.md))
-- [ ] Persist per-site/global state (`browser.storage`)
+- [x] Audit fixes: exclusion safety, toggle consistency, tests, docs ([spec](specs/002-audit-fixes.md))
+- [x] Persist per-site state in `browser.storage` ([spec](specs/001-site-toggle.md))
 - [ ] Reading display option: hiragana vs katakana
 - [ ] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection)
 - [ ] Optional hover-only mode: hide `<rt>` until the kanji is hovered or focused
@@ -84,7 +85,7 @@ Verify: the cold-session test works without re-explaining conventions.
 
 Product/tooling (pick one):
 - [ ] A `pi.registerTool` tool that runs `npm run lint` and returns a short summary, or
-- [ ] A `pi.on("tool_call")` guard that blocks edits to `extension/manifest.json` without a version bump
+- [ ] A `pi.on("tool_call")` guard that blocks edits to WXT manifest metadata in `wxt.config.ts` without a `package.json` version bump
 
 Pi practice:
 - [ ] Reference examples in `~/.../pi-monorepo/examples/extensions/` (`hello.ts`, `permission-gate.ts`)
@@ -114,7 +115,8 @@ Constraints that affect earlier phases:
 - **Version from `package.json`** drives the generated manifest version; bump it in `package.json`, never a generated manifest.
 - **No postinstall-dependent state**: `wxt prepare` must be runnable explicitly in the build; do not rely on interactive setup.
 - **Fixed gecko id** (`ygana@ygana.local`) in `wxt.config.ts` so Firefox/AMO/policy references are stable.
-- **Output artifact**: the `.output/firefox-mv3/` directory (and a zipped `.xpi`) is the package payload; keep `npm run build` and `npm run zip` behavior predictable.- **Licensing/metadata** in `package.json` and manifest must be accurate for redistribution.
+- **Output artifact**: the `.output/firefox-mv3/` directory (and a zipped `.xpi`) is the package payload; keep `npm run build` and `npm run zip` behavior predictable.
+- **Licensing/metadata** in `package.json` and manifest must be accurate for redistribution.
 
 Product/packaging:
 - [ ] Add `flake.nix` with `packages.<system>.ygana-firefox` (or similar) building the Firefox MV3 extension offline with pinned npm deps

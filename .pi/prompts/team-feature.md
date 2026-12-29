@@ -26,7 +26,7 @@ For a feature idea, follow the `/feature` preparation flow in `.pi/prompts/featu
 - Create `specs/NNN-slug.md` with status `ready`, acceptance criteria, out of scope, verification, and docs impact; link it from the relevant `PLAN.md` phase.
 - Do not implement code during this preparation stage.
 
-Once the spec exists with status `ready`, call `subagent_workflow` with `file: "./.pi/workflows/feature-team.js"`, `cwd: "/home/ykhi/projects/ygana-firefox"`, and `args: { "spec": "<spec path>" }`. Do not implement code yourself.
+Once the spec exists with status `ready`, call `subagent_workflow` with `file: "./.pi/workflows/feature-team.js"`, `cwd: "."` (the current project directory), and `args: { "spec": "<spec path>" }`. Do not implement code yourself.
 
 Each role opens in its own Herdr tab when launched from Herdr. The workflow loops up to three times: developer implements and commits on `feat/<slug>`, auditor reviews read-only and runs `npm run check`, and merge gate returns `VERDICT: MERGE` or `VERDICT: BLOCK`. On a block, the next round continues on the same branch and addresses the feedback.
 

@@ -6,7 +6,7 @@
 - Clicking it toggles furigana for the active tab's exact hostname.
 - The badge shows `ON` for enabled sites and `OFF` for disabled sites.
 - The button title includes the hostname and current state, for example `Ygana is OFF for github.com (click to enable)`.
-- Toggling updates the current tab immediately without reloading. Other already-open tabs on the same hostname pick up the change on reload.
+- Toggling updates every open tab for that exact hostname immediately without reloading: page content, badge, and title all reflect the stored state. Broadcasts are serialized with store updates, so rapid clicks or clicks from multiple tabs on the same hostname do not lose a toggle or leave pages inconsistent with storage.
 
 ## Storage
 
@@ -22,7 +22,13 @@ Per-site overrides are stored in `browser.storage.local` under the key `siteOver
 - Existing Ygana-generated `<ruby class="ygana-ruby">` elements are unwrapped back to plain text.
 - No annotation runs, the tokenizer is not loaded, and no page observer runs until the site is enabled again.
 
+## Exclusions and recovery
+
+- Ygana never annotates `script`, `style`, `noscript`, `head`, `title`, `code`, `pre`, `kbd`, `samp`, `textarea`, `input`, `select`, `option`, `ruby`, `rt`, `rp`, `svg`, `math`, `contenteditable`, or `translate="no"` subtrees, including character-data mutations inside them. Japanese `document.title` updates stay plain text.
+- If the tokenizer fails to load once, Ygana retries when more page content appears and recovers annotation (including previously failed content) without a page reload.
+- Existing `<ruby>` elements are never modified or removed.
+
 ## Permissions
 
 - `storage` persists the per-site overrides.
-- `tabs` reads the active tab URL for the toolbar badge and title and toggling.
+- `tabs` reads tab URLs for the toolbar badge and title and to broadcast toggle updates to every open tab matching the exact hostname.

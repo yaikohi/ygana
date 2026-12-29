@@ -28,57 +28,77 @@ export default defineBackground(() => {
     await updateAction(tabId, hostname, enabled);
   }
 
-  function refreshTabSafely(tabId: number, url: string | undefined): void {
-    void refreshTab(tabId, url).catch((err) => console.warn("[ygana]", err));
-  }
-
   async function refreshActiveTab(): Promise<void> {
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-    if (tab?.id !== undefined) refreshTabSafely(tab.id, tab.url);
+    if (tab?.id !== undefined) await refreshTab(tab.id, tab.url);
   }
 
-  browser.runtime.onInstalled.addListener(() => {
-    void refreshActiveTab().catch((err) => console.warn("[ygana]", err));
-  });
-  browser.runtime.onStartup.addListener(() => {
-    void refreshActiveTab().catch((err) => console.warn("[ygana]", err));
-  });
-  browser.tabs.onActivated.addListener(({ tabId }) => {
-    void browser.tabs
+  let toggleQueue: Promise<void> = Promise.resolve();
+
+  function enqueueToggle(task: () => Promise<void>): Promise<void> {
+    const run = toggleQueue.then(task, task);
+    toggleQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  async function toggleSite(tab: { id?: number | undefined; url?: string | undefined }): Promise<void> {
+    const clickedTabId = tab.id;
+    if (clickedTabId === undefined) return;
+    const hostname = hostnameFromUrl(tab.url);
+    if (!hostname) return;
+
+    const enabled = await store.toggle(hostname);
+    const message: SiteStateMessage = {
+      type: SITE_STATE_MESSAGE,
+      hostname,
+      enabled,
+    };
+
+    const tabs = await browser.tabs.query({});
+    const targetIds = new Set<number>([clickedTabId]);
+    for (const openTab of tabs) {
+      if (openTab.id !== undefined && hostnameFromUrl(openTab.url) === hostname) {
+        targetIds.add(openTab.id);
+      }
+    }
+
+    await Promise.all(
+      [...targetIds].map(async (tabId) => {
+        await updateAction(tabId, hostname, enabled);
+        try {
+          await browser.tabs.sendMessage(tabId, message);
+        } catch {
+          return;
+        }
+      }),
+    );
+  }
+
+  browser.runtime.onInstalled.addListener(() =>
+    refreshActiveTab().catch((err) => console.warn("[ygana]", err)),
+  );
+  browser.runtime.onStartup.addListener(() =>
+    refreshActiveTab().catch((err) => console.warn("[ygana]", err)),
+  );
+  browser.tabs.onActivated.addListener(({ tabId }) =>
+    browser.tabs
       .get(tabId)
-      .then((tab) => refreshTabSafely(tabId, tab.url))
-      .catch((err) => console.warn("[ygana]", err));
-  });
-  browser.windows.onFocusChanged.addListener(() => {
-    void refreshActiveTab().catch((err) => console.warn("[ygana]", err));
-  });
+      .then((tab) => refreshTab(tabId, tab.url))
+      .catch((err) => console.warn("[ygana]", err)),
+  );
+  browser.windows.onFocusChanged.addListener(() =>
+    refreshActiveTab().catch((err) => console.warn("[ygana]", err)),
+  );
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (changeInfo.url !== undefined || changeInfo.status === "complete") {
-      refreshTabSafely(tabId, tab.url);
+      return refreshTab(tabId, tab.url).catch((err) => console.warn("[ygana]", err));
     }
+    return undefined;
   });
 
-  browser.action.onClicked.addListener((tab) => {
-    void (async () => {
-      const tabId = tab.id;
-      if (tabId === undefined) return;
-      const hostname = hostnameFromUrl(tab.url);
-      if (!hostname) return;
-      const enabled = !(await store.isEnabled(hostname));
-      await store.setEnabled(hostname, enabled);
-      await updateAction(tabId, hostname, enabled);
-      const message: SiteStateMessage = {
-        type: SITE_STATE_MESSAGE,
-        hostname,
-        enabled,
-      };
-      try {
-        await browser.tabs.sendMessage(tabId, message);
-      } catch {
-        return;
-      }
-    })().catch((err) => console.warn("[ygana]", err));
-  });
+  browser.action.onClicked.addListener((tab) =>
+    enqueueToggle(() => toggleSite(tab)).catch((err) => console.warn("[ygana]", err)),
+  );
 
   void refreshActiveTab().catch((err) => console.warn("[ygana]", err));
 });

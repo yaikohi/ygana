@@ -5,6 +5,11 @@ import { isExcluded } from "./excluded";
 
 export interface Annotator {
   processRoots(roots: Iterable<Node>): Promise<void>;
+  removeAnnotations(root?: ParentNode): void;
+}
+
+export interface AnnotatorOptions {
+  isActive?: () => boolean;
 }
 
 const BLOCK_TAGS = new Set([
@@ -61,8 +66,12 @@ function isBlockBoundary(element: Element): boolean {
   return BLOCK_TAGS.has(element.tagName.toLowerCase());
 }
 
-export function createAnnotator(getTokenizer: () => Promise<JapaneseTokenizer>): Annotator {
+export function createAnnotator(
+  getTokenizer: () => Promise<JapaneseTokenizer>,
+  options: AnnotatorOptions = {},
+): Annotator {
   const seen = new WeakMap<Text, string>();
+  const isActive = options.isActive ?? (() => true);
 
   function makeRuby(surface: string, reading: string): HTMLElement {
     const ruby = document.createElement("ruby");
@@ -128,7 +137,15 @@ export function createAnnotator(getTokenizer: () => Promise<JapaneseTokenizer>):
     node.parentNode?.replaceChild(fragment, node);
   }
 
+  function forgetGroup(group: Text[], snapshot: string[]): void {
+    for (let i = 0; i < group.length; i++) {
+      const node = group[i]!;
+      if (seen.get(node) === snapshot[i]) seen.delete(node);
+    }
+  }
+
   async function processGroup(group: Text[]): Promise<void> {
+    if (!isActive()) return;
     const snapshot = group.map((node) => node.nodeValue ?? "");
     if (group.every((node, index) => seen.get(node) === snapshot[index])) return;
 
@@ -139,18 +156,23 @@ export function createAnnotator(getTokenizer: () => Promise<JapaneseTokenizer>):
 
     try {
       const tokenizer = await getTokenizer();
+      if (!isActive()) {
+        forgetGroup(group, snapshot);
+        return;
+      }
       const plans = planTextRun(snapshot, tokenizer.tokenize(joined));
       for (let i = 0; i < group.length; i++) {
+        if (!isActive()) {
+          forgetGroup(group, snapshot);
+          return;
+        }
         const node = group[i]!;
         const plan = plans[i];
         if (!plan || node.nodeValue !== snapshot[i]) continue;
         replaceWithSegments(node, plan);
       }
     } catch (err) {
-      for (let i = 0; i < group.length; i++) {
-        const node = group[i]!;
-        if (seen.get(node) === snapshot[i]) seen.delete(node);
-      }
+      forgetGroup(group, snapshot);
       throw err;
     }
   }
@@ -167,5 +189,24 @@ export function createAnnotator(getTokenizer: () => Promise<JapaneseTokenizer>):
     }
   }
 
-  return { processRoots };
+  function removeAnnotations(root: ParentNode = document): void {
+    const parents = new Set<Node>();
+    for (const ruby of [...root.querySelectorAll("ruby.ygana-ruby")]) {
+      let surface = "";
+      for (const child of ruby.childNodes) {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          const tag = (child as Element).tagName.toLowerCase();
+          if (tag === "rt" || tag === "rp") continue;
+        }
+        surface += child.textContent ?? "";
+      }
+      const parent = ruby.parentNode;
+      if (!parent) continue;
+      parent.replaceChild(document.createTextNode(surface), ruby);
+      parents.add(parent);
+    }
+    for (const parent of parents) parent.normalize();
+  }
+
+  return { processRoots, removeAnnotations };
 }

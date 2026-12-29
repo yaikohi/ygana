@@ -39,7 +39,7 @@ Verify: `npm run check` + manual checklist; commit `fix:`/`style:` per change.
 ## Phase 2 — Controls, options, and hover
 
 Product:
-- [ ] Toolbar action to toggle furigana on the current site ([spec](specs/001-site-toggle.md))
+- [x] Toolbar action to toggle furigana on the current site ([spec](specs/001-site-toggle.md))
 - [ ] Persist per-site/global state (`browser.storage`)
 - [ ] Reading display option: hiragana vs katakana
 - [ ] Furigana color option per light/dark theme (follow `prefers-color-scheme` or explicit selection)

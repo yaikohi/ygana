@@ -1,6 +1,6 @@
 # 001 — Toolbar toggle per site
 
-Status: ready
+Status: done
 Phase: 2
 
 ## Problem / user story
@@ -9,12 +9,12 @@ As a Japanese learner, I want to disable furigana for one site from the toolbar,
 
 ## Acceptance criteria
 
-- [ ] Given a site with no saved override, Ygana annotates it by default as before.
-- [ ] Clicking the toolbar action on an enabled site disables the exact hostname: existing Ygana `<ruby>` wrappers are removed and original text is restored without reloading, and the action shows the disabled state.
-- [ ] While a site is disabled, Ygana does not annotate existing or dynamically added text, does not load the tokenizer, and does not keep a page observer running.
-- [ ] Clicking the toolbar action again enables the site and annotates the current page immediately without reloading; later dynamic content is annotated too, and the action shows the enabled state.
-- [ ] Site state is stored in `browser.storage.local`, survives reloads and Firefox restarts, and is isolated by exact hostname (`github.com` and `gist.github.com` do not affect each other).
-- [ ] The toolbar action toggles directly with no popup and displays an `ON`/`OFF` badge and title for the active tab.
+- [x] Given a site with no saved override, Ygana annotates it by default as before.
+- [x] Clicking the toolbar action on an enabled site disables the exact hostname: existing Ygana `<ruby>` wrappers are removed and original text is restored without reloading, and the action shows the disabled state.
+- [x] While a site is disabled, Ygana does not annotate existing or dynamically added text, does not load the tokenizer, and does not keep a page observer running.
+- [x] Clicking the toolbar action again enables the site and annotates the current page immediately without reloading; later dynamic content is annotated too, and the action shows the enabled state.
+- [x] Site state is stored in `browser.storage.local`, survives reloads and Firefox restarts, and is isolated by exact hostname (`github.com` and `gist.github.com` do not affect each other).
+- [x] The toolbar action toggles directly with no popup and displays an `ON`/`OFF` badge and title for the active tab.
 
 ## Out of scope
 

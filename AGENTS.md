@@ -7,8 +7,8 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `wxt.config.ts` — WXT config, manifest metadata generated from here (do not add a static `manifest.json`)
 - `modules/kuromoji-dict.ts` — copies kuromoji's `dict/*.dat.gz` from `node_modules` into the build output and registers public paths for `browser.runtime.getURL`
 - `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer
-- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, katakana→hiragana), `annotate.ts` (token → segment planning), `tokenizer.ts` (kuromoji wrapper)
-- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (TreeWalker + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`)
+- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, katakana→hiragana), `annotate.ts` (token → segment planning per text run), `tokenizer.ts` (kuromoji wrapper)
+- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`)
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `test/test.html` — manual test page with static, dynamic, excluded-node, and existing-ruby cases
@@ -36,7 +36,7 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `c
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnused*`). Auto-imports are disabled (`imports: false`); use explicit imports.
 - Keep pure decision logic in `src/core/` and DOM work in `src/dom/`; inject the tokenizer into `createAnnotator` so tests never need kuromoji or `browser`.
 - Tokenizer: `kuromoji` npm package; dictionary is NOT committed — it is copied at build time from `node_modules/kuromoji/dict` by the WXT module. Manifest version `0.1.0` comes from `package.json`; MV3 is pinned in `wxt.config.ts`.
-- Annotate only kanji-bearing tokens; `<rt>` shows hiragana. Never rewrite `innerHTML`; only replace individual text nodes; `WeakSet` prevents double processing.
+- Annotate only kanji-bearing tokens; `<rt>` shows hiragana. Never rewrite `innerHTML`; only replace individual text nodes. Group inline text nodes within a block before tokenizing so words split by inline tags keep correct readings, and track each text node's last value in a `WeakMap` so in-place updates are re-annotated.
 - Never modify `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees (ancestor-aware exclusion).
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
 - Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.

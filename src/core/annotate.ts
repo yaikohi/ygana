@@ -9,21 +9,53 @@ export type Segment =
   | { kind: "text"; text: string }
   | { kind: "ruby"; text: string; reading: string };
 
-export function planAnnotation(tokens: readonly Token[]): Segment[] | null {
-  const segments: Segment[] = [];
-  let annotatable = false;
+export function planTextRun(texts: readonly string[], tokens: readonly Token[]): (Segment[] | null)[] {
+  const joined = texts.join("");
+  if (tokens.map((token) => token.surface_form).join("") !== joined) {
+    return texts.map(() => null);
+  }
+
+  const results = texts.map(() => ({ segments: [] as Segment[], annotatable: false }));
+  const ranges: { start: number; end: number }[] = [];
+  let offset = 0;
+  for (const text of texts) {
+    ranges.push({ start: offset, end: offset + text.length });
+    offset += text.length;
+  }
+
+  let cursor = 0;
+  let firstNode = 0;
 
   for (const token of tokens) {
     const surface = token.surface_form;
     if (!surface) continue;
-    const reading = token.reading ? toHiragana(token.reading) : "";
-    if (containsKanji(surface) && reading && reading !== surface) {
-      segments.push({ kind: "ruby", text: surface, reading });
-      annotatable = true;
-    } else {
-      segments.push({ kind: "text", text: surface });
+    const start = cursor;
+    const end = start + surface.length;
+    cursor = end;
+
+    while (firstNode < ranges.length && ranges[firstNode]!.end <= start) firstNode++;
+
+    for (let i = firstNode; i < ranges.length; i++) {
+      const range = ranges[i]!;
+      if (range.start >= end) break;
+      if (start >= range.start && end <= range.end) {
+        const reading = token.reading ? toHiragana(token.reading) : "";
+        if (containsKanji(surface) && reading && reading !== surface) {
+          results[i]!.segments.push({ kind: "ruby", text: surface, reading });
+          results[i]!.annotatable = true;
+        } else {
+          results[i]!.segments.push({ kind: "text", text: surface });
+        }
+      } else {
+        const overlapStart = Math.max(start, range.start);
+        const overlapEnd = Math.min(end, range.end);
+        results[i]!.segments.push({
+          kind: "text",
+          text: surface.slice(overlapStart - start, overlapEnd - start),
+        });
+      }
     }
   }
 
-  return annotatable ? segments : null;
+  return results.map((result) => (result.annotatable ? result.segments : null));
 }

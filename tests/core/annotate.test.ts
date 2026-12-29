@@ -1,37 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { planAnnotation, type Token } from "../../src/core/annotate";
+import { planTextRun, type Token } from "../../src/core/annotate";
 
 function tokens(...pairs: [string, string | undefined][]): Token[] {
   return pairs.map(([surface_form, reading]) => ({ surface_form, reading }));
 }
 
-describe("planAnnotation", () => {
+describe("planTextRun", () => {
   it("builds ruby segments for kanji tokens with readings", () => {
     expect(
-      planAnnotation(
+      planTextRun(
+        ["今日はいい天気ですね。"],
         tokens(["今日", "キョウ"], ["は", "ハ"], ["いい", "イイ"], ["天気", "テンキ"], ["です", "デス"], ["ね", "ネ"], ["。", "。"]),
       ),
     ).toEqual([
-      { kind: "ruby", text: "今日", reading: "きょう" },
-      { kind: "text", text: "は" },
-      { kind: "text", text: "いい" },
-      { kind: "ruby", text: "天気", reading: "てんき" },
-      { kind: "text", text: "です" },
-      { kind: "text", text: "ね" },
-      { kind: "text", text: "。" },
+      [
+        { kind: "ruby", text: "今日", reading: "きょう" },
+        { kind: "text", text: "は" },
+        { kind: "text", text: "いい" },
+        { kind: "ruby", text: "天気", reading: "てんき" },
+        { kind: "text", text: "です" },
+        { kind: "text", text: "ね" },
+        { kind: "text", text: "。" },
+      ],
     ]);
   });
 
-  it("returns null when there is nothing to annotate", () => {
-    expect(planAnnotation(tokens(["ひらがな", "ヒラガナ"]))).toBeNull();
-    expect(planAnnotation(tokens(["漢字", "漢字"]))).toBeNull();
-    expect(planAnnotation(tokens(["漢字", undefined]))).toBeNull();
+  it("returns null for runs with nothing to annotate", () => {
+    expect(planTextRun(["ひらがな"], tokens(["ひらがな", "ヒラガナ"]))).toEqual([null]);
+    expect(planTextRun(["漢字"], tokens(["漢字", "漢字"]))).toEqual([null]);
+    expect(planTextRun(["漢字"], tokens(["漢字", undefined]))).toEqual([null]);
   });
 
-  it("keeps non-kanji and missing-advance tokens as text", () => {
-    expect(planAnnotation(tokens(["ABC", undefined], ["漢字", "カンジ"]))).toEqual([
-      { kind: "text", text: "ABC" },
-      { kind: "ruby", text: "漢字", reading: "かんじ" },
+  it("keeps non-kanji tokens as text", () => {
+    expect(planTextRun(["ABC漢字"], tokens(["ABC", undefined], ["漢字", "カンジ"]))).toEqual([
+      [
+        { kind: "text", text: "ABC" },
+        { kind: "ruby", text: "漢字", reading: "かんじ" },
+      ],
     ]);
+  });
+
+  it("maps tokens contained in one node when nodes are split inline", () => {
+    expect(
+      planTextRun(
+        ["今日は", "いい", "天気ですね。"],
+        tokens(["今日", "キョウ"], ["は", "ハ"], ["いい", "イイ"], ["天気", "テンキ"], ["です", "デス"], ["ね", "ネ"], ["。", "。"]),
+      ),
+    ).toEqual([
+      [
+        { kind: "ruby", text: "今日", reading: "きょう" },
+        { kind: "text", text: "は" },
+      ],
+      null,
+      [
+        { kind: "ruby", text: "天気", reading: "てんき" },
+        { kind: "text", text: "です" },
+        { kind: "text", text: "ね" },
+        { kind: "text", text: "。" },
+      ],
+    ]);
+  });
+
+  it("does not split a token across text nodes into wrong rubies", () => {
+    expect(planTextRun(["人", "気"], tokens(["人気", "ニンキ"]))).toEqual([null, null]);
+  });
+
+  it("returns null when tokens do not cover the run", () => {
+    expect(planTextRun(["今日は"], tokens(["今日", "キョウ"]))).toEqual([null]);
   });
 });

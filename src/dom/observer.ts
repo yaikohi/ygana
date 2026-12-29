@@ -3,11 +3,7 @@ export interface PageObserver {
   stop(): void;
 }
 
-export function createPageObserver(
-  processRoots: (roots: Node[]) => Promise<void>,
-  onError: (err: unknown) => void = (err) => console.warn("[ygana]", err),
-  debounceMs = 250,
-): PageObserver {
+export function createPageObserver(processRoots: (roots: Node[]) => Promise<void>): PageObserver {
   const pending = new Set<Node>();
   let observer: MutationObserver | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -15,7 +11,7 @@ export function createPageObserver(
 
   function schedule(): void {
     clearTimeout(timer);
-    timer = setTimeout(() => void flush(), debounceMs);
+    timer = setTimeout(() => void flush(), 250);
   }
 
   async function flush(): Promise<void> {
@@ -29,7 +25,7 @@ export function createPageObserver(
     try {
       if (roots.length > 0) await processRoots(roots);
     } catch (err) {
-      onError(err);
+      console.warn("[ygana]", err);
     } finally {
       flushing = false;
       if (pending.size > 0) schedule();

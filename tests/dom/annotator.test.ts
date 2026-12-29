@@ -13,8 +13,24 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
+  "今日は": [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+  ],
+  "天気ですね。": [
+    ["天気", "テンキ"],
+    ["です", "デス"],
+    ["ね", "ネ"],
+    ["。", "。"],
+  ],
   "漢字のテスト": [
     ["漢字", "カンジ"],
+    ["の", "ノ"],
+    ["テスト", "テスト"],
+  ],
+  "人気": [["人気", "ニンキ"]],
+  "人気のテスト": [
+    ["人気", "ニンキ"],
     ["の", "ノ"],
     ["テスト", "テスト"],
   ],
@@ -31,8 +47,13 @@ function fakeTokenizer(): JapaneseTokenizer {
 }
 
 function setup() {
-  const annotator = createAnnotator(async () => fakeTokenizer());
-  return annotator;
+  return createAnnotator(async () => fakeTokenizer());
+}
+
+function baseText(element: Element): string {
+  return [...element.childNodes]
+    .map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent))
+    .join("");
 }
 
 describe("annotator", () => {
@@ -47,10 +68,7 @@ describe("annotator", () => {
     const rubies = [...document.querySelectorAll("ruby")];
     expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
     expect(rubies.map((r) => r.querySelector("rt")?.textContent)).toEqual(["きょう", "てんき"]);
-    const base = [...(document.getElementById("target")?.childNodes ?? [])]
-      .map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent))
-      .join("");
-    expect(base).toBe("今日はいい天気ですね。");
+    expect(baseText(document.getElementById("target")!)).toBe("今日はいい天気ですね。");
   });
 
   it("skips code ancestors, existing ruby, and editable regions", async () => {
@@ -65,19 +83,57 @@ describe("annotator", () => {
     expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(0);
   });
 
-  it("does not annotate the same text node twice", async () => {
+  it("does not annotate the same text twice", async () => {
     document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
     const annotator = setup();
-    const original = document.querySelector("p")?.firstChild;
-    if (!(original instanceof Text)) throw new Error("expected text node");
     await annotator.processRoots([document.body]);
-    await annotator.annotateTextNode(original);
+    await annotator.processRoots([document.body]);
     expect(document.querySelectorAll("ruby")).toHaveLength(2);
+  });
+
+  it("re-annotates a text node after its value changes", async () => {
+    document.body.innerHTML = "<p>これは</p>";
+    const annotator = setup();
+    await annotator.processRoots([document.body]);
+    const text = document.querySelector("p")?.firstChild;
+    if (!(text instanceof Text)) throw new Error("expected text node");
+
+    text.data = "漢字のテスト";
+    await annotator.processRoots([text]);
+
+    const rubies = [...document.querySelectorAll("ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["漢字"]);
+    expect(rubies[0]?.querySelector("rt")?.textContent).toBe("かんじ");
   });
 
   it("skips text without kanji", async () => {
     document.body.innerHTML = "<p>ひらがなとカタカナ</p>";
     await setup().processRoots([document.body]);
     expect(document.querySelectorAll("ruby")).toHaveLength(0);
+  });
+
+  it("uses inline context without producing wrong split readings", async () => {
+    document.body.innerHTML = "<p>人<span>気</span></p>";
+    await setup().processRoots([document.body]);
+    expect(document.querySelectorAll("ruby")).toHaveLength(0);
+    expect(baseText(document.querySelector("p")!)).toBe("人気");
+  });
+
+  it("annotates sibling inline text when tokens align with nodes", async () => {
+    document.body.innerHTML = "<p>今日は<span>いい</span>天気ですね。</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(rubies.map((r) => r.querySelector("rt")?.textContent)).toEqual(["きょう", "てんき"]);
+  });
+
+  it("breaks groups at excluded elements", async () => {
+    document.body.innerHTML = "<p>今日は<code>いい</code>天気ですね。</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(document.querySelector("code")?.textContent).toBe("いい");
   });
 });

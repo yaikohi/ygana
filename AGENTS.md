@@ -11,7 +11,9 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (grouped text runs + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`)
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
-- `test/test.html` — manual test page with static, dynamic, excluded-node, and existing-ruby cases
+- `README.md` — install, use, privacy/data handling, and development overview
+- `LICENSE` — MIT license declared in `package.json`
+- `test/test.html` — manual test page with static, dynamic, excluded-node, dynamic excluded/title, and existing-ruby cases
 - `scripts/serve.mjs` — static test server
 - `mise.toml` — pinned Node and Task versions
 - `Taskfile.yml` — thin wrappers over npm scripts; CI runs `task check`
@@ -68,7 +70,7 @@ Create a page only when there is content, and keep each page in one quadrant.
 ## Verification
 
 Run `npm run check`. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. When DOM/rendering changes, also load the extension in Firefox (`npm run serve` + `npm run dev`) and check `test/test.html`:
-static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `contenteditable`, and `translate="no"` untouched, clicking the button annotates the dynamic paragraph, and in-app SPA navigation (e.g. GitHub repo navigation) still annotates.
+static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `textarea`, `contenteditable`, and `translate="no"` untouched, clicking the button annotates the dynamic paragraph, dynamic excluded-content and Japanese title updates stay plain text, in-app SPA navigation (e.g. GitHub repo navigation) still annotates, and toggling one of two tabs on the same hostname updates both pages and badges immediately.
 
 ## Rules and invariants
 
@@ -76,14 +78,14 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `c
 - Keep pure decision logic in `src/core/` and DOM work in `src/dom/`; inject the tokenizer into `createAnnotator` so tests never need kuromoji or `browser`.
 - Tokenizer: `kuromoji` npm package; dictionary is NOT committed — it is copied at build time from `node_modules/kuromoji/dict` by the WXT module. Manifest version `0.1.0` comes from `package.json`; MV3 is pinned in `wxt.config.ts`.
 - Annotate only kanji-bearing tokens; `<rt>` shows hiragana. Never rewrite `innerHTML`; only replace individual text nodes. Group inline text nodes within a block before tokenizing so words split by inline tags keep correct readings, and track each text node's last value in a `WeakMap` so in-place updates are re-annotated.
-- Never modify `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees (ancestor-aware exclusion).
+- Never modify `head`, `title`, `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees (ancestor-aware exclusion), including in-place character-data mutations inside those ancestors.
 - Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
 - Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.
 - Do not add dependencies unless needed; package installs are recorded in `package.json`.
 
 ## Known future work
 
-- Per-site or global toggle (toolbar action + storage).
+- Global master toggle (per-site toolbar toggle is done).
 - Move tokenizer into a background page/messaging to avoid loading the 18 MB dictionary per tab.
 - Options for katakana vs hiragana reading display.
 - Nix flake + home-manager module packaging (see `PLAN.md`).

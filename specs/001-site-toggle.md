@@ -20,7 +20,7 @@ As a Japanese learner, I want to disable furigana for one site from the toolbar,
 
 - Global master toggle and options/popup UI
 - Subdomain inheritance or path-scoped rules
-- Live synchronization in other already-open tabs (they pick up the state on reload)
+- ~~Live synchronization in other already-open tabs (they pick up the state on reload)~~ Superseded by [spec 002](002-audit-fixes.md): toggling now updates every open tab for the exact hostname immediately.
 - Custom toolbar icons
 - Chromium support
 

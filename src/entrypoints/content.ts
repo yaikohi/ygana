@@ -38,7 +38,6 @@ export default defineContentScript({
             return tokenizer;
           },
           (err: unknown) => {
-            tokenizerPromise = null;
             tokenizerFailed = true;
             throw err;
           },
@@ -48,7 +47,12 @@ export default defineContentScript({
     };
 
     const annotator = createAnnotator(getTokenizer, { isActive: () => enabled });
-    const observer = createPageObserver((roots) => annotator.processRoots(roots));
+    const observer = createPageObserver((roots) => processRoots(roots));
+
+    const processRoots = (roots: Iterable<Node>) => {
+      if (tokenizerFailed) tokenizerPromise = null;
+      return annotator.processRoots(roots);
+    };
 
     const applyEnabled = (nextEnabled: boolean) => {
       if (nextEnabled === enabled) return;
@@ -56,9 +60,7 @@ export default defineContentScript({
       if (enabled) {
         observer.start();
         if (document.body && containsJapanese(document.body.textContent ?? "")) {
-          void annotator
-            .processRoots([document.body])
-            .catch((err) => console.warn("[ygana]", err));
+          void processRoots([document.body]).catch((err) => console.warn("[ygana]", err));
         }
       } else {
         observer.stop();

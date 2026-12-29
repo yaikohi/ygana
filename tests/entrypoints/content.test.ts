@@ -126,6 +126,27 @@ describe("content entrypoint", () => {
     expect(loadTokenizer).toHaveBeenCalledTimes(1);
   });
 
+  it("only starts one tokenizer load per failed pass across multiple text groups", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    loadTokenizer.mockRejectedValue(new Error("dictionary failed"));
+    document.body.innerHTML = "<p>今日はいい天気ですね。</p><p>漢字のテスト</p>";
+
+    startContent();
+    await settle();
+
+    expect(loadTokenizer).toHaveBeenCalledTimes(1);
+
+    const added = document.createElement("p");
+    added.textContent = "漢字のテスト";
+    document.body.append(added);
+
+    await vi.advanceTimersByTimeAsync(250);
+    await settle();
+
+    expect(loadTokenizer).toHaveBeenCalledTimes(2);
+  });
+
   it("retries the tokenizer after a rejected load and recovers existing and new content", async () => {
     vi.useFakeTimers();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

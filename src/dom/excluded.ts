@@ -1,4 +1,6 @@
 const EXCLUDED_TAGS = [
+  "head",
+  "title",
   "script",
   "style",
   "noscript",

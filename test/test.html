@@ -6,6 +6,9 @@
     <style>
       body { font-family: sans-serif; max-width: 46rem; margin: 2rem auto; line-height: 2; }
       .note { color: #666; }
+      .case { border-top: 1px solid #ddd; margin-top: 1.5rem; padding-top: 1rem; }
+      [contenteditable] { border: 1px dashed #999; padding: 0.25rem 0.5rem; }
+      textarea { width: 100%; min-height: 3rem; }
     </style>
   </head>
   <body>
@@ -14,16 +17,53 @@
     <p>カタカナとひらがなだけの文はそのままです。</p>
     <p>Mixed English と 日本語 の文も大丈夫です。 😀</p>
     <p>食べる、飲む、行く、来る、見る、聞く。</p>
-    <p class="note">Already annotated: <ruby>漢字<rt>かんじ</rt></ruby> should be left alone.</p>
-    <pre><code>const 漢字 = "not touched";</code></pre>
-    <p><input value="漢字の入力欄は触らない" /></p>
-    <p><button id="add">Add dynamic sentence</button></p>
-    <div id="dynamic"></div>
+
+    <section class="case">
+      <h2>Existing ruby</h2>
+      <p class="note">Already annotated: <ruby>漢字<rt>かんじ</rt></ruby> should be left alone.</p>
+    </section>
+
+    <section class="case">
+      <h2>Excluded content</h2>
+      <pre><code id="code-sample">const 漢字 = "not touched";</code></pre>
+      <p><input value="漢字の入力欄は触らない" /></p>
+      <p><textarea id="textarea-sample">漢字のテキストエリアは触らない</textarea></p>
+      <div id="editable-sample" contenteditable="true">コンテンツエディタブルの中身は触らない</div>
+      <p id="translate-sample" translate="no">翻訳しない領域の漢字は触らない</p>
+    </section>
+
+    <section class="case">
+      <h2>Dynamic annotation</h2>
+      <p><button id="add">Add dynamic sentence</button></p>
+      <div id="dynamic"></div>
+    </section>
+
+    <section class="case">
+      <h2>Dynamic excluded content and title updates</h2>
+      <p class="note">Updating excluded nodes and the page title must stay plain text, and the title must not gain ruby.</p>
+      <p><button id="update-excluded">Update excluded content and title</button></p>
+      <p>Current title: <span id="title-status">Ygana test page</span></p>
+      <pre><code id="dynamic-code">const 動的 = "plain";</code></pre>
+      <div id="dynamic-editable" contenteditable="true">動的コンテンツの漢字</div>
+      <p id="dynamic-translate" translate="no">動的に更新された翻訳しない領域</p>
+    </section>
+
     <script>
       document.getElementById("add").addEventListener("click", () => {
         const p = document.createElement("p");
         p.textContent = "動的に追加された文章でも振り仮名が付きます。";
         document.getElementById("dynamic").append(p);
+      });
+
+      document.getElementById("update-excluded").addEventListener("click", () => {
+        const code = document.getElementById("dynamic-code");
+        if (code && code.firstChild) code.firstChild.data += " 更新";
+        const editable = document.getElementById("dynamic-editable");
+        if (editable && editable.firstChild) editable.firstChild.data = "編集された漢字の文章";
+        const translate = document.getElementById("dynamic-translate");
+        if (translate && translate.firstChild) translate.firstChild.data = "更新された翻訳しない漢字";
+        document.title = "日本語の動的タイトル";
+        document.getElementById("title-status").textContent = "Updated (see tab title)";
       });
     </script>
   </body>

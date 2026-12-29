@@ -95,6 +95,10 @@ export function createAnnotator(
     const walk = (node: Node): void => {
       if (node.nodeType === Node.TEXT_NODE) {
         const text = node as Text;
+        if (isExcluded(text)) {
+          flush();
+          return;
+        }
         if (containsJapanese(text.nodeValue ?? "")) {
           current ??= [];
           current.push(text);

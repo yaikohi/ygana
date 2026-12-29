@@ -26,3 +26,4 @@ jobs:
             .output/ygana-firefox-*-sources.zip
             .output/SHA256SUMS
           if-no-files-found: error
+          include-hidden-files: true

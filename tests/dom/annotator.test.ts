@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Token } from "../../src/core/annotate";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
 import { createAnnotator } from "../../src/dom/annotator";
@@ -135,5 +135,66 @@ describe("annotator", () => {
     const rubies = [...document.querySelectorAll("ruby")];
     expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
     expect(document.querySelector("code")?.textContent).toBe("いい");
+  });
+
+  it("removes generated ruby and restores original text", async () => {
+    document.body.innerHTML = `
+      <p id="target">今日はいい天気ですね。</p>
+      <p id="existing"><ruby>漢字<rt>かんじ</rt></ruby></p>
+    `;
+    const annotator = setup();
+    await annotator.processRoots([document.body]);
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(2);
+
+    annotator.removeAnnotations(document.body);
+
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(0);
+    expect(document.getElementById("target")?.textContent).toBe("今日はいい天気ですね。");
+    expect(document.querySelector("#existing ruby")?.outerHTML).toBe("<ruby>漢字<rt>かんじ</rt></ruby>");
+  });
+
+  it("annotates again after generated ruby is removed", async () => {
+    document.body.innerHTML = "<p id='target'>今日はいい天気ですね。</p>";
+    const annotator = setup();
+    await annotator.processRoots([document.body]);
+    annotator.removeAnnotations(document.body);
+
+    await annotator.processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(baseText(document.getElementById("target")!)).toBe("今日はいい天気ですね。");
+  });
+
+  it("does not load the tokenizer while inactive", async () => {
+    const getTokenizer = vi.fn(async () => fakeTokenizer());
+    const annotator = createAnnotator(getTokenizer, { isActive: () => false });
+    document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
+
+    await annotator.processRoots([document.body]);
+
+    expect(getTokenizer).not.toHaveBeenCalled();
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(0);
+  });
+
+  it("does not annotate if deactivated while the tokenizer is loading", async () => {
+    let active = true;
+    let resolveTokenizer: (tokenizer: JapaneseTokenizer) => void = () => {};
+    const tokenizerPromise = new Promise<JapaneseTokenizer>((resolve) => {
+      resolveTokenizer = resolve;
+    });
+    const annotator = createAnnotator(() => tokenizerPromise, { isActive: () => active });
+    document.body.innerHTML = "<p id='target'>今日は</p>";
+
+    const processing = annotator.processRoots([document.body]);
+    active = false;
+    resolveTokenizer(fakeTokenizer());
+    await processing;
+
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(0);
+
+    active = true;
+    await annotator.processRoots([document.body]);
+    expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(1);
   });
 });

@@ -18,6 +18,10 @@ export default defineConfig({
   manifest: {
     name: "Ygana",
     description: "Adds furigana above Japanese kanji on web pages.",
+    permissions: ["storage", "tabs"],
+    action: {
+      default_title: "Ygana",
+    },
     browser_specific_settings: {
       gecko: {
         id: "ygana@ygana.local",

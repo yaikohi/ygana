@@ -91,6 +91,7 @@ function pageStateScript(selector) {
       rubyZIndex: firstRuby ? getComputedStyle(firstRuby).zIndex : null,
       rtPosition: firstRt ? getComputedStyle(firstRt).position : null,
       rtZIndex: firstRt ? getComputedStyle(firstRt).zIndex : null,
+      rtBackground: firstRt ? getComputedStyle(firstRt).backgroundColor : null,
       rtWhiteSpace: firstRt ? getComputedStyle(firstRt).whiteSpace : null,
       html: root.innerHTML,
     };
@@ -323,6 +324,7 @@ async function runSmokeTest() {
       assert.equal(staticState.rubyZIndex, "1", "ruby stacking level");
       assert.equal(staticState.rtPosition, "absolute", "reading position");
       assert.equal(staticState.rtZIndex, "1", "reading stacking level");
+      assert.equal(staticState.rtBackground, "rgb(255, 255, 255)", "reading background");
       assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
       const defaultHoverState = await client.execute(`
         const ruby = document.querySelector("#static ruby.ygana-ruby");
@@ -725,6 +727,7 @@ async function runSmokeTest() {
       `);
       assert.equal(storedAppearance?.readingScript, "katakana", "stored reading script");
       assert.equal(storedAppearance?.hoverOnly, true, "stored hover-only mode");
+      assert.equal(storedAppearance?.version, 2, "stored appearance version");
 
       await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
       const liveState = await page.waitForState(

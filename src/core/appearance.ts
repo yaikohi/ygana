@@ -1,4 +1,5 @@
 export const APPEARANCE_KEY = "appearance";
+export const APPEARANCE_VERSION = 2;
 
 export type ThemePreference = "auto" | "light" | "dark";
 export type ReadingScript = "hiragana" | "katakana";
@@ -48,6 +49,8 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     return { ...DEFAULT_APPEARANCE };
   }
   const stored = value as Record<string, unknown>;
+  const versioned =
+    typeof stored.version === "number" && stored.version >= APPEARANCE_VERSION;
   return {
     theme: isThemePreference(stored.theme) ? stored.theme : DEFAULT_APPEARANCE.theme,
     lightColor: isValidThemeColor(stored.lightColor)
@@ -59,19 +62,31 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     readingScript: isReadingScript(stored.readingScript)
       ? stored.readingScript
       : DEFAULT_APPEARANCE.readingScript,
-    hoverOnly: isHoverOnly(stored.hoverOnly)
-      ? stored.hoverOnly
-      : DEFAULT_APPEARANCE.hoverOnly,
+    hoverOnly:
+      versioned && isHoverOnly(stored.hoverOnly)
+        ? stored.hoverOnly
+        : DEFAULT_APPEARANCE.hoverOnly,
     showIndividualKanji: isShowIndividualKanji(stored.showIndividualKanji)
       ? stored.showIndividualKanji
       : DEFAULT_APPEARANCE.showIndividualKanji,
   };
 }
 
+function usesDarkTheme(appearance: AppearanceSettings, prefersDark: boolean): boolean {
+  return appearance.theme === "dark" || (appearance.theme === "auto" && prefersDark);
+}
+
 export function resolveFuriganaColor(appearance: AppearanceSettings, prefersDark: boolean): string {
-  const useDark =
-    appearance.theme === "dark" || (appearance.theme === "auto" && prefersDark);
-  return useDark ? appearance.darkColor : appearance.lightColor;
+  return usesDarkTheme(appearance, prefersDark)
+    ? appearance.darkColor
+    : appearance.lightColor;
+}
+
+export function resolveFuriganaBackground(
+  appearance: AppearanceSettings,
+  prefersDark: boolean,
+): string {
+  return usesDarkTheme(appearance, prefersDark) ? "#000" : "#fff";
 }
 
 export function toColorInputValue(color: string): string {

@@ -42,5 +42,6 @@ describe("hover-only display", () => {
     const css = readFileSync(resolve(process.cwd(), "src/styles/content.css"), "utf-8");
     expect(css).toMatch(/ruby\.ygana-ruby\s*\{[^}]*z-index:\s*1/);
     expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*z-index:\s*1/);
+    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*background:\s*var\(--ygana-furigana-background/);
   });
 });

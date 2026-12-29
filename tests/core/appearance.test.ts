@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  APPEARANCE_VERSION,
   DEFAULT_APPEARANCE,
   isHoverOnly,
   isReadingScript,
   isShowIndividualKanji,
   isValidThemeColor,
   parseAppearance,
+  resolveFuriganaBackground,
   resolveFuriganaColor,
   toColorInputValue,
 } from "../../src/core/appearance";
@@ -109,7 +111,10 @@ describe("appearance settings", () => {
     expect(isHoverOnly("true")).toBe(false);
     expect(isHoverOnly(1)).toBe(false);
     expect(isHoverOnly(undefined)).toBe(false);
-    expect(parseAppearance({ hoverOnly: false }).hoverOnly).toBe(false);
+    expect(
+      parseAppearance({ version: APPEARANCE_VERSION, hoverOnly: false }).hoverOnly,
+    ).toBe(false);
+    expect(parseAppearance({ hoverOnly: false }).hoverOnly).toBe(true);
     expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(true);
   });
 
@@ -132,7 +137,7 @@ describe("appearance settings", () => {
     expect(isValidThemeColor(123)).toBe(false);
   });
 
-  it("resolves light and dark colors for auto, light, and dark themes", () => {
+  it("resolves light and dark colors and backgrounds for auto, light, and dark themes", () => {
     const settings = {
       theme: "auto" as const,
       lightColor: "#111",
@@ -143,10 +148,14 @@ describe("appearance settings", () => {
     };
     expect(resolveFuriganaColor(settings, false)).toBe("#111");
     expect(resolveFuriganaColor(settings, true)).toBe("#222");
+    expect(resolveFuriganaBackground(settings, false)).toBe("#fff");
+    expect(resolveFuriganaBackground(settings, true)).toBe("#000");
     expect(resolveFuriganaColor({ ...settings, theme: "light" }, false)).toBe("#111");
     expect(resolveFuriganaColor({ ...settings, theme: "light" }, true)).toBe("#111");
+    expect(resolveFuriganaBackground({ ...settings, theme: "light" }, true)).toBe("#fff");
     expect(resolveFuriganaColor({ ...settings, theme: "dark" }, false)).toBe("#222");
     expect(resolveFuriganaColor({ ...settings, theme: "dark" }, true)).toBe("#222");
+    expect(resolveFuriganaBackground({ ...settings, theme: "dark" }, false)).toBe("#000");
   });
 
   it("expands shorthand colors for native color inputs", () => {

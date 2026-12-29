@@ -8,6 +8,7 @@ export interface AppearanceSettings {
   lightColor: string;
   darkColor: string;
   readingScript: ReadingScript;
+  hoverOnly: boolean;
 }
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
@@ -15,6 +16,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
   lightColor: "#06c",
   darkColor: "#8ab4f8",
   readingScript: "hiragana",
+  hoverOnly: false,
 };
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -29,6 +31,10 @@ export function isValidThemeColor(value: unknown): value is string {
 
 export function isReadingScript(value: unknown): value is ReadingScript {
   return value === "hiragana" || value === "katakana";
+}
+
+export function isHoverOnly(value: unknown): value is boolean {
+  return typeof value === "boolean";
 }
 
 export function parseAppearance(value: unknown): AppearanceSettings {
@@ -47,6 +53,9 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     readingScript: isReadingScript(stored.readingScript)
       ? stored.readingScript
       : DEFAULT_APPEARANCE.readingScript,
+    hoverOnly: isHoverOnly(stored.hoverOnly)
+      ? stored.hoverOnly
+      : DEFAULT_APPEARANCE.hoverOnly,
   };
 }
 

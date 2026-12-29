@@ -10,6 +10,7 @@ import { createPageObserver } from "../dom/observer";
 import { createSiteStore } from "../dom/site-store";
 import { createAppearanceStore } from "../dom/appearance-store";
 import { applyFuriganaColor } from "../dom/furigana-color";
+import { applyHoverOnly } from "../dom/hover-only";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -23,8 +24,10 @@ export default defineContentScript({
     let enabled = false;
     let appearance = { ...DEFAULT_APPEARANCE };
     const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const applyAppearance = () =>
+    const applyAppearance = () => {
       applyFuriganaColor(document, appearance, darkQuery.matches);
+      applyHoverOnly(document, appearance.hoverOnly);
+    };
     applyAppearance();
     darkQuery.addEventListener("change", applyAppearance);
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
@@ -59,6 +62,7 @@ export default defineContentScript({
     const annotator = createAnnotator(getTokenizer, {
       isActive: () => enabled,
       getReadingScript: () => appearance.readingScript,
+      isHoverOnly: () => appearance.hoverOnly,
     });
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local" || !(APPEARANCE_KEY in changes)) return;

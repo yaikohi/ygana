@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_APPEARANCE,
+  isHoverOnly,
   isReadingScript,
   isValidThemeColor,
   parseAppearance,
@@ -15,12 +16,14 @@ describe("appearance settings", () => {
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
+      hoverOnly: false,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
       theme: "auto",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
+      hoverOnly: false,
     });
   });
 
@@ -31,18 +34,21 @@ describe("appearance settings", () => {
         lightColor: "#123456",
         darkColor: "#ABCDEF",
         readingScript: "katakana",
+        hoverOnly: true,
       }),
     ).toEqual({
       theme: "dark",
       lightColor: "#123456",
       darkColor: "#ABCDEF",
       readingScript: "katakana",
+      hoverOnly: true,
     });
     expect(parseAppearance({ theme: "light", lightColor: "#abc", darkColor: "#def" })).toEqual({
       theme: "light",
       lightColor: "#abc",
       darkColor: "#def",
       readingScript: "hiragana",
+      hoverOnly: false,
     });
   });
 
@@ -53,24 +59,28 @@ describe("appearance settings", () => {
         lightColor: "#123456",
         darkColor: "#abcdef",
         readingScript: "romaji",
+        hoverOnly: "yes",
       }),
     ).toEqual({
       theme: "auto",
       lightColor: "#123456",
       darkColor: "#abcdef",
       readingScript: "hiragana",
+      hoverOnly: false,
     });
     expect(parseAppearance({ theme: "dark", lightColor: "red", darkColor: "#12345" })).toEqual({
       theme: "dark",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
+      hoverOnly: false,
     });
     expect(parseAppearance({ theme: 42, lightColor: 123, darkColor: null })).toEqual({
       theme: "auto",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
+      hoverOnly: false,
     });
     expect(parseAppearance("bad")).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance(["bad"])).toEqual(DEFAULT_APPEARANCE);
@@ -81,6 +91,16 @@ describe("appearance settings", () => {
     expect(isReadingScript("katakana")).toBe(true);
     expect(isReadingScript("romaji")).toBe(false);
     expect(isReadingScript(undefined)).toBe(false);
+  });
+
+  it("accepts only boolean hover-only values and defaults missing or invalid to false", () => {
+    expect(isHoverOnly(true)).toBe(true);
+    expect(isHoverOnly(false)).toBe(true);
+    expect(isHoverOnly("true")).toBe(false);
+    expect(isHoverOnly(1)).toBe(false);
+    expect(isHoverOnly(undefined)).toBe(false);
+    expect(parseAppearance({ hoverOnly: true }).hoverOnly).toBe(true);
+    expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(false);
   });
 
   it("validates hex colors only", () => {
@@ -98,6 +118,7 @@ describe("appearance settings", () => {
       lightColor: "#111",
       darkColor: "#222",
       readingScript: "hiragana" as const,
+      hoverOnly: false,
     };
     expect(resolveFuriganaColor(settings, false)).toBe("#111");
     expect(resolveFuriganaColor(settings, true)).toBe("#222");

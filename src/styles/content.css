@@ -2,3 +2,12 @@ ruby.ygana-ruby rt {
   font-size: 0.55em;
   color: var(--ygana-furigana-color, #06c);
 }
+
+html.ygana-hover-only ruby.ygana-ruby rt {
+  visibility: hidden;
+}
+
+html.ygana-hover-only ruby.ygana-ruby:hover rt,
+html.ygana-hover-only ruby.ygana-ruby:focus rt {
+  visibility: visible;
+}

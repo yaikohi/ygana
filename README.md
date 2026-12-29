@@ -6,7 +6,7 @@ Ygana is a Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese k
 
 Development install from a checkout:
 
-1. Install the pinned toolchain with `mise install` (Node and Task), or use Node 24 and npm directly.
+1. Install the pinned toolchain with `mise install` (Node and Task), or use Node 26 (see `mise.toml`) and npm directly.
 2. Install dependencies with `npm install`.
 3. Build the extension with `npm run build` (Firefox) or `npm run build:chrome` (Chrome).
 4. In Firefox open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `.output/firefox-mv3/manifest.json`. Alternatively run `npm run dev` for a reload-on-change development session.

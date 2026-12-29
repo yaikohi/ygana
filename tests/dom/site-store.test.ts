@@ -63,4 +63,27 @@ describe("site store", () => {
 
     expect(await store.isEnabled("github.com")).toBe(true);
   });
+
+  it("serializes concurrent updates so different hostnames are not lost", async () => {
+    const { storage, data } = memoryStorage();
+    const store = createSiteStore(storage);
+
+    await Promise.all([
+      store.setEnabled("github.com", false),
+      store.setEnabled("gist.github.com", false),
+    ]);
+
+    expect(data[SITE_OVERRIDES_KEY]).toEqual({ "github.com": false, "gist.github.com": false });
+  });
+
+  it("serializes rapid toggles for the same hostname without losing a toggle", async () => {
+    const { storage, data } = memoryStorage();
+    const store = createSiteStore(storage);
+
+    const results = await Promise.all([store.toggle("github.com"), store.toggle("github.com")]);
+
+    expect(results).toEqual([false, true]);
+    expect(data[SITE_OVERRIDES_KEY]).toEqual({ "github.com": true });
+    expect(await store.isEnabled("github.com")).toBe(true);
+  });
 });

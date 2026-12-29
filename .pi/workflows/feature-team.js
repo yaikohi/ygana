@@ -5,7 +5,6 @@ if (!spec) {
 
 const slug = spec.split("/").pop().replace(/\.md$/, "");
 const branch = String(args.branch ?? `feat/${slug}`);
-const root = "/home/ykhi/projects/ygana-firefox";
 const maxRounds = 3;
 
 const readVerdict = (text) => {
@@ -26,7 +25,7 @@ for (let round = 1; round <= maxRounds; round += 1) {
     ? ""
     : `\nContinue on the existing branch ${branch}; do not recreate or reset it. Fix every blocker and P0/P1 finding below, then add commits and re-run npm run check.\n\nFeedback to resolve:\n${feedback}\n`;
 
-  const developerTask = `Work in ${root}.
+  const developerTask = `Work in the current project directory.
 
 Implement this spec on the feature team's branch:
 - Spec: ${spec}
@@ -41,7 +40,7 @@ Read AGENTS.md, PLAN.md, and the spec first. Inspect the repository state before
     task: developerTask,
   });
 
-  const auditorTask = `Work in ${root}.
+  const auditorTask = `Work in the current project directory.
 
 Audit the feature team's branch read-only:
 - Spec: ${spec}
@@ -59,7 +58,7 @@ ${developer.output}`;
     task: auditorTask,
   });
 
-  const gateTask = `Work in ${root}.
+  const gateTask = `Work in the current project directory.
 
 Make the final merge-gate decision read-only:
 - Spec: ${spec}

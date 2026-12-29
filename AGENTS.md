@@ -13,6 +13,9 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `test/test.html` — manual test page with static, dynamic, excluded-node, and existing-ruby cases
 - `scripts/serve.mjs` — static test server
+- `specs/` — one-page feature specs; template at `specs/000-template.md`
+- `docs/` — user and contributor documentation; index at `docs/README.md`
+- `.pi/prompts/` — project prompt templates: `/feature`, `/implement-feature`
 - `AGENTS.md` — this file
 
 ## Commands
@@ -25,6 +28,35 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `npm run lint` — build + `web-ext lint` on `.output/firefox-mv3`
 - `npm run check` — typecheck + tests + lint (use before every commit)
 - `npm run serve` — serve `test/test.html` at http://localhost:8765/test.html
+
+## Feature workflow
+
+Read this file, then the relevant spec in `specs/` and phase in `PLAN.md`.
+
+1. Clarify an idea into `specs/NNN-slug.md` with `/feature <idea>`; do not write code before the spec is approved.
+2. Implement from the spec with `/implement-feature specs/NNN-slug.md`; write failing tests first where practical.
+3. Verify using the Definition of Done below.
+4. Review against both the spec's acceptance criteria and these invariants (`/parallel-review` or `/review-loop`).
+5. Update the spec status, link it from `PLAN.md`, and commit one logical change. Ask before committing on `main`.
+
+## Definition of Done
+
+- `npm run check` passes; the single expected `web-ext lint` `DANGEROUS_EVAL` warning is allowed.
+- Behaviour has tests where practical; DOM/rendering changes are checked in real Firefox.
+- Invariants below are respected; no unnecessary dependencies; smallest coherent change.
+- Relevant docs are updated in the correct Diataxis location, or the spec states docs impact is `none`.
+- Feature spec status and `PLAN.md` are updated.
+- Reviewed against the acceptance criteria and these standards before commit.
+
+## Docs map
+
+- `docs/tutorials/` — guided first use.
+- `docs/how-to/` — task recipes.
+- `docs/reference/` — settings, storage keys, exclusions, commands.
+- `docs/explanation/` — architecture, design rationale, privacy model.
+- `docs/decisions/` — short ADRs for durable choices.
+
+Create a page only when there is content, and keep each page in one quadrant.
 
 ## Verification
 

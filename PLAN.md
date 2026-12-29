@@ -8,6 +8,7 @@ Goal: ship a Firefox furigana extension I actually use, while deliberately pract
 - Verify before calling done: `npm run check`, plus a real Firefox check via `npm run serve` + `npm run dev`.
 - Ask pi to plan before non-trivial DOM/tokenizer changes; keep plans short and in-repo.
 - Update `AGENTS.md` whenever a convention or command changes, so future sessions start smarter.
+- Turn a picked-up feature into a one-page `specs/NNN-slug.md` from `specs/000-template.md` (or `/feature <idea>`) before implementation, and link it from its phase.
 - Start each session by reading `AGENTS.md`; use `/name` for sessions worth resuming.
 
 ## Phase 0 — Done
@@ -139,6 +140,7 @@ Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox;
 - Test extension without installing: `pi -e ./path.ts`
 - Hot reload auto-discovered extensions/skills: `/reload`
 - Force a skill: `/skill:name args`
-- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`
+- Prompt template: `~/.pi/agent/prompts/name.md` → `/name`; project templates in `.pi/prompts/`
+- Feature loop: `/feature <idea>` → `specs/NNN-slug.md`, then `/implement-feature specs/NNN-slug.md`
 - Session ops: `/name`, `/resume`, `/compact`, `pi -c` (continue), `pi -r` (resume)
 - Docs: `docs/extensions.md`, `docs/skills.md`, `docs/packages.md`, `docs/sdk.md` in the pi install

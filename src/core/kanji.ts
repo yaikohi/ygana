@@ -1,0 +1,14 @@
+const KANJI = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005]/;
+const JAPANESE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005]/;
+
+export function containsKanji(text: string): boolean {
+  return KANJI.test(text);
+}
+
+export function containsJapanese(text: string): boolean {
+  return JAPANESE.test(text);
+}
+
+export function toHiragana(text: string): string {
+  return text.replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}

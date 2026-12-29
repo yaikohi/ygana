@@ -1,0 +1,34 @@
+import { defineConfig } from "wxt";
+import { fileURLToPath } from "node:url";
+
+export default defineConfig({
+  srcDir: "src",
+  imports: false,
+  manifestVersion: 3,
+  vite: () => ({
+    resolve: {
+      alias: {
+        path: fileURLToPath(new URL("./src/shims/path.ts", import.meta.url)),
+      },
+    },
+  }),
+  manifest: {
+    name: "Ygana",
+    description: "Adds furigana above Japanese kanji on web pages.",
+    browser_specific_settings: {
+      gecko: {
+        id: "ygana@ygana.local",
+        strict_min_version: "142.0",
+        data_collection_permissions: {
+          required: ["none"],
+        },
+      },
+    },
+    web_accessible_resources: [
+      {
+        resources: ["dict/*"],
+        matches: ["<all_urls>"],
+      },
+    ],
+  },
+});

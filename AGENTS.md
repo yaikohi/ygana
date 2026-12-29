@@ -1,35 +1,45 @@
 # Ygana Firefox
 
-Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web pages. This is the first target; other browsers may follow in sibling projects.
+Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web pages. Built with WXT + TypeScript. First target is Firefox; Chrome may follow via `npm run build:chrome`.
 
 ## Layout
 
-- `extension/` — loadable add-on source (`manifest.json`, `content.js`, vendored kuromoji + dictionary)
-- `extension/vendor/` — generated from `node_modules/kuromoji` by `npm run vendor`; do not hand-edit
+- `wxt.config.ts` — WXT config, manifest metadata generated from here (do not add a static `manifest.json`)
+- `modules/kuromoji-dict.ts` — copies kuromoji's `dict/*.dat.gz` from `node_modules` into the build output and registers public paths for `browser.runtime.getURL`
+- `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer
+- `src/core/` — pure, unit-tested logic: `kanji.ts` (regex helpers, katakana→hiragana), `annotate.ts` (token → segment planning), `tokenizer.ts` (kuromoji wrapper)
+- `src/dom/` — DOM/browser logic: `excluded.ts` (skipped tags/regions), `annotator.ts` (TreeWalker + ruby insertion, tokenizer injected), `observer.ts` (debounced MutationObserver on `document.documentElement`)
+- `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
+- `tests/` — Vitest tests mirroring `src/` (unit + happy-dom DOM tests)
 - `test/test.html` — manual test page with static, dynamic, excluded-node, and existing-ruby cases
-- `scripts/` — vendor copy and static test server
+- `scripts/serve.mjs` — static test server
 - `AGENTS.md` — this file
 
 ## Commands
 
-- `npm run vendor` — copy kuromoji browser build and dict into `extension/vendor/`
-- `npm run lint` — `web-ext lint --source-dir extension`
+- `npm run dev` — WXT dev mode for Firefox with reload-on-change
+- `npm run build` — production build to `.output/firefox-mv3/`
+- `npm run build:chrome` — Chrome build to `.output/chrome-mv3/`
+- `npm run typecheck` — `wxt prepare && tsc --noEmit`
+- `npm run test` — Vitest run
+- `npm run lint` — build + `web-ext lint` on `.output/firefox-mv3`
+- `npm run check` — typecheck + tests + lint (use before every commit)
 - `npm run serve` — serve `test/test.html` at http://localhost:8765/test.html
-- `npm run run` — launch Firefox with the add-on (`web-ext run --source-dir extension`)
 
 ## Verification
 
-After changes: `npm run lint`. The single `DANGEROUS_EVAL` warning comes from the vendored `kuromoji.js` and is expected; do not "fix" it by editing vendor files. When DOM logic changes, also load the add-on and check `test/test.html`:
-static paragraph gets ruby, existing `<ruby>` untouched, `pre/code` and `input` untouched, clicking the button annotates the dynamic paragraph.
+Run `npm run check`. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. When DOM/rendering changes, also load the extension in Firefox (`npm run serve` + `npm run dev`) and check `test/test.html`:
+static paragraph gets ruby, existing `<ruby>` untouched, `pre/code`, `input`, `contenteditable`, and `translate="no"` untouched, clicking the button annotates the dynamic paragraph, and in-app SPA navigation (e.g. GitHub repo navigation) still annotates.
 
 ## Rules and invariants
 
-- Firefox MV3; no remote scripts or remote fetches (dictionary is bundled).
-- Tokenizer: classic `kuromoji` browser build (`node_modules/kuromoji/build/kuromoji.js`), global `kuromoji`, dictionary under `vendor/dict/`, lazy-loaded on pages containing Japanese text.
-- Annotate only kanji-bearing tokens; `<rt>` shows hiragana.
-- Never modify `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees.
-- Only rewrite individual text nodes, never `innerHTML`; `WeakSet` prevents double processing.
-- Disconnect the `MutationObserver` while mutating and reconnect afterwards; debounce dynamic changes.
+- Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnused*`). Auto-imports are disabled (`imports: false`); use explicit imports.
+- Keep pure decision logic in `src/core/` and DOM work in `src/dom/`; inject the tokenizer into `createAnnotator` so tests never need kuromoji or `browser`.
+- Tokenizer: `kuromoji` npm package; dictionary is NOT committed — it is copied at build time from `node_modules/kuromoji/dict` by the WXT module. Manifest version `0.1.0` comes from `package.json`; MV3 is pinned in `wxt.config.ts`.
+- Annotate only kanji-bearing tokens; `<rt>` shows hiragana. Never rewrite `innerHTML`; only replace individual text nodes; `WeakSet` prevents double processing.
+- Never modify `script`, `style`, `code`, `pre`, form fields, `ruby/rt`, or `contenteditable`/`translate="no"` subtrees (ancestor-aware exclusion).
+- Keep the `MutationObserver` connected (no disconnect during async tokenizer loads) and skip our own inserted nodes; debounce dynamic changes.
+- Firefox MV3; no remote scripts or remote fetches. Build must stay offline after `npm install` (Nix flake requirement): no network calls in build hooks or runtime config.
 - Do not add dependencies unless needed; package installs are recorded in `package.json`.
 
 ## Known future work
@@ -37,3 +47,4 @@ static paragraph gets ruby, existing `<ruby>` untouched, `pre/code` and `input` 
 - Per-site or global toggle (toolbar action + storage).
 - Move tokenizer into a background page/messaging to avoid loading the 18 MB dictionary per tab.
 - Options for katakana vs hiragana reading display.
+- Nix flake + home-manager module packaging (see `PLAN.md`).

@@ -4,6 +4,9 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   srcDir: "src",
   imports: false,
+  zip: {
+    excludeSources: ["theloop.md"],
+  },
   manifestVersion: 3,
   vite: () => ({
     define: {

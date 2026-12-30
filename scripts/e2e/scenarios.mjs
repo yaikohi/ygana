@@ -825,6 +825,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     const afterFlashcards = {
       selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
       flashcardsText: document.getElementById("panel-flashcards")?.textContent ?? "",
+      surface: document.querySelector("#panel-flashcards #flashcards-root")?.dataset.surface ?? null,
+      managerButton: document.getElementById("open-flashcards-manager")?.textContent ?? null,
       controls: document.querySelectorAll("#panel-flashcards input, #panel-flashcards button").length,
     };
     document.getElementById("tab-onoff").click();
@@ -843,11 +845,17 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     "popup visual tab",
   );
   assert.equal(popupTabs.afterFlashcards.selected, "flashcards", "popup flashcards tab");
-  assert.ok(
-    popupTabs.afterFlashcards.flashcardsText.includes("planned for Ygana"),
-    "popup flashcards placeholder",
+  assert.equal(popupTabs.afterFlashcards.surface, "quick", "popup flashcards quick surface");
+  assert.equal(
+    popupTabs.afterFlashcards.managerButton,
+    "Open full manager",
+    "popup flashcards manager link",
   );
-  assert.equal(popupTabs.afterFlashcards.controls, 0, "popup flashcards has no fake controls");
+  assert.ok(
+    !popupTabs.afterFlashcards.flashcardsText.includes("planned for Ygana"),
+    "popup flashcards placeholder removed",
+  );
+  assert.ok(popupTabs.afterFlashcards.controls > 0, "popup flashcards renders controls");
 
   await client.execute(`
     const checkbox = document.getElementById("site-enabled");
@@ -998,6 +1006,334 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     assert.equal(action.badge, "ON", "on badge on same-host tabs");
     assert.equal(action.title, "Ygana is ON for 127.0.0.1", "on title on same-host tabs");
   }
+
+  await client.execute(`
+    return browser.storage.local.remove("vocabulary").then(() => true);
+  `);
+  await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
+  const vocabHovered = await client.execute(`
+    const ruby = document.querySelector("#static ruby.ygana-ruby");
+    if (!ruby) return false;
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    return true;
+  `);
+  assert.equal(vocabHovered, true, "vocabulary fixture ruby exists");
+  const tooltipSave = await page.waitFor(
+    "tooltip save action",
+    `
+      const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+      const save = tooltip?.querySelector(".ygana-dictionary-save");
+      if (!tooltip || tooltip.hidden || !save) return null;
+      return {
+        text: save.textContent ?? "",
+        tooltipText: tooltip.textContent ?? "",
+        tooltipPointerEvents: getComputedStyle(tooltip).pointerEvents,
+        savePointerEvents: getComputedStyle(save).pointerEvents,
+      };
+    `,
+    (value) => value !== null && value.text === "Save",
+  );
+  assert.ok(tooltipSave.tooltipText.includes("今日"), "tooltip shows hovered word before save");
+  assert.equal(tooltipSave.tooltipPointerEvents, "none", "tooltip background stays click-through");
+  assert.equal(tooltipSave.savePointerEvents, "auto", "tooltip Save button is interactive");
+  await client.execute(`document.querySelector(".ygana-dictionary-save")?.click(); return true;`);
+  await page.waitFor(
+    "tooltip saved state after click",
+    `const save = document.querySelector(".ygana-dictionary-tooltip .ygana-dictionary-save"); return save?.textContent ?? null;`,
+    (value) => value === "Saved",
+  );
+  const vocabFocused = await client.execute(`
+    const rubies = [...document.querySelectorAll("#static ruby.ygana-ruby")];
+    const ruby = rubies[1];
+    if (!ruby) return false;
+    ruby.focus();
+    return document.activeElement === ruby;
+  `);
+  assert.equal(vocabFocused, true, "second vocabulary ruby receives focus");
+  await page.waitFor(
+    "second tooltip save action",
+    `
+      const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+      const save = tooltip?.querySelector(".ygana-dictionary-save");
+      if (!tooltip || tooltip.hidden || !save) return null;
+      return { word: tooltip.querySelector(".ygana-dictionary-word")?.getAttribute("data-word") ?? "", text: save.textContent ?? "" };
+    `,
+    (value) => value !== null && value.word === "天気" && value.text === "Save",
+  );
+  await client.execute(`
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+    return true;
+  `);
+  await page.waitFor(
+    "second word saved with S key",
+    `const save = document.querySelector(".ygana-dictionary-tooltip .ygana-dictionary-save"); return save?.textContent ?? null;`,
+    (value) => value === "Saved",
+  );
+  await client.execute(`document.querySelector(".ygana-dictionary-save")?.click(); return true;`);
+  const duplicatePrompt = await page.waitFor(
+    "tooltip duplicate prompt",
+    `
+      const prompt = document.querySelector(".ygana-dictionary-duplicate");
+      if (!prompt) return null;
+      return {
+        text: prompt.textContent ?? "",
+        decisions: [...prompt.querySelectorAll(".ygana-dictionary-duplicate-button")].map((button) => button.textContent ?? ""),
+      };
+    `,
+    (value) => value !== null && value.decisions.includes("Keep existing"),
+  );
+  assert.ok(duplicatePrompt.text.includes("Existing"), "duplicate prompt shows existing context");
+  assert.ok(duplicatePrompt.text.includes("Incoming"), "duplicate prompt shows incoming context");
+  assert.deepEqual(
+    duplicatePrompt.decisions,
+    ["Keep existing", "Replace", "Cancel"],
+    "duplicate prompt decisions",
+  );
+  await client.execute(`
+    const keep = [...document.querySelectorAll(".ygana-dictionary-duplicate-button")].find(
+      (button) => button.textContent === "Keep existing",
+    );
+    keep?.click();
+    return true;
+  `);
+  await page.waitFor(
+    "duplicate prompt resolved with keep existing",
+    `
+      const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+      const prompt = tooltip?.querySelector(".ygana-dictionary-duplicate");
+      const save = tooltip?.querySelector(".ygana-dictionary-save");
+      return { prompt: Boolean(prompt), save: save?.textContent ?? null };
+    `,
+    (value) => value.prompt === false && value.save === "Saved",
+  );
+  await client.execute(`document.querySelector("#static ruby.ygana-ruby")?.blur(); return true;`);
+
+  await client.request("WebDriver:SwitchToWindow", { handle: popupHandle });
+  const storedVocabulary = await client.execute(`
+    return browser.storage.local.get("vocabulary").then((stored) => stored.vocabulary ?? null);
+  `);
+  assert.equal(storedVocabulary?.version, 1, "stored vocabulary version");
+  assert.equal(storedVocabulary?.history?.length, 2, "stored lookup history count");
+  assert.deepEqual(
+    storedVocabulary?.history?.map((entry) => entry.word).sort(),
+    ["今日", "天気"].sort(),
+    "stored lookup history words",
+  );
+  assert.equal(storedVocabulary?.saved?.length, 2, "stored saved words count");
+  assert.deepEqual(
+    storedVocabulary?.saved?.map((entry) => entry.word).sort(),
+    ["今日", "天気"].sort(),
+    "stored saved words",
+  );
+  const todaySaved = storedVocabulary.saved.find((entry) => entry.word === "今日");
+  const weatherSaved = storedVocabulary.saved.find((entry) => entry.word === "天気");
+  assert.ok(todaySaved && weatherSaved, "saved entries exist for both words");
+  for (const entry of storedVocabulary.saved) {
+    assert.ok(entry.reading.length > 0, `saved reading for ${entry.word}`);
+    assert.ok(entry.meanings.length > 0, `saved meanings for ${entry.word}`);
+    assert.ok(entry.sentence.includes(entry.word), `saved context sentence for ${entry.word}`);
+    assert.equal(entry.sourceTitle, "Ygana test page", `saved source title for ${entry.word}`);
+    assert.equal(entry.sourceUrl, spaUrl, `saved source URL for ${entry.word}`);
+    assert.match(entry.encounterDate, /^\d{4}-\d{2}-\d{2}$/, `saved encounter date for ${entry.word}`);
+  }
+  const dayListId = `day:${todaySaved.encounterDate}`;
+  const dayList = storedVocabulary.lists.find((list) => list.id === dayListId);
+  assert.ok(dayList, "automatic day list created");
+  assert.equal(dayList.kind, "day", "automatic list kind");
+  assert.equal(dayList.name, todaySaved.encounterDate, "automatic day list name");
+  assert.deepEqual(
+    [...dayList.keys].sort(),
+    [
+      `${todaySaved.word}\u0000${todaySaved.reading}`,
+      `${weatherSaved.word}\u0000${weatherSaved.reading}`,
+    ].sort(),
+    "automatic day list membership",
+  );
+
+  const popupQuick = await page.waitFor(
+    "popup quick flashcards state",
+    `
+      document.getElementById("tab-flashcards")?.click();
+      const root = document.getElementById("flashcards-root");
+      if (!root) return null;
+      return {
+        surface: root.dataset.surface ?? null,
+        managerButton: document.getElementById("open-flashcards-manager")?.textContent ?? null,
+        historyCount: root.querySelectorAll(".fc-history-item").length,
+        savedBadges: root.querySelectorAll(".fc-saved-badge").length,
+        controls: root.querySelectorAll("button, input, select").length,
+      };
+    `,
+    (value) =>
+      value !== null &&
+      value.surface === "quick" &&
+      value.historyCount === 2 &&
+      value.savedBadges === 2 &&
+      value.controls > 0,
+  );
+  assert.equal(popupQuick.managerButton, "Open full manager", "quick surface manager button");
+  const handlesBeforeManager = await client.request("WebDriver:GetWindowHandles");
+  await client.execute(`document.getElementById("open-flashcards-manager")?.click(); return true;`);
+  let managerHandle = null;
+  const managerDeadline = Date.now() + 15000;
+  while (Date.now() < managerDeadline) {
+    const handles = await client.request("WebDriver:GetWindowHandles");
+    managerHandle = handles.find((handle) => !handlesBeforeManager.includes(handle));
+    if (managerHandle) break;
+    await delay(100);
+  }
+  if (!managerHandle) throw new Error("Open full manager did not open a tab");
+  await client.request("WebDriver:SwitchToWindow", { handle: managerHandle });
+  const managerInitial = await page.waitFor(
+    "full flashcards manager loaded",
+    `
+      const root = document.getElementById("flashcards-root");
+      const saved = [...document.querySelectorAll(".fc-saved-item")].map((item) => ({
+        word: item.dataset.word ?? "",
+        reading: item.dataset.reading ?? "",
+      }));
+      return {
+        href: location.href,
+        surface: root?.dataset.surface ?? null,
+        theme: document.documentElement.dataset.theme ?? null,
+        saved,
+        savedCount: saved.length,
+        historyCount: document.querySelectorAll(".fc-history-item").length,
+        historyDays: document.querySelectorAll(".fc-history-day").length,
+      };
+    `,
+    (value) =>
+      value !== null &&
+      value.surface === "manager" &&
+      value.savedCount === 2 &&
+      value.historyCount === 2,
+  );
+  assert.ok(managerInitial.href.endsWith("/flashcards.html"), "full manager page URL");
+  assert.equal(managerInitial.theme, "dark", "full manager uses stored theme");
+  assert.equal(managerInitial.historyDays, 1, "manager groups history by encounter day");
+  await client.execute(`
+    const input = document.getElementById("fc-new-list-name");
+    if (!input) return false;
+    input.value = "JLPT";
+    document.getElementById("fc-create-list")?.click();
+    return true;
+  `);
+  const createdListId = await page.waitFor(
+    "custom list created",
+    `
+      const input = [...document.querySelectorAll(".fc-list-row input[data-list-name]")]
+        .find((element) => element.value === "JLPT");
+      if (!input) return null;
+      return input.closest(".fc-list-row")?.getAttribute("data-list") ?? null;
+    `,
+    (value) => typeof value === "string" && value.startsWith("custom:"),
+  );
+  const membershipToggled = await client.execute(`
+    const card = [...document.querySelectorAll(".fc-saved-item")].find(
+      (item) => item.dataset.word === "今日",
+    );
+    const input = [...(card?.querySelectorAll("input[data-membership]") ?? [])]
+      .find((element) => element.dataset.membership === ${JSON.stringify(createdListId)});
+    if (!input) return false;
+    input.checked = true;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  `);
+  assert.equal(membershipToggled, true, "saved word membership checkbox available");
+  const storedAfterMembership = await page.waitFor(
+    "custom list membership persisted",
+    `
+      return browser.storage.local.get("vocabulary").then((stored) => stored.vocabulary ?? null);
+    `,
+    (value) =>
+      value !== null &&
+      value.lists.some((list) => list.id === createdListId && list.keys.length === 1),
+  );
+  const customList = storedAfterMembership.lists.find((list) => list.id === createdListId);
+  assert.deepEqual(customList.keys, [`今日\u0000${todaySaved.reading}`], "custom list key");
+  assert.equal(customList.kind, "custom", "custom list kind");
+  assert.equal(customList.name, "JLPT", "custom list name");
+
+  await client.execute(`document.getElementById("fc-export-button")?.click(); return true;`);
+  const exportedAll = await client.execute(`
+    return document.getElementById("fc-export-output")?.value ?? null;
+  `);
+  assert.ok(typeof exportedAll === "string" && exportedAll.length > 0, "export output populated");
+  assert.ok(!exportedAll.startsWith("Word\tReading"), "TSV export has no header");
+  const exportLines = exportedAll.split("\n");
+  assert.equal(exportLines.length, 2, "TSV export includes one row per saved word");
+  for (const line of exportLines) {
+    assert.equal(line.split("\t").length, 6, "TSV row has six columns");
+  }
+  const todayColumns = exportLines.find((line) => line.startsWith("今日\t"))?.split("\t") ?? [];
+  assert.equal(todayColumns[0], "今日", "TSV word column");
+  assert.equal(todayColumns[1], todaySaved.reading, "TSV reading column");
+  assert.equal(todayColumns[2], todaySaved.meanings.join("; "), "TSV meaning column");
+  assert.ok(todayColumns[3]?.includes("<b>今日</b>"), "TSV sentence marks target word");
+  assert.ok(todayColumns[4]?.includes("Ygana test page"), "TSV source title");
+  assert.ok(todayColumns[4]?.includes(spaUrl), "TSV source URL");
+  assert.ok(todayColumns[5]?.includes(todaySaved.encounterDate), "TSV tags include day list");
+  assert.ok(todayColumns[5]?.includes("JLPT"), "TSV tags include custom list");
+
+  await client.execute(`
+    const select = document.getElementById("fc-export-scope");
+    if (!select) return false;
+    select.value = ${JSON.stringify(createdListId)};
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    document.getElementById("fc-export-button")?.click();
+    return true;
+  `);
+  const exportedList = await client.execute(`
+    return document.getElementById("fc-export-output")?.value ?? null;
+  `);
+  assert.equal(exportedList.split("\n").length, 1, "single-list export has only its words");
+  assert.ok(exportedList.startsWith("今日\t"), "single-list export contains member word");
+  assert.ok(exportedList.includes("JLPT"), "single-list export tags include list name");
+
+  await client.execute(`document.getElementById("fc-clear-history")?.click(); return true;`);
+  const clearedState = await page.waitFor(
+    "history cleared while saved words stay",
+    `
+      return browser.storage.local.get("vocabulary").then((stored) => {
+        const vocabulary = stored.vocabulary ?? null;
+        return {
+          history: vocabulary?.history?.length ?? -1,
+          saved: vocabulary?.saved?.length ?? -1,
+          savedItems: document.querySelectorAll(".fc-saved-item").length,
+          historyItems: document.querySelectorAll(".fc-history-item").length,
+          status: document.querySelector(".fc-status")?.textContent ?? "",
+          lists: vocabulary?.lists?.map((list) => ({ id: list.id, keys: list.keys.length })) ?? [],
+        };
+      });
+    `,
+    (value) =>
+      value !== null &&
+      value.history === 0 &&
+      value.saved === 2 &&
+      value.savedItems === 2 &&
+      value.historyItems === 0,
+  );
+  assert.ok(clearedState.status.includes("History cleared"), "clear history status");
+  assert.ok(
+    clearedState.lists.some((list) => list.id === createdListId && list.keys === 1),
+    "clear history preserves custom list membership",
+  );
+  assert.ok(
+    clearedState.lists.some((list) => list.id === dayListId && list.keys === 2),
+    "clear history preserves day list membership",
+  );
+  await client.request("WebDriver:SwitchToWindow", { handle: popupHandle });
+  await client.execute(`
+    return (async () => {
+      const tabs = await browser.tabs.query({});
+      for (const tab of tabs) {
+        if (tab.id !== undefined && tab.url && tab.url.endsWith("/flashcards.html")) {
+          await browser.tabs.remove(tab.id);
+        }
+      }
+      return true;
+    })();
+  `);
 
   await client.execute(`
     return (async () => {

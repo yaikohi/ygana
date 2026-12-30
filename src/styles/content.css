@@ -95,3 +95,70 @@ html.ygana-hover-only ruby.ygana-ruby:focus rt {
 .ygana-dictionary-meanings {
   margin-top: 0.15rem;
 }
+
+.ygana-dictionary-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.55rem;
+  pointer-events: none;
+}
+
+.ygana-dictionary-save,
+.ygana-dictionary-duplicate-button {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--ygana-tooltip-border, #5e817a);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ygana-tooltip-text, #102522);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ygana-dictionary-save-saved {
+  border-color: var(--ygana-tooltip-accent, #1c5b53);
+  color: var(--ygana-tooltip-accent, #1c5b53);
+}
+
+.ygana-dictionary-save:focus-visible,
+.ygana-dictionary-duplicate-button:focus-visible {
+  outline: 2px solid var(--ygana-tooltip-accent, #1c5b53);
+  outline-offset: 2px;
+}
+
+.ygana-dictionary-duplicate {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--ygana-tooltip-divider, rgba(16, 37, 34, 0.14));
+  pointer-events: none;
+}
+
+.ygana-dictionary-duplicate-title {
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+}
+
+.ygana-dictionary-duplicate-context {
+  margin-bottom: 0.35rem;
+  font-size: 12px;
+}
+
+.ygana-dictionary-duplicate-label {
+  display: block;
+  color: var(--ygana-tooltip-muted, #3f5f59);
+  font-weight: 600;
+}
+
+.ygana-dictionary-duplicate-sentence,
+.ygana-dictionary-duplicate-source {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.ygana-dictionary-duplicate-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}

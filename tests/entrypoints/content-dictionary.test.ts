@@ -281,4 +281,47 @@ describe("content dictionary tooltip", () => {
     await settle();
     expect(tooltipElement()).toBeNull();
   });
+
+  it("records lookups in local history and saves words from the tooltip", async () => {
+    document.title = "Test page";
+    document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
+    startContent();
+    await settle();
+
+    const ruby = document.querySelector<HTMLElement>("ruby.ygana-ruby");
+    if (!ruby) throw new Error("missing ruby");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+
+    const stored = await fakeBrowser.storage.local.get("vocabulary");
+    expect(stored.vocabulary).toMatchObject({
+      history: [
+        expect.objectContaining({
+          word: "今日",
+          reading: "きょう",
+          meanings: ["today", "these days"],
+          sentence: "今日はいい天気ですね。",
+          sourceTitle: "Test page",
+          sourceUrl: "http://localhost:8765/test.html",
+        }),
+      ],
+    });
+
+    const save = tooltipElement()?.querySelector<HTMLButtonElement>(".ygana-dictionary-save");
+    expect(save?.textContent).toBe("Save");
+    save?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settle();
+    expect(tooltipElement()?.querySelector(".ygana-dictionary-save")?.textContent).toBe("Saved");
+    const afterSave = await fakeBrowser.storage.local.get("vocabulary");
+    expect(afterSave.vocabulary).toMatchObject({
+      saved: [
+        expect.objectContaining({
+          word: "今日",
+          reading: "きょう",
+          sentence: "今日はいい天気ですね。",
+        }),
+      ],
+    });
+  });
 });

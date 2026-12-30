@@ -1,0 +1,53 @@
+@import "./fog.css";
+@import "./flashcards.css";
+
+body {
+  min-height: 100vh;
+  padding: 24px 16px 40px;
+}
+
+.flashcards-shell {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 22px;
+  border-radius: 20px;
+}
+
+.flashcards-shell .fc-manager-header h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+.flashcards-shell .fc-manager-header {
+  margin-bottom: 14px;
+}
+
+.flashcards-shell .fc-card {
+  padding: 14px;
+}
+
+.flashcards-shell .fc-edit-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.flashcards-shell .fc-edit-grid > label:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 620px) {
+  body {
+    padding: 12px 8px 28px;
+  }
+
+  .flashcards-shell {
+    padding: 14px;
+  }
+
+  .flashcards-shell .fc-edit-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .flashcards-shell .fc-list-row {
+    flex-wrap: wrap;
+  }
+}

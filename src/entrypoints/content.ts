@@ -5,6 +5,7 @@ import { containsJapanese } from "../core/kanji";
 import { loadTokenizer } from "../core/tokenizer";
 import { isSiteStateMessage } from "../core/site-state";
 import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "../core/appearance";
+import { VOCABULARY_KEY } from "../core/vocabulary";
 import { createAnnotator } from "../dom/annotator";
 import { createPageObserver } from "../dom/observer";
 import { createSiteStore } from "../dom/site-store";
@@ -13,6 +14,8 @@ import { applyFuriganaColor } from "../dom/furigana-color";
 import { applyHoverOnly } from "../dom/hover-only";
 import { createDictionaryTooltip } from "../dom/dictionary-tooltip";
 import { loadKanjiDictionary, loadWordDictionary } from "../dom/dictionary-loader";
+import { createVocabularyStore } from "../dom/vocabulary-store";
+import { extractContextSentence } from "../dom/context-sentence";
 
 export default defineContentScript({
   matches: ["<all_urls>"],
@@ -23,6 +26,7 @@ export default defineContentScript({
 
     const store = createSiteStore(browser.storage.local);
     const appearanceStore = createAppearanceStore(browser.storage.local);
+    const vocabularyStore = createVocabularyStore(browser.storage.local);
     let enabled = false;
     let appearance = { ...DEFAULT_APPEARANCE };
     const applyAppearance = () => {
@@ -90,9 +94,24 @@ export default defineContentScript({
       getWordDictionary,
       getShowIndividualKanji: () => appearance.showIndividualKanji,
       getReadingScript: () => appearance.readingScript,
+      getContextSentence: (ruby) => extractContextSentence(ruby, document),
+      getSource: () => ({ title: document.title, url: location.href }),
+      onLookup: (lookup, hoveredAt) => {
+        void vocabularyStore.recordLookup(lookup, hoveredAt).catch((err: unknown) => {
+          console.warn("[ygana]", err);
+        });
+      },
+      isSaved: (word, reading) => vocabularyStore.isSaved(word, reading),
+      saveLookup: (lookup, hoveredAt, decision) =>
+        vocabularyStore.saveWord(
+          { ...lookup, hoveredAt, savedAt: Date.now() },
+          decision ? { decision } : {},
+        ),
     });
     browser.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== "local" || !(APPEARANCE_KEY in changes)) return;
+      if (areaName !== "local") return;
+      if (VOCABULARY_KEY in changes) tooltip.refreshSaved();
+      if (!(APPEARANCE_KEY in changes)) return;
       const previousScript = appearance.readingScript;
       appearance = parseAppearance(changes[APPEARANCE_KEY]?.newValue);
       applyAppearance();

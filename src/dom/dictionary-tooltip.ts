@@ -7,6 +7,12 @@ import {
   type WordDictionary,
   type WordLookupEntry,
 } from "../core/dictionary";
+import type {
+  DuplicateDecision,
+  LookupSnapshot,
+  SaveWordOutcome,
+  SavedWord,
+} from "../core/vocabulary";
 import { clampTooltipPosition } from "../core/tooltip-position";
 import { isExcluded } from "./excluded";
 
@@ -18,6 +24,15 @@ export interface DictionaryTooltipOptions {
   getWordDictionary: () => Promise<WordDictionary>;
   getReadingScript: () => ReadingScript;
   getShowIndividualKanji: () => boolean;
+  onLookup?: (lookup: LookupSnapshot, hoveredAt: number) => void;
+  isSaved?: (word: string, reading: string) => Promise<boolean>;
+  saveLookup?: (
+    lookup: LookupSnapshot,
+    hoveredAt: number,
+    decision?: DuplicateDecision,
+  ) => Promise<SaveWordOutcome>;
+  getContextSentence?: (ruby: HTMLElement) => string;
+  getSource?: () => { title: string; url: string };
   doc?: Document;
 }
 
@@ -26,6 +41,7 @@ export interface DictionaryTooltip {
   stop(): void;
   hide(): void;
   refresh(): void;
+  refreshSaved(): void;
 }
 
 function rubyBaseText(ruby: Element): string {
@@ -38,6 +54,11 @@ function rubyBaseText(ruby: Element): string {
     text += child.textContent ?? "";
   }
   return text;
+}
+
+function rubyReading(ruby: Element): string {
+  const rt = ruby.querySelector("rt");
+  return rt?.textContent?.trim() ?? "";
 }
 
 function rubyWordText(ruby: HTMLElement, baseText: string): string {
@@ -123,13 +144,123 @@ function renderEntries(doc: Document, container: HTMLElement, entries: KanjiLook
   }
 }
 
+function renderAction(
+  doc: Document,
+  container: HTMLElement,
+  saved: boolean,
+  onSave: (() => void) | null,
+): void {
+  const actions = doc.createElement("div");
+  actions.className = "ygana-dictionary-actions";
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = saved
+    ? "ygana-dictionary-save ygana-dictionary-save-saved"
+    : "ygana-dictionary-save";
+  button.textContent = saved ? "Saved" : "Save";
+  if (saved) button.setAttribute("aria-pressed", "true");
+  if (onSave) button.addEventListener("click", onSave);
+  actions.append(button);
+  container.append(actions);
+}
+
+function renderDuplicatePrompt(
+  doc: Document,
+  container: HTMLElement,
+  existing: SavedWord,
+  incoming: LookupSnapshot,
+  onDecision: (decision: DuplicateDecision) => void,
+): void {
+  const prompt = doc.createElement("div");
+  prompt.className = "ygana-dictionary-duplicate";
+  prompt.setAttribute("role", "dialog");
+  prompt.setAttribute("aria-label", "Word already saved");
+
+  const title = doc.createElement("p");
+  title.className = "ygana-dictionary-duplicate-title";
+  title.textContent = "Already saved";
+  prompt.append(title);
+
+  const makeContext = (label: string, sentence: string, source: string): HTMLElement => {
+    const block = doc.createElement("div");
+    block.className = "ygana-dictionary-duplicate-context";
+    const heading = doc.createElement("span");
+    heading.className = "ygana-dictionary-duplicate-label";
+    heading.textContent = label;
+    const sentenceText = doc.createElement("p");
+    sentenceText.className = "ygana-dictionary-duplicate-sentence";
+    sentenceText.textContent = sentence || "(no sentence)";
+    const sourceText = doc.createElement("p");
+    sourceText.className = "ygana-dictionary-duplicate-source";
+    sourceText.textContent = source || "(no source)";
+    block.append(heading, sentenceText, sourceText);
+    return block;
+  };
+  const formatSource = (title: string, url: string): string =>
+    title && url ? `${title} — ${url}` : title || url;
+  prompt.append(
+    makeContext(
+      "Existing",
+      existing.sentence,
+      formatSource(existing.sourceTitle, existing.sourceUrl),
+    ),
+    makeContext(
+      "Incoming",
+      incoming.sentence,
+      formatSource(incoming.sourceTitle, incoming.sourceUrl),
+    ),
+  );
+
+  const buttons = doc.createElement("div");
+  buttons.className = "ygana-dictionary-duplicate-buttons";
+  const choices: [string, DuplicateDecision][] = [
+    ["Keep existing", "keep"],
+    ["Replace", "replace"],
+    ["Cancel", "cancel"],
+  ];
+  for (const [label, decision] of choices) {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.className = "ygana-dictionary-duplicate-button";
+    button.dataset.decision = decision;
+    button.textContent = label;
+    button.addEventListener("click", () => onDecision(decision));
+    buttons.append(button);
+  }
+  prompt.append(buttons);
+  container.append(prompt);
+}
+
+function isEditableElement(element: Element | null): boolean {
+  if (!element) return false;
+  const tag = element.tagName.toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return true;
+  if (element.closest("[contenteditable]")) return true;
+  return element instanceof HTMLElement && element.isContentEditable;
+}
+
 export function createDictionaryTooltip(options: DictionaryTooltipOptions): DictionaryTooltip {
   const doc = options.doc ?? document;
   let started = false;
   let tooltip: HTMLElement | null = null;
   let activeRuby: HTMLElement | null = null;
+  let activeLookup: LookupSnapshot | null = null;
+  let activeHoveredAt = 0;
+  let savedVisible = false;
+  let duplicatePrompt: { existing: SavedWord; incoming: LookupSnapshot } | null = null;
   let visible = false;
   let showToken = 0;
+  let savedToken = 0;
+
+  const inTooltip = (node: EventTarget | null): boolean => {
+    if (!tooltip || node === null) return false;
+    return node instanceof Node && (node === tooltip || tooltip.contains(node));
+  };
+
+  const inActiveRuby = (node: EventTarget | null): boolean => {
+    if (!activeRuby || node === null) return false;
+    return node instanceof Node && (node === activeRuby || activeRuby.contains(node));
+  };
 
   const getTooltip = (): HTMLElement => {
     if (!tooltip || !tooltip.isConnected) {
@@ -145,9 +276,69 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
 
   const hide = (): void => {
     showToken++;
+    savedToken++;
     activeRuby = null;
+    activeLookup = null;
+    activeHoveredAt = 0;
+    savedVisible = false;
+    duplicatePrompt = null;
     visible = false;
     if (tooltip) tooltip.hidden = true;
+  };
+
+  const renderActionArea = (element: HTMLElement): void => {
+    element.querySelector(".ygana-dictionary-actions")?.remove();
+    element.querySelector(".ygana-dictionary-duplicate")?.remove();
+    if (duplicatePrompt) {
+      renderDuplicatePrompt(doc, element, duplicatePrompt.existing, duplicatePrompt.incoming, (decision) => {
+        void handleSave(decision);
+      });
+      return;
+    }
+    renderAction(doc, element, savedVisible, options.saveLookup
+      ? () => {
+          void handleSave();
+        }
+      : null);
+  };
+
+  const handleSave = async (decision?: DuplicateDecision): Promise<void> => {
+    if (!options.saveLookup || !activeLookup || !activeRuby) return;
+    const lookup = activeLookup;
+    const hoveredAt = activeHoveredAt;
+    const ruby = activeRuby;
+    try {
+      const outcome = await options.saveLookup(lookup, hoveredAt, decision);
+      if (activeRuby !== ruby || activeLookup !== lookup) return;
+      if (outcome.status === "duplicate" && outcome.existing) {
+        duplicatePrompt = { existing: outcome.existing, incoming: lookup };
+        savedVisible = false;
+      } else if (outcome.status === "created" || outcome.status === "saved") {
+        savedVisible = true;
+        duplicatePrompt = null;
+      } else if (outcome.status === "cancelled" || decision === "cancel") {
+        duplicatePrompt = null;
+        savedVisible = true;
+      }
+      if (visible && tooltip) renderActionArea(tooltip);
+    } catch (err: unknown) {
+      console.warn("[ygana]", err);
+    }
+  };
+
+  const refreshSavedState = async (): Promise<void> => {
+    if (!visible || !activeLookup || !activeRuby || !options.isSaved) return;
+    const token = ++savedToken;
+    const lookup = activeLookup;
+    try {
+      const saved = await options.isSaved(lookup.word, lookup.reading);
+      if (token !== savedToken || activeLookup !== lookup || !visible) return;
+      savedVisible = saved;
+      if (saved && !duplicatePrompt && tooltip) renderActionArea(tooltip);
+      if (!saved && tooltip) renderActionArea(tooltip);
+    } catch (err: unknown) {
+      console.warn("[ygana]", err);
+    }
   };
 
   const position = (ruby: HTMLElement, element: HTMLElement): void => {
@@ -175,7 +366,11 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     if (wasHidden) element.hidden = false;
   };
 
-  const showFor = async (ruby: HTMLElement, force = false): Promise<void> => {
+  const showFor = async (
+    ruby: HTMLElement,
+    force = false,
+    record = true,
+  ): Promise<void> => {
     if (!force && activeRuby === ruby && visible && tooltip?.isConnected) return;
     if (activeRuby && activeRuby !== ruby && tooltip) {
       tooltip.hidden = true;
@@ -220,8 +415,38 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     element.replaceChildren();
     if (wordEntry) renderWordEntry(doc, element, wordEntry);
     renderEntries(doc, element, kanjiEntries);
+    const reading =
+      wordEntry?.readings[0] ||
+      rubyReading(ruby) ||
+      kanjiEntries[0]?.on[0] ||
+      kanjiEntries[0]?.kun[0] ||
+      "";
+    const lookup: LookupSnapshot = wordEntry
+      ? {
+          word: wordEntry.word,
+          reading: wordEntry.readings[0] || rubyReading(ruby) || "",
+          meanings: [...wordEntry.meanings],
+          sentence: options.getContextSentence?.(ruby) ?? "",
+          sourceTitle: options.getSource?.().title ?? "",
+          sourceUrl: options.getSource?.().url ?? "",
+        }
+      : {
+          word: baseText,
+          reading: reading || "",
+          meanings: kanjiEntries.flatMap((entry) => entry.meanings),
+          sentence: options.getContextSentence?.(ruby) ?? "",
+          sourceTitle: options.getSource?.().title ?? "",
+          sourceUrl: options.getSource?.().url ?? "",
+        };
+    activeLookup = lookup;
+    activeHoveredAt = Date.now();
+    savedVisible = false;
+    duplicatePrompt = null;
     position(ruby, element);
     visible = true;
+    renderActionArea(element);
+    if (record) options.onLookup?.(lookup, activeHoveredAt);
+    void refreshSavedState();
   };
 
   const onPointerOver = (event: Event): void => {
@@ -232,13 +457,14 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
   const onPointerOut = (event: Event): void => {
     if (!activeRuby) return;
     const target = event.target;
-    if (!(target instanceof Node) || !activeRuby.contains(target)) return;
+    if (!inActiveRuby(target) && !inTooltip(target)) return;
     const related = event instanceof PointerEvent ? event.relatedTarget : null;
-    if (related instanceof Node && activeRuby.contains(related)) return;
+    if (inActiveRuby(related) || inTooltip(related)) return;
     hide();
   };
 
   const onFocusIn = (event: Event): void => {
+    if (inTooltip(event.target)) return;
     const ruby = yganaRubyFromEvent(event.target);
     if (ruby) void showFor(ruby);
   };
@@ -246,14 +472,35 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
   const onFocusOut = (event: Event): void => {
     if (!activeRuby) return;
     const target = event.target;
-    if (!(target instanceof Node) || !activeRuby.contains(target)) return;
+    if (!inActiveRuby(target) && !inTooltip(target)) return;
     const related = event instanceof FocusEvent ? event.relatedTarget : null;
-    if (related instanceof Node && activeRuby.contains(related)) return;
+    if (inActiveRuby(related) || inTooltip(related)) return;
     hide();
   };
 
   const onKeyDown = (event: Event): void => {
-    if (event instanceof KeyboardEvent && event.key === "Escape" && visible) hide();
+    if (!(event instanceof KeyboardEvent)) return;
+    if (event.key === "Escape" && visible) {
+      hide();
+      return;
+    }
+    if (
+      event.key.toLowerCase() === "s" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.repeat &&
+      visible &&
+      activeLookup &&
+      options.saveLookup
+    ) {
+      const active = doc.activeElement;
+      if (isEditableElement(active)) return;
+      const annotationFocused = active !== null && inActiveRuby(active);
+      if (!annotationFocused && !visible) return;
+      event.preventDefault();
+      void handleSave();
+    }
   };
 
   return {
@@ -288,7 +535,15 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
         hide();
         return;
       }
-      void showFor(activeRuby, true);
+      void showFor(activeRuby, true, false);
+    },
+    refreshSaved() {
+      if (!visible || !activeLookup) return;
+      if (!activeRuby?.isConnected) {
+        hide();
+        return;
+      }
+      void refreshSavedState();
     },
   };
 }

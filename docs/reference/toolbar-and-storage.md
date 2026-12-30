@@ -6,8 +6,26 @@
 - The popup header shows the Ygana brand, an **All options** link to the full options page, and the active tab's hostname under **Current site**. Three tabs follow: **On/Off**, **Visual**, and **Flashcards**.
 - **On/Off** contains a switch for the active tab's exact hostname. Unsupported non-`http`/`https` pages show an explanation instead of a switch. If the current tab or stored setting cannot be read, the tab explains the problem and offers **Try again**; a failed save restores the switch and announces an error so the toggle can be retried. Toggling updates every open tab for that exact hostname immediately without reloading: page content, badge, title, and the popup's status all reflect the stored state. Broadcasts are serialized with store updates, so rapid toggles or changes from multiple tabs on the same hostname do not lose an update or leave pages inconsistent with storage.
 - **Visual** embeds the same appearance controls as the options page: theme, light/dark furigana colors, reading script, hover-only readings, individual-kanji entries, live preview, and **Reset appearance**. It loads and saves from the same local appearance store; a failed load keeps defaults visible with **Try again**, and a failed save restores the last saved values and announces an error.
-- **Flashcards** states that flashcards are planned for Ygana and exposes no fake controls.
+- **Flashcards** is the quick vocabulary surface: recent lookup history with Save/Save again and a Saved indicator, **Pause history**/**Resume history**, **Clear history**, custom-list checkboxes under **Also add new saves to**, a list summary, TSV export scope selector with an **Export TSV** button and preview, and **Open full manager**.
+- **Open full manager** opens the dedicated Ygana Flashcards page (`flashcards.html`) in a new tab using the existing `tabs` permission. Both the quick surface and the full manager use the shared Fogged Glass theme, explicit Light/Dark appearance setting, visible focus, keyboard operation, and reduced-motion behavior; they listen for local storage changes so open Flashcards surfaces stay current.
 - The badge shows `ON` for enabled sites and `OFF` for disabled sites. The button title includes the hostname and current state, for example `Ygana is ON for github.com` or `Ygana is OFF for github.com`.
+
+## Full-page Flashcards manager
+
+The full-page manager (`flashcards.html`) provides the complete vocabulary workspace without adding controls to web pages or the options page:
+
+- Complete lookup history grouped by local day, with pause/resume and clear-history controls, and Save/Save again actions per entry. History entries remain visible after saving and show a Saved indicator.
+- List management: automatic day lists (named by local `YYYY-MM-DD` and not manually renamed or deleted) and custom lists that can be created, renamed, and deleted even while empty. Deleting a custom list removes only membership; deleting a saved word removes it from saved-word storage and all lists while leaving history intact. Removing a word from one list leaves it in other lists.
+- Saved-word cards with membership checkboxes for every list, editable sentence, source title, and source URL, **Save context**, and **Remove saved word**. Word, reading, and meanings captured from the dictionary stay fixed.
+- Duplicate prompts when saving an existing headword + reading: **Keep existing**, **Replace**, and **Cancel** with both existing and incoming context shown. Keep existing preserves the stored sentence/source while still allowing newly selected custom lists; Replace updates sentence/source and saved timestamp; Cancel makes no changes.
+- Export for all saved words or a single selected list, with the generated TSV shown in a preview textarea and downloaded as `ygana-flashcards.tsv`.
+
+## Saving from the page tooltip
+
+- A successful dictionary lookup on an enabled page records or updates one local history entry keyed by headword + reading. It captures the primary word entry, falling back to the annotation's combined individual-kanji entries when no word entry exists; individual kanji are never separate history entries. Each history entry keeps word, reading, meanings, latest hovered timestamp, source page title, source URL, and latest context sentence. History is on by default and persists until cleared.
+- The dictionary tooltip includes a **Save** button and shows **Saved** once saved. Only the Save button and duplicate-prompt buttons accept pointer events; the rest of the tooltip remains click-through so it stays open while moving to the button, still hides on leave/blur/Escape, and is never annotated. Pressing `S` while an annotation is focused or its tooltip is open saves the same way.
+- Saving adds the word to the automatic day list for the local `YYYY-MM-DD` date of the encounter, so saving an older history entry preserves that encounter's day, and optionally to selected custom lists. Saved words keep the latest context sentence and source; dictionary word, reading, and meanings stay as captured, while sentence and source fields remain editable or removable.
+- Pausing history stops new history entries while keeping existing history and still allowing manual saves. Clearing history removes history only; saved words, lists, and their data remain untouched. Saved state appears only in the tooltip and Ygana's Flashcards surfaces, never as persistent page markings or highlights.
 
 ## Options page
 
@@ -41,6 +59,34 @@ Appearance settings are stored in `browser.storage.local` under the key `appeara
 - The selected theme is explicit: Ygana does not follow `prefers-color-scheme`. It controls the popup/options shell (`data-theme`) and sets the on-page furigana color, opaque theme-matched reading backing, and dictionary tooltip CSS custom properties (`--ygana-furigana-*`, `--ygana-tooltip-*`) without a reload. The light tooltip uses `#f7fbfa` background, `#102522` text, and `#5e817a` border; the dark tooltip uses `#10201e` background, `#ecf6f3` text, and `#6b8f88` border.
 - Open tabs update immediately when appearance settings change and keep the stored values across reloads and Firefox restarts. Changing `readingScript` updates existing Ygana `<rt>` readings without reloading and does not affect existing site-provided `<ruby>` elements. Changing `hoverOnly` updates open tabs immediately, including existing and later dynamic annotations; disabling it restores always-visible readings. Changing `showIndividualKanji` refreshes a visible dictionary tooltip and skips KANJIDIC2 loading when disabled. Ygana rubies remain focusable in either mode so keyboard users can open the hover dictionary tooltip.
 
+### Vocabulary
+
+Vocabulary data is stored in `browser.storage.local` under the key `vocabulary`; it is shared across all sites. When nothing is stored, history is enabled (`historyPaused: false`) and history, saved words, and lists are empty.
+
+- Value shape: `{ "version": 1, "historyPaused": boolean, "history": HistoryEntry[], "saved": SavedWord[], "lists": VocabularyList[] }`.
+- `HistoryEntry`: `{ "word": string, "reading": string, "meanings": string[], "sentence": string, "sourceTitle": string, "sourceUrl": string, "hoveredAt": number }`. One entry exists per `headword + reading`; a later lookup updates metadata and moves that entry to the front rather than duplicating it. `hoveredAt` is an epoch-millisecond timestamp.
+- `SavedWord`: the same captured `word`, `reading`, `meanings`, `sentence`, `sourceTitle`, `sourceUrl` fields plus `savedAt` and `encounterDate` (local `YYYY-MM-DD` of the encounter being saved). Word, reading, and meanings are immutable after saving; sentence, source title, and source URL can be edited or cleared. Saved words are unique per `headword + reading`; repeat saves require an explicit Keep/Replace/Cancel decision.
+- `VocabularyList`: `{ "id": string, "name": string, "kind": "day" | "custom", "date"?: string, "keys": string[] }`. `keys` contains `word + "\0" + reading` membership keys. Automatic day lists use id `day:YYYY-MM-DD`, `kind: "day"`, and `date: "YYYY-MM-DD"`; they are created for days with saved words and disappear when emptied. Custom lists use id `custom:…`, `kind: "custom"`, persist even while empty, and can be renamed or deleted; deleting one removes only membership. Membership is many-to-many and global across sites.
+- History deduplicates and keeps only the latest hover timestamp/source/context per key; it has no application expiry or retention cap and persists locally until the user clears it (bounded only by Firefox local storage). Pausing stops new lookups from creating or updating entries while preserving existing history and manual saves. Clearing history empties only `history`, leaving `saved` and `lists` intact. Deleting a saved word removes its key from `saved` and all lists and prunes any day list that becomes empty, while leaving `history` intact.
+- Malformed stored data is normalized on load: duplicate or invalid entries are dropped, non-custom empty lists are removed, and list memberships are filtered to existing saved keys.
+
+### TSV export for Anki
+
+Ygana exports UTF-8 tab-separated values with **no header row** and the fixed column order:
+
+| Column | Value |
+| --- | --- |
+| `Word` | Saved headword |
+| `Reading` | Captured reading in the reading script at capture time |
+| `Meaning` | Captured meanings joined with `; ` |
+| `Sentence` | Context sentence with every occurrence of the target word wrapped in `<b>…</b>`, HTML-escaped otherwise |
+| `Source` | `title — URL` (or the non-empty one of the two) |
+| `Tags` | Names of all lists containing the word, deduplicated, joined with `, ` |
+
+- One row is emitted per unique saved word in scope, with no duplicate rows from adjacent lists or duplicate memberships. Export scope is all saved words or one selected list (which contains only that list's words).
+- Raw tabs, carriage returns, and newlines in every field are normalized to spaces so each row keeps exactly six tab-separated columns. Rows are joined with `\n` and the output has no trailing newline.
+- To import into Anki desktop, use File → Import with the downloaded `ygana-flashcards.tsv`, choose Tab as the field separator, expect no header row (so map the six fields directly to your note fields), and enable HTML in fields so `<b>…</b>` renders as bold text in the Sentence field. Ygana does not generate `.apkg` files, note templates, audio/images, SRS scheduling, or sync.
+
 ### Per-site overrides
 
 Per-site overrides are stored in `browser.storage.local` under the key `siteOverrides`.
@@ -63,5 +109,5 @@ Per-site overrides are stored in `browser.storage.local` under the key `siteOver
 
 ## Permissions
 
-- `storage` persists the per-site overrides and appearance settings.
-- `tabs` reads tab URLs for the active tab in the popup, the toolbar badge and title, and broadcasts toggle updates to every open tab matching the exact hostname.
+- `storage` persists per-site overrides, appearance settings, and the local `vocabulary` history/saved-word/list data.
+- `tabs` reads tab URLs for the active tab in the popup, the toolbar badge and title, broadcasts toggle updates to every open tab matching the exact hostname, and opens the full-page Flashcards manager in a new tab.

@@ -87,8 +87,12 @@
 
     <section class="case">
       <h2>Dynamic annotation</h2>
-      <p><button id="add">Add dynamic sentence</button></p>
+      <p>
+        <button id="add">Add dynamic sentence</button>
+        <button id="update-dynamic-inline">Update dynamic inline text</button>
+      </p>
       <div id="dynamic"></div>
+      <p id="dynamic-inline">これは<span id="dynamic-inline-text">ひらがな</span>です。</p>
     </section>
 
     <section class="case">
@@ -153,6 +157,10 @@
           ["仮名", "かめい"],
           ["付き", "つき"]
         ],
+        "dynamicInlineText": "漢字のテスト",
+        "dynamicInlineExpected": [
+          ["漢字", "かんじ"]
+        ],
         "updatedTitle": "日本語の動的タイトル",
         "titleStatus": "Updated (see tab title)",
         "dynamicExcluded": {
@@ -186,6 +194,11 @@
         const p = document.createElement("p");
         p.textContent = fixtureData.dynamicText;
         document.getElementById("dynamic").append(p);
+      });
+
+      document.getElementById("update-dynamic-inline").addEventListener("click", () => {
+        const span = document.getElementById("dynamic-inline-text");
+        if (span && span.firstChild) span.firstChild.data = fixtureData.dynamicInlineText;
       });
 
       document.getElementById("update-excluded").addEventListener("click", () => {

@@ -32,7 +32,7 @@ Product:
 - [x] Add compact, comfortable, and large reading style presets backed by CSS variables ([spec](specs/017-reading-style-presets.md))
 - [x] Support vertical-writing (`writing-mode: vertical-rl`) pages with readable ruby placement ([spec](specs/018-vertical-writing.md))
 - [x] Improve inline boundary handling for punctuation, parentheses, links, and mixed kanji/kana text, with tests ([spec](specs/020-inline-boundary-handling.md))
-- [ ] Fix any double-annotation, page-lag, or missed-node cases found
+- [x] Fix any double-annotation, page-lag, or missed-node cases found ([spec](specs/021-annotation-reliability.md))
 - [x] Add a repeatable real-Firefox browser smoke test for the built extension ([spec](specs/006-browser-e2e-smoke.md))
 
 Pi practice:

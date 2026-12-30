@@ -4,6 +4,15 @@ import { createPageObserver } from "../../src/dom/observer";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
 
 const dictionary: Record<string, [string, string | undefined][]> = {
+  "これは漢字のテストです。": [
+    ["これ", "コレ"],
+    ["は", "ハ"],
+    ["漢字", "カンジ"],
+    ["の", "ノ"],
+    ["テスト", "テスト"],
+    ["です", "デス"],
+    ["。", "。"],
+  ],
   漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
@@ -66,6 +75,77 @@ describe("page observer", () => {
     const ruby = document.querySelector("ruby");
     expect(ruby?.firstChild?.textContent).toBe("漢字");
     expect(ruby?.querySelector("rt")?.textContent).toBe("かんじ");
+    observer.stop();
+  });
+
+  it("uses full inline context for characterData changes inside inline elements", async () => {
+    document.body.innerHTML = "<p id='target'>これは<span id='mid'>ひらがな</span>です。</p>";
+    const annotator = createAnnotator(async () => fakeTokenizer());
+    await annotator.processRoots([document.body]);
+    const mid = document.getElementById("mid")!;
+    const text = mid.firstChild;
+    if (!(text instanceof Text)) throw new Error("expected text node");
+
+    const observer = createPageObserver((roots) => annotator.processRoots(roots));
+    observer.start();
+    text.data = "漢字のテスト";
+    await vi.advanceTimersByTimeAsync(250);
+
+    const ruby = document.querySelector("ruby.ygana-ruby");
+    expect(ruby?.firstChild?.textContent).toBe("漢字");
+    expect(ruby?.querySelector("rt")?.textContent).toBe("かんじ");
+    observer.stop();
+  });
+
+  it("ignores mutations made only by Ygana-owned nodes", async () => {
+    document.body.innerHTML = "<p>漢字のテスト</p>";
+    const annotator = createAnnotator(async () => fakeTokenizer());
+    const processRoots = vi.fn((roots: Node[]) => annotator.processRoots(roots));
+    const observer = createPageObserver(processRoots, {
+      isOwnedNode: (node) => annotator.isOwnedNode(node),
+    });
+    observer.start();
+
+    await annotator.processRoots([document.body]);
+    expect(document.querySelector("ruby.ygana-ruby")).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(processRoots).not.toHaveBeenCalled();
+
+    const added = document.createElement("p");
+    added.textContent = "漢字のテスト";
+    document.body.append(added);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(processRoots).toHaveBeenCalledTimes(1);
+    expect(processRoots.mock.calls[0]?.[0]).toEqual([added]);
+    observer.stop();
+  });
+
+  it("keeps page mutations received during a flush", async () => {
+    let resolveFirst = () => {};
+    const processRoots = vi.fn(
+      (_roots: Node[]) =>
+        new Promise<void>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const observer = createPageObserver(processRoots);
+    observer.start();
+
+    const first = document.createElement("p");
+    first.textContent = "first";
+    document.body.append(first);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(processRoots).toHaveBeenCalledTimes(1);
+
+    const second = document.createElement("p");
+    second.textContent = "second";
+    document.body.append(second);
+    await vi.advanceTimersByTimeAsync(250);
+    resolveFirst();
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(processRoots).toHaveBeenCalledTimes(2);
+    expect(processRoots.mock.calls[1]?.[0]).toEqual([second]);
     observer.stop();
   });
 

@@ -120,7 +120,9 @@ export default defineContentScript({
       }
       tooltip.refresh();
     });
-    const observer = createPageObserver((roots) => processRoots(roots));
+    const observer = createPageObserver((roots) => processRoots(roots), {
+      isOwnedNode: (node) => annotator.isOwnedNode(node),
+    });
 
     const processRoots = (roots: Iterable<Node>) => {
       if (tokenizerFailed) tokenizerPromise = null;

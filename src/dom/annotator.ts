@@ -8,6 +8,7 @@ interface Annotator {
   processRoots(roots: Iterable<Node>): Promise<void>;
   removeAnnotations(root?: ParentNode): void;
   updateReadings(root?: ParentNode): void;
+  isOwnedNode(node: Node): boolean;
 }
 
 interface AnnotatorOptions {
@@ -98,6 +99,7 @@ export function createAnnotator(
   options: AnnotatorOptions = {},
 ): Annotator {
   const seen = new WeakMap<Text, string>();
+  const owned = new WeakSet<Node>();
   const isActive = options.isActive ?? (() => true);
   const getReadingScript = options.getReadingScript ?? (() => "hiragana");
 
@@ -106,9 +108,15 @@ export function createAnnotator(
     ruby.className = "ygana-ruby";
     ruby.setAttribute("tabindex", "0");
     if (word) ruby.setAttribute("data-ygana-word", word);
-    ruby.append(document.createTextNode(surface));
+    const surfaceText = document.createTextNode(surface);
     const rt = document.createElement("rt");
-    rt.textContent = reading;
+    const readingText = document.createTextNode(reading);
+    owned.add(ruby);
+    owned.add(surfaceText);
+    owned.add(rt);
+    owned.add(readingText);
+    ruby.append(surfaceText);
+    rt.append(readingText);
     ruby.append(rt);
     return ruby;
   }
@@ -162,13 +170,17 @@ export function createAnnotator(
       ? document.createElement("span")
       : null;
     const container: ParentNode = wrapper ?? fragment;
-    if (wrapper) wrapper.className = "ygana-run";
+    if (wrapper) {
+      wrapper.className = "ygana-run";
+      owned.add(wrapper);
+    }
     for (const segment of segments) {
       if (segment.kind === "ruby") {
         container.append(makeRuby(segment.text, segment.reading, segment.word));
       } else {
         const textNode = document.createTextNode(segment.text);
         seen.set(textNode, segment.text);
+        owned.add(textNode);
         container.append(textNode);
       }
     }
@@ -216,10 +228,51 @@ export function createAnnotator(
     }
   }
 
+  function expandRoot(root: Node): Node {
+    const isBlockRoot = (node: Node): node is Element =>
+      node.nodeType === Node.ELEMENT_NODE && isBlockBoundary(node as Element);
+    if (root.nodeType === Node.TEXT_NODE) {
+      let element = root.parentElement;
+      while (element && !isBlockBoundary(element) && element.parentElement) {
+        element = element.parentElement;
+      }
+      return element ?? root;
+    }
+    if (root.nodeType === Node.ELEMENT_NODE) {
+      if (isBlockRoot(root)) return root;
+      let ancestor = root.parentElement;
+      while (ancestor && !isBlockBoundary(ancestor) && ancestor.parentElement) {
+        ancestor = ancestor.parentElement;
+      }
+      return ancestor ?? root;
+    }
+    return root;
+  }
+
+  function normalizeRoots(roots: Iterable<Node>): Node[] {
+    const expanded: Node[] = [];
+    const unique = new Set<Node>();
+    for (const root of roots) {
+      if (isExcluded(root)) continue;
+      const candidate = expandRoot(root);
+      if (unique.has(candidate)) continue;
+      unique.add(candidate);
+      expanded.push(candidate);
+    }
+    return expanded.filter(
+      (root) => !expanded.some((other) => other !== root && other.contains(root)),
+    );
+  }
+
   async function processRoots(roots: Iterable<Node>): Promise<void> {
     const groups: Text[][] = [];
-    for (const root of roots) {
-      for (const group of collectGroups(root)) groups.push(group);
+    const scheduled = new Set<Text>();
+    for (const root of normalizeRoots(roots)) {
+      for (const group of collectGroups(root)) {
+        if (group.some((node) => scheduled.has(node))) continue;
+        for (const node of group) scheduled.add(node);
+        groups.push(group);
+      }
     }
     for (const group of groups) {
       try {
@@ -263,5 +316,10 @@ export function createAnnotator(
     }
   }
 
-  return { processRoots, removeAnnotations, updateReadings };
+  return {
+    processRoots,
+    removeAnnotations,
+    updateReadings,
+    isOwnedNode: (node) => owned.has(node),
+  };
 }

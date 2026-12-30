@@ -93,6 +93,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     staticText,
     staticExpected,
     staticKatakanaExpected,
+    inlineBoundaryText,
+    inlineBoundaryExpected,
     flexNoticeText,
     tightLinesText,
     tightPlainText,
@@ -143,6 +145,35 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(staticState.rtColor, "rgb(0, 82, 163)", "default light reading color");
   assert.equal(staticState.rtBackground, "rgb(255, 255, 255)", "reading background");
   assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
+  const inlineBoundaryState = await page.waitForState(
+    "inline boundary annotations",
+    "#inline-boundary",
+    inlineBoundaryExpected,
+  );
+  assert.deepEqual(inlineBoundaryState.pairs, inlineBoundaryExpected, "inline boundary readings");
+  assert.equal(inlineBoundaryState.baseText, inlineBoundaryText, "inline boundary base text");
+  assert.equal(
+    inlineBoundaryState.rubyCount,
+    inlineBoundaryExpected.length,
+    "inline boundary ruby count",
+  );
+  const inlineBoundaryLink = await client.execute(`
+    const link = document.querySelector("#inline-boundary a");
+    return {
+      text: link?.textContent ?? null,
+      href: link?.getAttribute("href") ?? null,
+      rubyCount: link?.querySelectorAll("ruby.ygana-ruby").length ?? 0,
+      hasPunctuationSpan: [...document.querySelectorAll("#inline-boundary span")].some(
+        (node) => node.textContent === "、",
+      ),
+    };
+  `);
+  assert.deepEqual(
+    inlineBoundaryLink,
+    { text: "天気てんき", href: "#inline-boundary", rubyCount: 1, hasPunctuationSpan: true },
+    "inline boundary punctuation and link",
+  );
+
   const defaultHoverState = await client.execute(`
     const ruby = document.querySelector("#static ruby.ygana-ruby");
     const rt = ruby?.querySelector("rt");

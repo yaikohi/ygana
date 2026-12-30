@@ -4,6 +4,8 @@ import type { ReadingScript } from "../../src/core/appearance";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
 import { createAnnotator } from "../../src/dom/annotator";
 
+let tokenizeInputs: string[] = [];
+
 const dictionary: Record<string, [string, string | undefined][]> = {
   "今日はいい天気ですね。": [
     ["今日", "キョウ"],
@@ -24,6 +26,50 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
+  "今日は、天気ですね。": [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+    ["、", "、"],
+    ["天気", "テンキ"],
+    ["です", "デス"],
+    ["ね", "ネ"],
+    ["。", "。"],
+  ],
+  "今日はABC 天気ですね。": [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+    ["ABC", "ABC"],
+    [" ", " "],
+    ["天気", "テンキ"],
+    ["です", "デス"],
+    ["ね", "ネ"],
+    ["。", "。"],
+  ],
+  "今日は（天気）ですね。": [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+    ["（", "（"],
+    ["天気", "テンキ"],
+    ["）", "）"],
+    ["です", "デス"],
+    ["ね", "ネ"],
+    ["。", "。"],
+  ],
+  "今日は天気ですね。": [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+    ["天気", "テンキ"],
+    ["です", "デス"],
+    ["ね", "ネ"],
+    ["。", "。"],
+  ],
+  今日は人気のテスト: [
+    ["今日", "キョウ"],
+    ["は", "ハ"],
+    ["人気", "ニンキ"],
+    ["の", "ノ"],
+    ["テスト", "テスト"],
+  ],
   漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
@@ -40,6 +86,7 @@ const dictionary: Record<string, [string, string | undefined][]> = {
 function fakeTokenizer(): JapaneseTokenizer {
   return {
     tokenize(text: string): readonly Token[] {
+      tokenizeInputs.push(text);
       const entry = dictionary[text];
       if (!entry) throw new Error(`unexpected tokenize input: ${text}`);
       return entry.map(([surface_form, reading]) => ({ surface_form, reading }));
@@ -62,6 +109,7 @@ function baseText(element: Element): string {
 describe("annotator", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
+    tokenizeInputs = [];
   });
 
   it("annotates kanji text nodes with ruby", async () => {
@@ -159,6 +207,66 @@ describe("annotator", () => {
     const rubies = [...document.querySelectorAll("ruby")];
     expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
     expect(rubies.map((r) => r.querySelector("rt")?.textContent)).toEqual(["きょう", "てんき"]);
+  });
+
+  it("includes punctuation-only inline nodes in tokenization context", async () => {
+    document.body.innerHTML = "<p id='target'>今日は<span>、</span>天気ですね。</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(rubies.map((r) => r.querySelector("rt")?.textContent)).toEqual(["きょう", "てんき"]);
+    expect(baseText(document.getElementById("target")!)).toBe("今日は、天気ですね。");
+    expect(document.querySelector("p span")?.textContent).toBe("、");
+    expect(tokenizeInputs).toEqual(["今日は、天気ですね。"]);
+  });
+
+  it("includes parenthesis-only inline nodes in tokenization context", async () => {
+    document.body.innerHTML =
+      "<p id='target'>今日は<span>（</span><span>天気</span><span>）</span>ですね。</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(rubies.map((r) => r.querySelector("rt")?.textContent)).toEqual(["きょう", "てんき"]);
+    const clone = document.getElementById("target")!.cloneNode(true) as Element;
+    clone.querySelectorAll("rt").forEach((rt) => rt.remove());
+    expect(clone.textContent).toBe("今日は（天気）ですね。");
+    expect(tokenizeInputs).toEqual(["今日は（天気）ですね。"]);
+  });
+
+  it("includes Latin and whitespace inline nodes in tokenization context", async () => {
+    document.body.innerHTML = "<p id='target'>今日は<span>ABC </span>天気ですね。</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(rubies.map((r) => r.querySelector("rt")?.textContent)).toEqual(["きょう", "てんき"]);
+    expect(baseText(document.getElementById("target")!)).toBe("今日はABC 天気ですね。");
+    expect(tokenizeInputs).toEqual(["今日はABC 天気ですね。"]);
+  });
+
+  it("annotates link text without crossing its inline boundary", async () => {
+    document.body.innerHTML = "<p id='target'>今日は<a href='#'>天気</a>ですね。</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(document.querySelector("a")?.querySelector("ruby.ygana-ruby")?.textContent).toBe(
+      "天気てんき",
+    );
+    const clone = document.getElementById("target")!.cloneNode(true) as Element;
+    clone.querySelectorAll("rt").forEach((rt) => rt.remove());
+    expect(clone.textContent).toBe("今日は天気ですね。");
+  });
+
+  it("does not split a cross-node token while annotating independent tokens", async () => {
+    document.body.innerHTML = "<p id='target'>今日は<span>人</span><span>気</span>のテスト</p>";
+    await setup().processRoots([document.body]);
+
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日"]);
+    expect(baseText(document.getElementById("target")!)).toBe("今日は人気のテスト");
   });
 
   it("breaks groups at excluded elements", async () => {

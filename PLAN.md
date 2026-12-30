@@ -24,7 +24,7 @@ Pi practice learned: project `AGENTS.md`, small verified slice, commit hygiene, 
 ## Phase 1 — Verify in Firefox and tune rendering
 
 Product:
-- [ ] Run `task serve` + `task dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
+- [x] Run `task serve` + `task dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
 - [x] Add natural line spacing so furigana readings do not overlap the line above ([spec](specs/012-line-spacing.md))

@@ -1,6 +1,6 @@
 # Cut a release
 
-Releases use Semantic Versioning with `package.json` as the version source and `vX.Y.Z` Git tags. Prepare the version on a branch, merge it through a pull request after the required `check` job passes, then create and push the annotated `vX.Y.Z` tag from the merged `main`. Pushing a version-matching tag starts the GitHub Release workflow, which validates the release, runs checks, packages artifacts, signs the extension through AMO unlisted, and publishes the GitHub Release.
+Releases use Semantic Versioning with `package.json` as the version source and `vX.Y.Z` Git tags. Prepare the version on a branch, merge it through a pull request after the required `check` job passes, then create and push the annotated `vX.Y.Z` tag from the merged `main`. Pushing a version-matching tag starts the GitHub Release workflow, which validates the release, runs checks, packages artifacts, signs the extension through AMO unlisted, and publishes the GitHub Release. Signing and GitHub Release publication remain Firefox-only; Chrome builds and the Chrome zip are local and CI artifacts, not signed release files.
 
 ## Prerequisites
 
@@ -51,7 +51,7 @@ task verify:artifact
 task release:notes
 ```
 
-`release:validate` checks that `package.json`, the optional tag, and `CHANGELOG.md` agree. `task check` runs typecheck, Oxlint, Oxfmt format checking, tests, build, `web-ext lint`, and fallow dead-code checks. `task e2e` runs the headless Firefox smoke test. `task package` builds and checks the unsigned archive's manifest version, required files, and checksums. `task verify:artifact` re-verifies the packaged artifacts and regenerates checksums. `task release:notes` writes `.output/release-notes.md`.
+`release:validate` checks that `package.json`, the optional tag, and `CHANGELOG.md` agree. `task check` runs typecheck, Oxlint, Oxfmt format checking, tests, the Firefox build, `web-ext lint`, Chrome package build/verification, and fallow dead-code checks. `task e2e` runs the headless Firefox smoke test. `task package` builds and checks the unsigned Firefox archive's manifest version, required files, and checksums. `task verify:artifact` re-verifies the packaged Firefox artifacts and regenerates checksums. `task release:notes` writes `.output/release-notes.md`. Chrome packaging is verified by `task check` (or explicitly with `task package:chrome`) and is not part of the signed GitHub Release.
 
 To test AMO signing locally, export `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in your shell and run:
 
@@ -78,7 +78,7 @@ The tag push triggers `.github/workflows/release.yml`. It:
 1. Validates that the tag, `package.json` version, and `CHANGELOG.md` section match.
 2. Runs `task check`, `task e2e`, `task package`, and `task release:notes`.
 3. Signs `.output/firefox-mv3/` with `web-ext sign --channel unlisted` using the repository secrets.
-4. Creates or updates the GitHub Release for the tag and uploads the unsigned Firefox zip, signed `.xpi`, source archive, and `SHA256SUMS`.
+4. Creates or updates the GitHub Release for the tag and uploads the unsigned Firefox zip, signed `.xpi`, source archive, and `SHA256SUMS`. The generated Chrome zip is not uploaded to the GitHub Release.
 
 If the release already exists because the release skill created it, the workflow updates its notes and uploads the artifacts with `--clobber`.
 

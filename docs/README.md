@@ -3,6 +3,7 @@
 - Tutorials
   - [Save words while reading and import them into Anki](tutorial/save-words-to-anki.md)
 - How-to guides
+  - [Install Ygana in Chrome](how-to/install-in-chrome.md)
   - [Install, update, or uninstall from a release](how-to/install-from-release.md)
   - [Cut a release](how-to/cut-a-release.md)
   - [Disable Ygana on a site](how-to/disable-a-site.md)

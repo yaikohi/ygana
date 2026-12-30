@@ -7,8 +7,12 @@
   "scripts": {
     "postinstall": "wxt prepare",
     "dev": "wxt -b firefox",
+    "dev:chrome": "wxt -b chrome",
     "build": "wxt build -b firefox",
+    "build:chrome": "wxt build -b chrome",
     "zip": "wxt zip -b firefox",
+    "zip:chrome": "node scripts/package-chrome.mjs",
+    "package:chrome": "npm run zip:chrome && node scripts/verify-artifact.mjs chrome",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test": "vitest run",
     "lint:code": "oxlint src tests scripts modules wxt.config.ts vitest.config.ts",
@@ -16,7 +20,7 @@
     "format:check": "oxfmt --check src tests scripts modules wxt.config.ts vitest.config.ts tsconfig.json Taskfile.yml package.json .oxlintrc.json .oxfmtrc.json .fallowrc.json",
     "dead-code": "fallow dead-code --no-cache",
     "lint": "npm run build && web-ext lint --source-dir .output/firefox-mv3",
-    "check": "npm run typecheck && npm run lint:code && npm run format:check && npm run test && npm run lint && npm run dead-code",
+    "check": "npm run typecheck && npm run lint:code && npm run format:check && npm run test && npm run lint && npm run package:chrome && npm run dead-code",
     "e2e": "node scripts/e2e.mjs",
     "serve": "node scripts/serve.mjs"
   },

@@ -23,6 +23,7 @@ jobs:
           name: ygana-firefox-${{ github.sha }}
           path: |
             .output/ygana-firefox-*-firefox.zip
+            .output/ygana-*-chrome.zip
             .output/ygana-firefox-*-sources.zip
             .output/SHA256SUMS
           if-no-files-found: error

@@ -43,19 +43,19 @@ describe("background entrypoint", () => {
     const otherTab = await fakeBrowser.tabs.create({ url: "https://gist.github.com/c" });
 
     const responses = await Promise.all([
-      fakeBrowser.runtime.onMessage.trigger(
-        { type: SITE_SET_MESSAGE, hostname: "github.com", enabled: false },
-        {},
-        () => {},
-      ),
-      fakeBrowser.runtime.onMessage.trigger(
-        { type: SITE_SET_MESSAGE, hostname: "github.com", enabled: true },
-        {},
-        () => {},
-      ),
+      fakeBrowser.runtime.sendMessage({
+        type: SITE_SET_MESSAGE,
+        hostname: "github.com",
+        enabled: false,
+      }),
+      fakeBrowser.runtime.sendMessage({
+        type: SITE_SET_MESSAGE,
+        hostname: "github.com",
+        enabled: true,
+      }),
     ]);
 
-    expect(responses).toEqual([[{ enabled: false }], [{ enabled: true }]]);
+    expect(responses).toEqual([{ enabled: false }, { enabled: true }]);
     expect((await fakeBrowser.storage.local.get(SITE_OVERRIDES_KEY))[SITE_OVERRIDES_KEY]).toEqual({
       "github.com": true,
     });
@@ -83,13 +83,13 @@ describe("background entrypoint", () => {
     const secondTab = await fakeBrowser.tabs.create({ url: "https://github.com/b" });
     const otherTab = await fakeBrowser.tabs.create({ url: "https://gist.github.com/c" });
 
-    const responses = await fakeBrowser.runtime.onMessage.trigger(
-      { type: SITE_SET_MESSAGE, hostname: "github.com", enabled: false },
-      {},
-      () => {},
-    );
+    const response = await fakeBrowser.runtime.sendMessage({
+      type: SITE_SET_MESSAGE,
+      hostname: "github.com",
+      enabled: false,
+    });
 
-    expect(responses).toEqual([{ enabled: false }]);
+    expect(response).toEqual({ enabled: false });
     expect((await fakeBrowser.storage.local.get(SITE_OVERRIDES_KEY))[SITE_OVERRIDES_KEY]).toEqual({
       "github.com": false,
     });

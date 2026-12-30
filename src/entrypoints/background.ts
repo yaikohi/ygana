@@ -101,11 +101,13 @@ export default defineBackground(() => {
     return undefined;
   });
 
-  browser.runtime.onMessage.addListener((message) => {
-    if (!isSiteSetMessage(message)) return;
-    return enqueueToggle(() => setSiteEnabled(message.hostname, message.enabled)).then(() => ({
-      enabled: message.enabled,
-    }));
+  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    if (!isSiteSetMessage(message)) return undefined;
+    void enqueueToggle(() => setSiteEnabled(message.hostname, message.enabled)).then(
+      () => sendResponse({ enabled: message.enabled }),
+      () => sendResponse({ error: true }),
+    );
+    return true;
   });
 
   void refreshActiveTab().catch((err) => console.warn("[ygana]", err));

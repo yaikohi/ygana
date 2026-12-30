@@ -8,15 +8,18 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 
 | Task | Purpose |
 | --- | --- |
-| `task check` | Run typecheck, Oxlint code lint, Oxfmt format check, tests, Firefox build, `web-ext lint`, and fallow dead-code check; fast and Firefox-free. |
+| `task check` | Run typecheck, Oxlint code lint, Oxfmt format check, tests, Firefox build, `web-ext lint`, Chrome package build/verification, and fallow dead-code check; fast and browser-free. |
 | `task e2e` | Build the extension, start the local fixture server, run headless Firefox smoke checks against the temporary add-on, and clean up. |
 | `task build` | Build Firefox output into `.output/firefox-mv3/`. |
+| `task build:chrome` | Build Chrome output into `.output/chrome-mv3/`. |
 | `task package` | Run `wxt zip` and verify the Firefox archives, manifest, and checksums. Alias: `task zip`. |
+| `task package:chrome` | Build, zip, and verify the Chrome archive without requiring a browser. |
 | `task verify:artifact` | Verify existing Firefox artifacts and regenerate `.output/SHA256SUMS`. |
 | `task sign` | Package, sign the Firefox extension with AMO unlisted, copy the signed `.xpi`, and verify checksums. |
 | `task release:validate` | Validate `package.json` version, an optional tag, and the matching `CHANGELOG.md` section. |
 | `task release:notes` | Extract the current version's changelog section to `.output/release-notes.md`. |
 | `task dev` | Run WXT Firefox development mode with reload. |
+| `task dev:chrome` | Run WXT Chrome development mode with reload. |
 | `task install` | Build and install Ygana temporarily into your default Firefox profile (close Firefox first). |
 | `task serve` | Serve `fixtures/test.html` at `/test.html` on port 8765. |
 | `task test` | Run Vitest. |
@@ -25,11 +28,11 @@ This page is the reference for local tasks, CI workflows, release artifacts, and
 | `task format` | Format `src/`, `tests/`, `scripts/`, `modules/`, and the config files with Oxfmt in place. |
 | `task format:check` | Check formatting with Oxfmt and fail on drift without changing files. |
 | `task dead-code` | Run fallow dead-code over the repository, including `src/`, `tests/`, `scripts/`, and `modules/`. |
-| `task lint` | Build and run `web-ext lint` on `.output/firefox-mv3/`. |
+| `task lint` | Build and run Firefox-only `web-ext lint` on `.output/firefox-mv3/`. |
 
-`task check` runs TypeScript typechecking, Oxlint code linting, Oxfmt format checking, Vitest, the Firefox build, `web-ext lint`, and fallow dead-code checks. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency. `task verify:artifact` requires `unzip`. `task install` launches Firefox directly with your existing default profile and installs the unpacked build as a temporary add-on over Marionette; close Firefox before running it, or set `FIREFOX_PROFILE=/path/to/profile`. It requires local port 2828 to be free. The add-on is removed when Firefox exits, so rerun the task after closing the browser.
+`task check` runs TypeScript typechecking, Oxlint code linting, Oxfmt format checking, Vitest, the Firefox build, `web-ext lint`, the Chrome package build and verification, and fallow dead-code checks. `web-ext lint` is Firefox-only and reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency. The Chrome build is verified from its generated manifest and archive without needing a Chrome binary. `task verify:artifact` requires `unzip`. `task install` launches Firefox directly with your existing default profile and installs the unpacked build as a temporary add-on over Marionette; close Firefox before running it, or set `FIREFOX_PROFILE=/path/to/profile`. It requires local port 2828 to be free. The add-on is removed when Firefox exits, so rerun the task after closing the browser.
 
-`task e2e` requires a headless-capable Firefox executable on `PATH`; set `FIREFOX=/path/to/firefox` to use another binary. It builds `.output/firefox-mv3/`, starts the local fixture server on a free port, installs the unpacked extension as a temporary add-on, and checks static/dynamic/SPA annotations with the bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltips with the bundled JMdict and KANJIDIC2 payloads, excluded regions and title, uncaught page/extension errors, and options persistence and live updates including hover-only mode and individual-kanji visibility. The fixture and its shared fixture data live in `fixtures/test.html`; the harness under `scripts/e2e/` separates browser/server lifecycle from scenario checks, and `scripts/e2e.mjs` is the CLI entry. It exits nonzero with a failure message when a check or error assertion fails, and cleans up Firefox, the server, and the temporary profile afterward. `task e2e` does not replace `task check`; visual styling and layout remain manual Firefox checks.
+`task e2e` requires a headless-capable Firefox executable on `PATH`; set `FIREFOX=/path/to/firefox` to use another binary. It builds `.output/firefox-mv3/`, starts the local fixture server on a free port, installs the unpacked extension as a temporary add-on, and checks static/dynamic/SPA annotations with the bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltips with the bundled JMdict and KANJIDIC2 payloads, excluded regions and title, uncaught page/extension errors, and options persistence and live updates including hover-only mode and individual-kanji visibility. The fixture and its shared fixture data live in `fixtures/test.html`; the harness under `scripts/e2e/` separates browser/server lifecycle from scenario checks, and `scripts/e2e.mjs` is the CLI entry. It exits nonzero with a failure message when a check or error assertion fails, and cleans up Firefox, the server, and the temporary profile afterward. `task e2e` is Firefox-only and does not replace `task check`; Chrome compatibility is checked manually in Chrome 120+ for browser-related changes, and visual styling and layout remain manual browser checks.
 
 ### Formatting, linting, and dead code
 
@@ -44,13 +47,15 @@ All artifacts are written under `.output/`. This table is the canonical list of 
 | Artifact | Producer | Meaning |
 | --- | --- | --- |
 | `.output/firefox-mv3/` | WXT build tasks | Unpacked Firefox MV3 extension with the bundled kuromoji dictionary, KANJIDIC2 and JMdict payloads, and dictionary notices. |
+| `.output/chrome-mv3/` | `task build:chrome` / `task package:chrome` | Unpacked Chrome MV3 extension with no Gecko-only manifest fields and the same dictionaries, notices, permissions, and web-accessible resources as Firefox. |
 | `.output/ygana-firefox-<version>-firefox.zip` | `wxt zip` / `task package` | Unsigned Firefox build archive uploaded by CI. |
+| `.output/ygana-<version>-chrome.zip` | `task package:chrome` | Verified unsigned Chrome build archive uploaded by CI; not a signed GitHub Release file yet. |
 | `.output/ygana-firefox-<version>-sources.zip` | `wxt zip` / `task package` | Source archive for AMO source review. |
 | `.output/ygana-firefox-<version>-firefox.xpi` | `task sign` / Release workflow | AMO-unlisted-signed extension for permanent installation. |
 | `.output/SHA256SUMS` | `task verify:artifact` | SHA-256 checksums for the Firefox zip, sources zip, and signed `.xpi` when present. |
 | `.output/release-notes.md` | `task release:notes` | Changelog section for the current version. |
 
-`SHA256SUMS` lines use the standard `sha256sum` format, so verify downloaded release files with `sha256sum -c SHA256SUMS` from the directory containing the artifacts.
+`SHA256SUMS` lines use the standard `sha256sum` format, so verify downloaded release files with `sha256sum -c SHA256SUMS` from the directory containing the artifacts. `task package:chrome` validates the Chrome manifest and archive contents without writing `SHA256SUMS`; Firefox release checksums and artifacts are unchanged.
 
 ## Versioning and release tags
 
@@ -68,18 +73,18 @@ Runs on pull requests and pushes to `main`:
 
 1. Checkout and install the pinned Node and Task toolchain with `mise`.
 2. Install dependencies with `npm ci`.
-3. Run `task check` (typecheck, Oxlint, Oxfmt format check, tests, Firefox build, `web-ext lint`, and fallow dead code).
+3. Run `task check` (typecheck, Oxlint, Oxfmt format check, tests, Firefox build, `web-ext lint`, Chrome package build/verification, and fallow dead code).
 4. Run `task e2e` in the required `check` job on `ubuntu-latest` (which provides Firefox), failing the job if the smoke test fails.
 5. Run `task package`.
-6. Upload the Firefox zip, sources zip, and `SHA256SUMS` as a workflow artifact.
+6. Upload the Firefox zip, Chrome zip, sources zip, and `SHA256SUMS` as a workflow artifact.
 
 ### `release.yml`
 
-Runs on `v*` tag pushes with `contents: write` permissions:
+Runs on `v*` tag pushes with `contents: write` permissions and publishes Firefox release artifacts only:
 
 1. Validate the tag and `CHANGELOG.md` with `TAG="${GITHUB_REF_NAME}" task release:validate`.
 2. Run `task check`, `task e2e`, `task package`, and `task release:notes`.
 3. Run `task sign` with `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` repository secrets.
 4. Create or update the GitHub Release for the tag and upload the Firefox zip, signed `.xpi`, sources zip, and `SHA256SUMS`.
 
-Signing is unlisted (`--channel unlisted`); the workflow uploads the source archive for AMO review. No release is published if validation, checks, packaging, or signing fails.
+Signing is unlisted (`--channel unlisted`); the workflow uploads the source archive for AMO review. The release workflow and AMO signing remain Firefox-only; the Chrome zip is built and verified by checks and CI but is not signed or uploaded as a GitHub Release asset. No release is published if validation, checks, packaging, or signing fails.

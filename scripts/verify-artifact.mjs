@@ -15,13 +15,20 @@ if (typeof version !== "string" || !semver.test(version)) {
 }
 
 const outputDir = join(root, ".output");
-const extensionZip = join(outputDir, `ygana-firefox-${version}-firefox.zip`);
+const target = process.argv[2] ?? "firefox";
+const chrome = target === "chrome";
+if (!chrome && target !== "firefox") fail(`Unknown artifact target: ${target}`);
+const extensionZip = join(
+  outputDir,
+  chrome ? `ygana-${version}-chrome.zip` : `ygana-firefox-${version}-firefox.zip`,
+);
 const sourcesZip = join(outputDir, `ygana-firefox-${version}-sources.zip`);
 const signedXpi = join(outputDir, `ygana-firefox-${version}-firefox.xpi`);
 
-for (const file of [extensionZip, sourcesZip]) {
+const requiredArtifacts = chrome ? [extensionZip] : [extensionZip, sourcesZip];
+for (const file of requiredArtifacts) {
   if (!existsSync(file)) {
-    console.error(`Missing artifact: ${file}. Run task package first.`);
+    console.error(`Missing artifact: ${file}. Run task package${chrome ? ":chrome" : ""} first.`);
     process.exit(1);
   }
 }
@@ -65,7 +72,8 @@ function fail(message) {
 }
 
 const manifest = JSON.parse(unzipEntry(extensionZip, "manifest.json"));
-for (const error of findManifestErrors(manifest, version)) fail(error);
+for (const error of findManifestErrors(manifest, version, chrome ? "chrome" : "firefox"))
+  fail(error);
 
 const extensionEntries = new Set(unzipList(extensionZip));
 for (const required of [
@@ -112,26 +120,6 @@ for (const required of ["JMdict", "EDRDG", "CC BY-SA 4.0"]) {
   }
 }
 
-const sourceManifest = JSON.parse(unzipEntry(sourcesZip, "package.json"));
-if (sourceManifest.version !== version) {
-  fail(`Sources package.json version ${sourceManifest.version} does not match ${version}`);
-}
-
-const sourceEntries = new Set(unzipList(sourcesZip));
-for (const required of ["package.json", "LICENSE", "AGENTS.md", "src/entrypoints/content.ts"]) {
-  if (!sourceEntries.has(required)) fail(`Sources zip is missing ${required}`);
-}
-
-const checksumFiles = [extensionZip, sourcesZip];
-if (existsSync(signedXpi)) checksumFiles.push(signedXpi);
-
-const checksumLines = checksumFiles.map((file) => {
-  const hash = createHash("sha256").update(readFileSync(file)).digest("hex");
-  return `${hash}  ${basename(file)}`;
-});
-const checksumPath = join(outputDir, "SHA256SUMS");
-writeFileSync(checksumPath, `${checksumLines.join("\n")}\n`);
-
 console.log(`Verified ${basename(extensionZip)} (manifest version ${manifest.version})`);
 console.log(
   `Verified bundled kanji dictionary payload (${dictionaryPayload.length} bytes; budget ${dictionaryBudget} bytes)`,
@@ -139,7 +127,32 @@ console.log(
 console.log(
   `Verified bundled word dictionary payload (${wordPayload.length} bytes; budget ${dictionaryBudget} bytes)`,
 );
-console.log(`Verified ${basename(sourcesZip)}`);
-if (existsSync(signedXpi)) console.log(`Included ${basename(signedXpi)} in checksums`);
-console.log(`Wrote ${checksumPath}`);
-for (const line of checksumLines) console.log(line);
+
+if (chrome) {
+  console.log("Verified Chrome manifest and runtime assets");
+} else {
+  const sourceManifest = JSON.parse(unzipEntry(sourcesZip, "package.json"));
+  if (sourceManifest.version !== version) {
+    fail(`Sources package.json version ${sourceManifest.version} does not match ${version}`);
+  }
+
+  const sourceEntries = new Set(unzipList(sourcesZip));
+  for (const required of ["package.json", "LICENSE", "AGENTS.md", "src/entrypoints/content.ts"]) {
+    if (!sourceEntries.has(required)) fail(`Sources zip is missing ${required}`);
+  }
+
+  const checksumFiles = [extensionZip, sourcesZip];
+  if (existsSync(signedXpi)) checksumFiles.push(signedXpi);
+
+  const checksumLines = checksumFiles.map((file) => {
+    const hash = createHash("sha256").update(readFileSync(file)).digest("hex");
+    return `${hash}  ${basename(file)}`;
+  });
+  const checksumPath = join(outputDir, "SHA256SUMS");
+  writeFileSync(checksumPath, `${checksumLines.join("\n")}\n`);
+
+  console.log(`Verified ${basename(sourcesZip)}`);
+  if (existsSync(signedXpi)) console.log(`Included ${basename(signedXpi)} in checksums`);
+  console.log(`Wrote ${checksumPath}`);
+  for (const line of checksumLines) console.log(line);
+}

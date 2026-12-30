@@ -8,10 +8,19 @@ describe("furigana line spacing CSS", () => {
   it("keeps Ygana ruby and readings in native ruby flow", () => {
     const rubyRule = css.match(/(?:^|\n)ruby\.ygana-ruby\s*\{([^}]*)\}/)?.[1] ?? "";
     const rtRule = css.match(/(?:^|\n)ruby\.ygana-ruby rt\s*\{([^}]*)\}/)?.[1] ?? "";
-    expect(rubyRule).toMatch(/display:\s*ruby/);
-    expect(rtRule).toMatch(/position:\s*static/);
+    expect(rubyRule).toMatch(/display:\s*ruby\s*!important/);
+    expect(rubyRule).toMatch(/ruby-position:\s*over\s*!important/);
+    expect(rubyRule).toMatch(/position:\s*static\s*!important/);
+    expect(rtRule).toMatch(/display:\s*ruby-text\s*!important/);
+    expect(rtRule).toMatch(/position:\s*static\s*!important/);
+    expect(rtRule).toMatch(/inset:\s*auto\s*!important/);
+    expect(rtRule).toMatch(/margin:\s*0 0 0\.3em\s*!important/);
+    expect(rtRule).toMatch(/transform:\s*none\s*!important/);
+    expect(rtRule).toMatch(/font-size:\s*0\.55em\s*!important/);
+    expect(rtRule).toMatch(/line-height:\s*1\s*!important/);
+    expect(rtRule).toMatch(/white-space:\s*nowrap\s*!important/);
     expect(rtRule).not.toMatch(/position:\s*absolute/);
-    expect(rtRule).not.toMatch(/(?:^|;)\s*(?:left|bottom|transform)\s*:/);
+    expect(rtRule).not.toMatch(/(?:^|;)\s*(?:left|bottom)\s*:/);
   });
 
   it("hides hover-only readings without removing their space", () => {
@@ -21,5 +30,13 @@ describe("furigana line spacing CSS", () => {
     expect(css).not.toMatch(
       /html\.ygana-hover-only ruby\.ygana-ruby[^{]*\{[^}]*display:\s*none/,
     );
+  });
+
+  it("underlines hovered and focused words with a dotted underline", () => {
+    expect(css).toMatch(
+      /ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-decoration:\s*underline/,
+    );
+    expect(css).toMatch(/ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-decoration-style:\s*dotted/);
+    expect(css).toMatch(/ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-underline-offset:/);
   });
 });

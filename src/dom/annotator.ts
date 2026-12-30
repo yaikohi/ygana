@@ -1,6 +1,6 @@
 import { planTextRun, type Segment } from "../core/annotate";
 import type { ReadingScript } from "../core/appearance";
-import { containsJapanese, containsKanji, toHiragana, toKatakana } from "../core/kanji";
+import { containsKanji, toHiragana, toKatakana } from "../core/kanji";
 import type { JapaneseTokenizer } from "../core/tokenizer";
 import { isExcluded } from "./excluded";
 
@@ -129,10 +129,8 @@ export function createAnnotator(
           flush();
           return;
         }
-        if (containsJapanese(text.nodeValue ?? "")) {
-          current ??= [];
-          current.push(text);
-        }
+        current ??= [];
+        current.push(text);
         return;
       }
       if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE)

@@ -77,6 +77,38 @@ describe("planTextRun", () => {
     ]);
   });
 
+  it("keeps punctuation-only and mixed inline nodes in the run", () => {
+    expect(
+      planTextRun(
+        ["今日は", "、", "ABC ", "天気ですね。"],
+        tokens(
+          ["今日", "キョウ"],
+          ["は", "ハ"],
+          ["、", "、"],
+          ["ABC", "ABC"],
+          [" ", " "],
+          ["天気", "テンキ"],
+          ["です", "デス"],
+          ["ね", "ネ"],
+          ["。", "。"],
+        ),
+      ),
+    ).toEqual([
+      [
+        { kind: "ruby", text: "今日", reading: "きょう" },
+        { kind: "text", text: "は" },
+      ],
+      null,
+      null,
+      [
+        { kind: "ruby", text: "天気", reading: "てんき" },
+        { kind: "text", text: "です" },
+        { kind: "text", text: "ね" },
+        { kind: "text", text: "。" },
+      ],
+    ]);
+  });
+
   it("does not split a token across text nodes into wrong rubies", () => {
     expect(planTextRun(["人", "気"], tokens(["人気", "ニンキ"]))).toEqual([null, null]);
   });

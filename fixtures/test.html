@@ -32,6 +32,7 @@
     <p>カタカナとひらがなだけの文はそのままです。</p>
     <p>Mixed English と 日本語 の文も大丈夫です。 😀</p>
     <p>食べる、飲む、行く、来る、見る、聞く。</p>
+    <p id="inline-boundary">今日は<span>、</span>（<a href="#inline-boundary">天気</a>）<span>ABC </span>ですね。</p>
 
     <section class="case">
       <h2>Flex notice layout</h2>
@@ -109,6 +110,11 @@
           ["私", "わたし"],
           ["日本語", "にほんご"],
           ["勉強", "べんきょう"]
+        ],
+        "inlineBoundaryText": "今日は、（天気）ABC ですね。",
+        "inlineBoundaryExpected": [
+          ["今日", "きょう"],
+          ["天気", "てんき"]
         ],
         "staticKatakanaExpected": [
           ["今日", "キョウ"],

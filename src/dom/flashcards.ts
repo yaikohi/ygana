@@ -78,6 +78,8 @@ export function mountFlashcards(
   let statusState: "idle" | "success" | "error" = "idle";
   let selectedListIds = new Set<string>();
   let duplicate: DuplicateState | null = null;
+  let duplicateFocusPending = false;
+  let duplicateKeyListenerAttached = false;
   let exportScope = "all";
   let idCounter = 0;
 
@@ -117,6 +119,24 @@ export function mountFlashcards(
     }
   };
 
+  const onDuplicateKeyDown = (event: KeyboardEvent): void => {
+    if (!duplicate || event.key !== "Escape") return;
+    event.preventDefault();
+    void resolveDuplicate("cancel");
+  };
+
+  const attachDuplicateKeyListener = (): void => {
+    if (duplicateKeyListenerAttached) return;
+    doc.addEventListener("keydown", onDuplicateKeyDown);
+    duplicateKeyListenerAttached = true;
+  };
+
+  const detachDuplicateKeyListener = (): void => {
+    if (!duplicateKeyListenerAttached) return;
+    doc.removeEventListener("keydown", onDuplicateKeyDown);
+    duplicateKeyListenerAttached = false;
+  };
+
   const handleSaveHistory = async (entry: HistoryEntry): Promise<void> => {
     const input = {
       word: entry.word,
@@ -138,6 +158,8 @@ export function mountFlashcards(
           input,
           listIds,
         };
+        duplicateFocusPending = true;
+        attachDuplicateKeyListener();
         setStatus("This word is already saved. Choose how to resolve it.", "idle");
       } else if (outcome.status === "created" || outcome.status === "saved") {
         setStatus("Saved to Flashcards.");
@@ -165,6 +187,7 @@ export function mountFlashcards(
       });
       state = outcome.state;
       duplicate = null;
+      detachDuplicateKeyListener();
       if (decision === "cancel") setStatus("Duplicate save cancelled.", "idle");
       else if (decision === "keep") setStatus("Kept the existing context.");
       else setStatus("Replaced the saved context.");
@@ -203,6 +226,7 @@ export function mountFlashcards(
         role: "dialog",
         "aria-modal": "true",
         "aria-label": "Word already saved",
+        tabindex: "-1",
       },
       el(doc, "h2", {}, "Word already saved"),
       el(
@@ -222,12 +246,6 @@ export function mountFlashcards(
       ),
       actions,
     );
-    dialog.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        void resolveDuplicate("cancel");
-      }
-    });
     return el(doc, "div", { class: "fc-dialog-backdrop" }, dialog);
   };
 
@@ -718,6 +736,13 @@ export function mountFlashcards(
     }
     if (surface === "manager") renderManager();
     else renderQuick();
+    if (duplicate && (duplicateFocusPending || !root.contains(doc.activeElement))) {
+      duplicateFocusPending = false;
+      const target =
+        root.querySelector<HTMLElement>('.fc-dialog [data-decision="keep"]') ??
+        root.querySelector<HTMLElement>(".fc-dialog");
+      target?.focus();
+    }
   };
 
   const load = async (): Promise<void> => {

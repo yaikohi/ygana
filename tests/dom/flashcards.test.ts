@@ -176,6 +176,32 @@ describe("flashcards surface", () => {
     expect(root).toBeDefined();
   });
 
+  it("focuses the duplicate dialog and cancels on Escape", async () => {
+    const { root, store } = setup("quick", {});
+    await store.saveWord({ ...lookup, hoveredAt: day, savedAt: day });
+    await store.recordLookup(
+      { ...lookup, sentence: "新しい文。", sourceTitle: "Other", sourceUrl: "https://other.example/" },
+      day + 86400_000,
+    );
+    const data = { [VOCABULARY_KEY]: await store.get() };
+    document.body.innerHTML = "";
+    const second = setup("quick", data);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    click(second.root.querySelector('.fc-history-item [data-action="save-history"]'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const dialog = second.root.querySelector(".fc-dialog");
+    expect(dialog).not.toBeNull();
+    expect(document.activeElement?.closest(".fc-dialog")).toBe(dialog);
+    expect(document.activeElement?.getAttribute("data-decision")).toBe("keep");
+
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(second.root.querySelector(".fc-dialog")).toBeNull();
+    expect((await second.store.get()).saved[0]?.sentence).toBe(lookup.sentence);
+    expect(root).toBeDefined();
+  });
+
   it("opens the full manager, exports TSV to the preview and download, and shows empty history", async () => {
     const { root, store, openManager, download } = setup("quick", {});
     await store.saveWord(

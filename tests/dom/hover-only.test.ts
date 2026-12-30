@@ -38,10 +38,12 @@ describe("hover-only display", () => {
     expect(css).toContain("visibility: visible");
   });
 
-  it("stacks readings above neighboring page content", () => {
+  it("keeps readings above base text with protected native ruby layout", () => {
     const css = readFileSync(resolve(process.cwd(), "src/styles/content.css"), "utf-8");
-    expect(css).toMatch(/ruby\.ygana-ruby\s*\{[^}]*z-index:\s*1/);
-    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*z-index:\s*1/);
-    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*background:\s*var\(--ygana-furigana-background/);
+    expect(css).toMatch(/ruby\.ygana-ruby\s*\{[^}]*display:\s*ruby\s*!important/);
+    expect(css).toMatch(/ruby\.ygana-ruby\s*\{[^}]*ruby-position:\s*over\s*!important/);
+    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*display:\s*ruby-text\s*!important/);
+    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*position:\s*static\s*!important/);
+    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*background:\s*var\(--ygana-furigana-background[^;]*!important/);
   });
 });

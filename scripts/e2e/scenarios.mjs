@@ -35,9 +35,13 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(staticState.rubyCount, staticExpected.length, "static paragraph ruby count");
   assert.equal(staticState.nestedRubyCount, 0, "static paragraph nested ruby");
   assert.equal(staticState.rubyDisplay, "ruby", "ruby display");
-  assert.equal(staticState.rubyZIndex, "1", "ruby stacking level");
+  assert.equal(staticState.rubyPosition, "over", "ruby position");
+  assert.equal(staticState.rtDisplay, "ruby-text", "reading display");
   assert.equal(staticState.rtPosition, "static", "reading position");
-  assert.equal(staticState.rtZIndex, "1", "reading stacking level");
+  assert.ok(
+    parseFloat(staticState.rtMarginBottom) > 0,
+    `reading base gap: ${staticState.rtMarginBottom}`,
+  );
   assert.equal(staticState.rtBackground, "rgb(255, 255, 255)", "reading background");
   assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
   const defaultHoverState = await client.execute(`
@@ -309,10 +313,10 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     const rtRect = rt.getBoundingClientRect();
     return {
       paragraphHeight: paragraphRect.height,
-      rubyTop: rubyRect.top,
-      rubyBottom: rubyRect.bottom,
-      rtTop: rtRect.top,
-      rtBottom: rtRect.bottom,
+      rubyTop: rubyRect.top - paragraphRect.top,
+      rubyBottom: rubyRect.bottom - paragraphRect.top,
+      rtTop: rtRect.top - paragraphRect.top,
+      rtBottom: rtRect.bottom - paragraphRect.top,
     };
   `;
   const tightHiddenLayout = await client.execute(tightLayoutScript);
@@ -329,14 +333,36 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `const rt = document.querySelector("#tight-second-line ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
     (visibility) => visibility === "visible",
   );
+  const focusedUnderline = await client.execute(`
+    const ruby = document.querySelector("#tight-second-line ruby.ygana-ruby");
+    return ruby
+      ? {
+          line: getComputedStyle(ruby).textDecorationLine,
+          style: getComputedStyle(ruby).textDecorationStyle,
+        }
+      : null;
+  `);
+  assert.equal(focusedUnderline?.line, "underline", "focused ruby underline");
+  assert.equal(focusedUnderline?.style, "dotted", "focused ruby dotted underline");
   const tightVisibleLayout = await client.execute(tightLayoutScript);
-  assert.deepEqual(tightVisibleLayout, tightHiddenLayout, "hover-only reveal shifts tight layout");
+  assert.ok(tightVisibleLayout, "visible tight layout available");
+  for (const key of Object.keys(tightHiddenLayout)) {
+    assert.ok(
+      Math.abs(tightVisibleLayout[key] - tightHiddenLayout[key]) < 0.1,
+      `hover-only reveal shifts tight layout ${key}: ${tightVisibleLayout[key]} vs ${tightHiddenLayout[key]}`,
+    );
+  }
   await client.execute(`document.querySelector("#tight-second-line ruby.ygana-ruby")?.blur(); return true;`);
   await page.waitFor(
     "tight hover-only reading hidden after blur",
     `const rt = document.querySelector("#tight-second-line ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
     (visibility) => visibility === "hidden",
   );
+  const blurredUnderline = await client.execute(`
+    const ruby = document.querySelector("#tight-second-line ruby.ygana-ruby");
+    return ruby ? getComputedStyle(ruby).textDecorationLine : null;
+  `);
+  assert.equal(blurredUnderline, "none", "blurred ruby underline");
 
   await client.execute(`document.getElementById("add").click(); return true;`);
   const dynamicState = await page.waitForState("dynamic annotations", "#dynamic p", dynamicExpected);

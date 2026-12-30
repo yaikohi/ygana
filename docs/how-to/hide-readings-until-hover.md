@@ -7,7 +7,7 @@ Ygana keeps furigana out of the way until you need a reading. By default, readin
    - You can also open `about:addons`, select **Ygana**, and choose **Preferences** (or **Options**), or open `about:debugging#/runtime/this-firefox`, find Ygana, and choose **Options**.
 2. Leave **Show readings only on hover or focus** checked (the default). Uncheck it to keep readings always visible. The **Preview** always shows readings even while they are hidden on web pages.
 3. Changes save automatically. Readings in open tabs update immediately without reloading, including annotations added later.
-4. Hover over an annotated word, or reach it with the Tab key, to reveal its reading. Moving the pointer away or moving keyboard focus away hides it again.
+4. Hover over an annotated word, or reach it with the Tab key, to reveal its reading and draw a dotted underline beneath the base word. Moving the pointer away or moving keyboard focus away hides the reading and removes the underline again.
 
 Keyboard focus reaches only Ygana's own annotations: Ygana makes its `<ruby class="ygana-ruby">` elements focusable with `tabindex="0"` in both normal and hover-only modes, while site-provided `<ruby>` elements are never modified and the base page text is unchanged. In hover-only mode, focusing an annotation also shows its hover dictionary tooltip; pressing Escape hides the tooltip without hiding a focused reading. Color and reading-script options continue to work with the mode. Hidden readings keep their reserved line space, so revealing one on hover or focus does not shift the page.
 

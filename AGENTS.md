@@ -20,6 +20,7 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `specs/` — one-page feature specs; template at `specs/000-template.md`; older completed specs are historical snapshots, not current setup guides
 - `wxt.config.ts` — WXT config and generated manifest metadata (do not add a static `manifest.json`)
 - `Taskfile.yml` and `mise.toml` — canonical local/CI task surface and pinned Node and Task versions
+- `.oxlintrc.json`, `.oxfmtrc.json`, `.fallowrc.json` — Oxlint rules, Oxfmt formatting, and fallow dead-code configuration; fallow entry points cover the WXT build modules and manual CLI scripts
 - `.github/workflows/` — GitHub Actions check, artifact upload, tag validation, AMO unlisted signing, and GitHub Release publication
 - `README.md`, `PLAN.md`, `CHANGELOG.md`, `LICENSE`, `AGENTS.md` — overview, roadmap, release history, license, and contributor rules
 - `~/projects/pi-workflows/` — shared prompt templates (`/feature`, `/implement-feature`, `/team-feature`), subagent roles, and the developer → auditor → merge-gate → integrator workflow; linked into `~/.pi/agent/` by duskfig
@@ -27,7 +28,7 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 ## Commands
 
 - `mise install` — install pinned Node and Task
-- `task check` — typecheck, tests, build, and lint; fast check without Firefox, used in CI and before commits
+- `task check` — typecheck, Oxlint code lint, Oxfmt format check, tests, Firefox build, `web-ext lint`, and fallow dead-code check; fast check without Firefox, used in CI and before commits
 - `task e2e` — build the extension and run the headless Firefox smoke test; requires Firefox (or `FIREFOX=/path/to/firefox`)
 - `task dev` — WXT dev mode for Firefox with reload-on-change
 - `task install` — build and install Ygana temporarily into your default Firefox profile; close Firefox first (or set `FIREFOX_PROFILE`)
@@ -37,6 +38,9 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 - `task sign` — package and sign with AMO unlisted; requires `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`
 - `task release:validate` — validate package version, optional `TAG`, and `CHANGELOG.md` entry
 - `task release:notes` — write the current changelog section to `.output/release-notes.md`
+- `task lint:code` — run Oxlint over `src/`, `tests/`, `scripts/`, `modules/`, and the TypeScript config files
+- `task format` / `task format:check` — format with Oxfmt in place or verify formatting without changes
+- `task dead-code` — run fallow dead-code over the repository, including `src/`, `tests/`, `scripts/`, and `modules/`
 - `task typecheck` / `task test` / `task lint` / `task serve` — individual development tasks
 - npm scripts remain available as implementation details; use Taskfile tasks in docs and CI
 
@@ -71,7 +75,9 @@ Create a page only when there is content, and keep each page in one quadrant.
 
 ## Verification
 
-Run `task check`. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. `task check` stays Firefox-free.
+Run `task check`. It runs TypeScript typechecking, Oxlint, Oxfmt format checking, Vitest, the Firefox build, `web-ext lint`, and fallow dead-code checks. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. `task check` stays Firefox-free.
+
+Formatting is enforced by Oxfmt: run `task format` after edits, and `task format:check` fails on drift. Keep formatter changes separate from logic changes. Fallow is enforced by `task dead-code`; when it reports unused files, exports, types, or dependencies, remove them. Add a narrow documented entry to `.fallowrc.json` only for real entry points or public boundaries (currently the WXT build modules, manual CLI scripts, and Marionette helper methods used through scripts); do not add blanket repository or directory ignores.
 
 When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltip loading the bundled payloads, tooltip Save/S-key/saved state and duplicate prompt, local vocabulary history/list/clear/export behavior, full-page Flashcards manager opening, exclusions and title, uncaught page/extension errors, options persistence and live updates including hover-only mode and individual-kanji visibility, and popup tabs/controls and the real popup site toggle across same-host tabs), and cleans up Firefox, the server, and the temporary profile.
 
@@ -92,6 +98,7 @@ When DOM/rendering, options, manifest, storage, or dictionary behavior changes, 
 - `package.json` `version` is the source of truth; WXT generates the manifest version. Never edit a generated manifest. Releases require a matching `v<version>` tag and `## <version>` section in `CHANGELOG.md`.
 - Release artifacts live under `.output/`: unsigned Firefox zip, sources zip, optional AMO-signed `.xpi`, and `SHA256SUMS`. Do not commit artifacts or AMO secrets.
 - `Taskfile.yml` is the canonical command surface; keep docs and CI aligned with it. Release signing runs through `task sign` and the tag-triggered GitHub Actions workflow.
+- Oxc (`oxlint`, `oxfmt`) and fallow are dev-only tooling wired into `task check` and CI; keep the build offline and do not add runtime dependencies, remote calls, or new permissions for them.
 
 ## Known future work
 

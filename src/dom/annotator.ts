@@ -4,13 +4,13 @@ import { containsJapanese, containsKanji, toHiragana, toKatakana } from "../core
 import type { JapaneseTokenizer } from "../core/tokenizer";
 import { isExcluded } from "./excluded";
 
-export interface Annotator {
+interface Annotator {
   processRoots(roots: Iterable<Node>): Promise<void>;
   removeAnnotations(root?: ParentNode): void;
   updateReadings(root?: ParentNode): void;
 }
 
-export interface AnnotatorOptions {
+interface AnnotatorOptions {
   isActive?: () => boolean;
   getReadingScript?: () => ReadingScript;
 }
@@ -83,7 +83,12 @@ function isFlexOrGridContainer(element: Element | null): boolean {
       current = current.parentElement;
       continue;
     }
-    return display === "flex" || display === "inline-flex" || display === "grid" || display === "inline-grid";
+    return (
+      display === "flex" ||
+      display === "inline-flex" ||
+      display === "grid" ||
+      display === "inline-grid"
+    );
   }
   return false;
 }
@@ -130,7 +135,8 @@ export function createAnnotator(
         }
         return;
       }
-      if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+      if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE)
+        return;
       if (node.nodeType === Node.ELEMENT_NODE) {
         const element = node as Element;
         if (isExcluded(element)) {
@@ -154,7 +160,9 @@ export function createAnnotator(
 
   function replaceWithSegments(node: Text, segments: readonly Segment[]): void {
     const fragment = document.createDocumentFragment();
-    const wrapper = isFlexOrGridContainer(node.parentElement) ? document.createElement("span") : null;
+    const wrapper = isFlexOrGridContainer(node.parentElement)
+      ? document.createElement("span")
+      : null;
     const container: ParentNode = wrapper ?? fragment;
     if (wrapper) wrapper.className = "ygana-run";
     for (const segment of segments) {
@@ -212,7 +220,9 @@ export function createAnnotator(
 
   async function processRoots(roots: Iterable<Node>): Promise<void> {
     const groups: Text[][] = [];
-    for (const root of roots) groups.push(...collectGroups(root));
+    for (const root of roots) {
+      for (const group of collectGroups(root)) groups.push(group);
+    }
     for (const group of groups) {
       try {
         await processGroup(group);
@@ -224,7 +234,7 @@ export function createAnnotator(
 
   function removeAnnotations(root: ParentNode = document): void {
     const parents = new Set<Node>();
-    for (const ruby of [...root.querySelectorAll("ruby.ygana-ruby")]) {
+    for (const ruby of root.querySelectorAll("ruby.ygana-ruby")) {
       let surface = "";
       for (const child of ruby.childNodes) {
         if (child.nodeType === Node.ELEMENT_NODE) {
@@ -238,7 +248,7 @@ export function createAnnotator(
       parent.replaceChild(document.createTextNode(surface), ruby);
       parents.add(parent);
     }
-    for (const run of [...root.querySelectorAll("span.ygana-run")]) {
+    for (const run of root.querySelectorAll("span.ygana-run")) {
       const parent = run.parentNode;
       if (!parent) continue;
       while (run.firstChild) parent.insertBefore(run.firstChild, run);

@@ -2,7 +2,7 @@ version: "3"
 
 tasks:
   check:
-    desc: Run typecheck, tests, build, and extension lint
+    desc: Run typecheck, code lint, format check, tests, build, extension lint, and dead-code check
     cmds:
       - npm run check
 
@@ -28,10 +28,30 @@ tasks:
     cmds:
       - npm run e2e
 
+  format:
+    desc: Format source, tests, scripts, modules, and config files with Oxfmt
+    cmds:
+      - npm run format
+
+  format:check:
+    desc: Check formatting with Oxfmt without changing files
+    cmds:
+      - npm run format:check
+
+  dead-code:
+    desc: Check for unused files, exports, types, and dependencies with fallow
+    cmds:
+      - npm run dead-code
+
   lint:
     desc: Build and lint the extension
     cmds:
       - npm run lint
+
+  lint:code:
+    desc: Lint code with Oxlint
+    cmds:
+      - npm run lint:code
 
   package:
     desc: Build, package, and verify Firefox artifacts and checksums

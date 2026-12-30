@@ -152,14 +152,15 @@ describe("options appearance form", () => {
 
     expect(storedDoc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(
-      storedDoc.querySelector<HTMLInputElement>(
-        'input[name="readingScript"][value="katakana"]',
-      )?.checked,
+      storedDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="katakana"]')
+        ?.checked,
     ).toBe(true);
     expect(storedDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#123456");
     expect(storedDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#abcdef");
     expect(storedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
-    expect(storedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(false);
+    expect(storedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(
+      false,
+    );
 
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: {
@@ -176,14 +177,15 @@ describe("options appearance form", () => {
 
     expect(invalidDoc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(
-      invalidDoc.querySelector<HTMLInputElement>(
-        'input[name="readingScript"][value="hiragana"]',
-      )?.checked,
+      invalidDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')
+        ?.checked,
     ).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
     expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
     expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
-    expect(invalidDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
+    expect(invalidDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(
+      true,
+    );
   });
 
   it("reflects saved settings again on a fresh options page load", async () => {
@@ -217,28 +219,27 @@ describe("options appearance form", () => {
 
     expect(reloadedDoc.querySelector<HTMLInputElement>('input[value="dark"]')?.checked).toBe(true);
     expect(
-      reloadedDoc.querySelector<HTMLInputElement>(
-        'input[name="readingScript"][value="katakana"]',
-      )?.checked,
+      reloadedDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="katakana"]')
+        ?.checked,
     ).toBe(true);
     expect(reloadedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
-    expect(reloadedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(false);
+    expect(reloadedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(
+      false,
+    );
   });
 
   it("groups appearance controls, explains settings, and shows a live preview", async () => {
     const doc = parseOptionsPage();
-    expect(doc.querySelector("#appearance-heading")?.textContent).toBe(
-      "Appearance on web pages",
-    );
+    expect(doc.querySelector("#appearance-heading")?.textContent).toBe("Appearance on web pages");
     const legends = [...doc.querySelectorAll("legend")].map((legend) => legend.textContent?.trim());
     expect(legends).toContain("Furigana colors");
     expect(legends.indexOf("Furigana colors")).toBe(legends.indexOf("Theme") + 1);
-    expect(doc.querySelector("#light-color")?.closest("fieldset")?.querySelector("legend")?.textContent).toBe(
-      "Furigana colors",
-    );
-    expect(doc.querySelector("#dark-color")?.closest("fieldset")?.querySelector("legend")?.textContent).toBe(
-      "Furigana colors",
-    );
+    expect(
+      doc.querySelector("#light-color")?.closest("fieldset")?.querySelector("legend")?.textContent,
+    ).toBe("Furigana colors");
+    expect(
+      doc.querySelector("#dark-color")?.closest("fieldset")?.querySelector("legend")?.textContent,
+    ).toBe("Furigana colors");
     expect(doc.querySelector("#hover-only")?.closest("label")?.textContent).toContain(
       "Show readings only on hover or focus",
     );
@@ -360,7 +361,9 @@ describe("options appearance form", () => {
     expect(doc.documentElement.classList.contains("theme-ready")).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.disabled).toBe(false);
     expect(doc.querySelector("#load-error")?.hasAttribute("hidden")).toBe(false);
-    expect(doc.querySelector("#load-error")?.textContent).toContain("Could not load saved settings");
+    expect(doc.querySelector("#load-error")?.textContent).toContain(
+      "Could not load saved settings",
+    );
 
     const retry = doc.querySelector<HTMLButtonElement>("#retry-load");
     if (!retry) throw new Error("missing retry button");

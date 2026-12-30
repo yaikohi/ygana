@@ -12,8 +12,7 @@ if (typeof version !== "string" || !semver.test(version)) {
 }
 
 const explicitTag = process.argv[2] || process.env.TAG || "";
-const gitTag =
-  process.env.GITHUB_REF_TYPE === "tag" ? process.env.GITHUB_REF_NAME : "";
+const gitTag = process.env.GITHUB_REF_TYPE === "tag" ? process.env.GITHUB_REF_NAME : "";
 const tag = explicitTag || gitTag;
 if (tag && tag !== `v${version}`) {
   console.error(`Release tag ${tag} does not match package version v${version}`);

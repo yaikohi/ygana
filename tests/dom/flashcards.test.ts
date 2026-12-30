@@ -76,7 +76,9 @@ describe("flashcards surface", () => {
 
     expect(second.root.textContent).toContain("Recent history");
     expect(second.root.querySelectorAll(".fc-history-item")).toHaveLength(2);
-    const customCheckbox = second.root.querySelector<HTMLInputElement>('input[data-save-list="custom:jlpt"]');
+    const customCheckbox = second.root.querySelector<HTMLInputElement>(
+      'input[data-save-list="custom:jlpt"]',
+    );
     expect(customCheckbox).not.toBeNull();
     if (!customCheckbox) throw new Error("missing custom list checkbox");
     customCheckbox.checked = true;
@@ -95,7 +97,9 @@ describe("flashcards surface", () => {
     expect(savedState.lists.find((list) => list.id === "custom:jlpt")?.keys).toEqual([
       "情報\u0000じょうほう",
     ]);
-    expect(savedState.lists.find((list) => list.id === dayListId("2026-02-05"))?.keys).toHaveLength(1);
+    expect(savedState.lists.find((list) => list.id === dayListId("2026-02-05"))?.keys).toHaveLength(
+      1,
+    );
     expect(root).not.toBe(second.root);
   });
 
@@ -136,7 +140,12 @@ describe("flashcards surface", () => {
     const { root, store } = setup("quick", {});
     await store.saveWord({ ...lookup, hoveredAt: day, savedAt: day });
     await store.recordLookup(
-      { ...lookup, sentence: "新しい文。", sourceTitle: "Other", sourceUrl: "https://other.example/" },
+      {
+        ...lookup,
+        sentence: "新しい文。",
+        sourceTitle: "Other",
+        sourceUrl: "https://other.example/",
+      },
       day + 86400_000,
     );
     const data = { [VOCABULARY_KEY]: await store.get() };
@@ -180,7 +189,12 @@ describe("flashcards surface", () => {
     const { root, store } = setup("quick", {});
     await store.saveWord({ ...lookup, hoveredAt: day, savedAt: day });
     await store.recordLookup(
-      { ...lookup, sentence: "新しい文。", sourceTitle: "Other", sourceUrl: "https://other.example/" },
+      {
+        ...lookup,
+        sentence: "新しい文。",
+        sourceTitle: "Other",
+        sourceUrl: "https://other.example/",
+      },
       day + 86400_000,
     );
     const data = { [VOCABULARY_KEY]: await store.get() };
@@ -195,7 +209,9 @@ describe("flashcards surface", () => {
     expect(document.activeElement?.closest(".fc-dialog")).toBe(dialog);
     expect(document.activeElement?.getAttribute("data-decision")).toBe("keep");
 
-    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(second.root.querySelector(".fc-dialog")).toBeNull();
     expect((await second.store.get()).saved[0]?.sentence).toBe(lookup.sentence);
@@ -250,14 +266,18 @@ describe("flashcards surface", () => {
       "Ygana Flashcards",
     );
     expect(second.root.querySelectorAll(".fc-history-day")).toHaveLength(2);
-    expect(second.root.querySelector('.fc-history-day[data-day="2026-02-05"] .fc-card')).not.toBeNull();
+    expect(
+      second.root.querySelector('.fc-history-day[data-day="2026-02-05"] .fc-card'),
+    ).not.toBeNull();
 
     const newListInput = second.root.querySelector<HTMLInputElement>("#fc-new-list-name");
     if (!newListInput) throw new Error("missing list input");
     newListInput.value = "N3";
     click(second.root.querySelector("#fc-create-list"));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(second.root.querySelector<HTMLInputElement>('.fc-list-row[data-list="custom:"]')).toBeNull();
+    expect(
+      second.root.querySelector<HTMLInputElement>('.fc-list-row[data-list="custom:"]'),
+    ).toBeNull();
     const listRow = [...second.root.querySelectorAll<HTMLElement>(".fc-list-row")].find(
       (row) => row.querySelector<HTMLInputElement>("input[data-list-name]")?.value === "N3",
     );
@@ -285,7 +305,9 @@ describe("flashcards surface", () => {
     if (!sentence || !title) throw new Error("missing edit controls");
     sentence.value = "編集した文。";
     title.value = "Edited";
-    click(second.root.querySelector('.fc-saved-item[data-word="情報"] [data-action="save-context"]'));
+    click(
+      second.root.querySelector('.fc-saved-item[data-word="情報"] [data-action="save-context"]'),
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect((await second.store.get()).saved[0]).toMatchObject({
       sentence: "編集した文。",
@@ -298,28 +320,20 @@ describe("flashcards surface", () => {
     if (!renameInput) throw new Error("missing rename input");
     renameInput.value = "N2";
     click(
-      second.root.querySelector(
-        `.fc-list-row[data-list="${listId}"] [data-action="rename-list"]`,
-      ),
+      second.root.querySelector(`.fc-list-row[data-list="${listId}"] [data-action="rename-list"]`),
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect((await second.store.get()).lists.find((list) => list.id === listId)?.name).toBe("N2");
 
     click(
-      second.root.querySelector(
-        `.fc-list-row[data-list="${listId}"] [data-action="delete-list"]`,
-      ),
+      second.root.querySelector(`.fc-list-row[data-list="${listId}"] [data-action="delete-list"]`),
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect((await second.store.get()).lists.some((list) => list.id === listId)).toBe(false);
 
     const copy = setup("manager", { [VOCABULARY_KEY]: await second.store.get() });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    click(
-      copy.root.querySelector(
-        '.fc-saved-item[data-word="情報"] [data-action="delete-saved"]',
-      ),
-    );
+    click(copy.root.querySelector('.fc-saved-item[data-word="情報"] [data-action="delete-saved"]'));
     await new Promise((resolve) => setTimeout(resolve, 0));
     const afterDelete = await copy.store.get();
     expect(afterDelete.saved).toEqual([]);

@@ -10,7 +10,7 @@ export interface StorageArea {
   set(items: Record<string, unknown>): Promise<void>;
 }
 
-export interface SiteStore {
+interface SiteStore {
   isEnabled(hostname: string): Promise<boolean>;
   setEnabled(hostname: string, enabled: boolean): Promise<void>;
   toggle(hostname: string): Promise<boolean>;

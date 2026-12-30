@@ -1,8 +1,6 @@
 export const VOCABULARY_KEY = "vocabulary";
 export const VOCABULARY_VERSION = 1;
 
-export const TSV_COLUMNS = ["Word", "Reading", "Meaning", "Sentence", "Source", "Tags"] as const;
-
 export type DuplicateDecision = "keep" | "replace" | "cancel";
 
 export interface LookupSnapshot {
@@ -23,7 +21,7 @@ export interface SavedWord extends LookupSnapshot {
   savedAt: number;
 }
 
-export interface VocabularyList {
+interface VocabularyList {
   id: string;
   name: string;
   kind: "day" | "custom";
@@ -79,10 +77,6 @@ export function vocabularyKey(word: string, reading: string): string {
 
 export function dayListId(date: string): string {
   return `${DAY_PREFIX}${date}`;
-}
-
-export function customListId(seed: string): string {
-  return `custom:${seed}`;
 }
 
 function cleanText(value: unknown, fallback = ""): string {
@@ -179,7 +173,11 @@ function parseLists(value: unknown, savedKeys: Set<string>): VocabularyList[] {
       }
     }
     if (kind === "day") {
-      const date = isValidDate(item.date) ? item.date : id.startsWith(DAY_PREFIX) ? id.slice(4) : "";
+      const date = isValidDate(item.date)
+        ? item.date
+        : id.startsWith(DAY_PREFIX)
+          ? id.slice(4)
+          : "";
       if (!isValidDate(date) || keys.length === 0) continue;
       seen.add(id);
       lists.push({ id, name, kind, date, keys });
@@ -285,9 +283,7 @@ function withMembership(
     const target = next.find((list) => list.id === listId && list.kind === "custom");
     if (!target) continue;
     if (target.keys.includes(key)) continue;
-    next = next.map((list) =>
-      list.id === listId ? { ...list, keys: [...list.keys, key] } : list,
-    );
+    next = next.map((list) => (list.id === listId ? { ...list, keys: [...list.keys, key] } : list));
   }
   return next;
 }
@@ -305,9 +301,7 @@ export function saveVocabularyWord(
   if (!word) return { status: "cancelled", state };
   const reading = input.reading.trim();
   const key = vocabularyKey(word, reading);
-  const existing = state.saved.find(
-    (entry) => vocabularyKey(entry.word, entry.reading) === key,
-  );
+  const existing = state.saved.find((entry) => vocabularyKey(entry.word, entry.reading) === key);
   const selected = new Set(options.listIds ?? []);
   if (existing) {
     if (!options.decision) {
@@ -475,7 +469,11 @@ export function deleteCustomList(state: VocabularyState, id: string): Vocabulary
   return { ...state, lists: state.lists.filter((list) => list.id !== id) };
 }
 
-export function listsForWord(state: VocabularyState, word: string, reading: string): VocabularyList[] {
+export function listsForWord(
+  state: VocabularyState,
+  word: string,
+  reading: string,
+): VocabularyList[] {
   const key = vocabularyKey(word, reading);
   return state.lists.filter((list) => list.keys.includes(key));
 }
@@ -505,7 +503,10 @@ export function historyByDay(history: HistoryEntry[]): { date: string; entries: 
 }
 
 function normalizeField(value: string): string {
-  return value.replace(/[\t\r\n\u2028\u2029]+/g, " ").replace(/[ \f\v]+/g, " ").trim();
+  return value
+    .replace(/[\t\r\n\u2028\u2029]+/g, " ")
+    .replace(/[ \f\v]+/g, " ")
+    .trim();
 }
 
 function escapeHtml(value: string): string {
@@ -521,7 +522,7 @@ export function emphasizeSentence(sentence: string, word: string): string {
   return escaped.split(escapedTarget).join(`<b>${escapedTarget}</b>`);
 }
 
-export function formatSource(sourceTitle: string, sourceUrl: string): string {
+function formatSource(sourceTitle: string, sourceUrl: string): string {
   const title = normalizeField(sourceTitle);
   const url = normalizeField(sourceUrl);
   if (title && url) return `${title} — ${url}`;
@@ -539,9 +540,7 @@ export function formatTags(state: VocabularyState, word: string, reading: string
 
 export function exportTsv(state: VocabularyState, scope: "all" | string): string {
   const scopedKeys =
-    scope === "all"
-      ? null
-      : new Set(state.lists.find((list) => list.id === scope)?.keys ?? []);
+    scope === "all" ? null : new Set(state.lists.find((list) => list.id === scope)?.keys ?? []);
   const seen = new Set<string>();
   const rows: string[] = [];
   for (const saved of state.saved) {

@@ -14,7 +14,7 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
-  "今日は": [
+  今日は: [
     ["今日", "キョウ"],
     ["は", "ハ"],
   ],
@@ -24,13 +24,13 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
-  "漢字のテスト": [
+  漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
     ["テスト", "テスト"],
   ],
-  "人気": [["人気", "ニンキ"]],
-  "人気のテスト": [
+  人気: [["人気", "ニンキ"]],
+  人気のテスト: [
     ["人気", "ニンキ"],
     ["の", "ノ"],
     ["テスト", "テスト"],
@@ -53,7 +53,9 @@ function setup() {
 
 function baseText(element: Element): string {
   return [...element.childNodes]
-    .map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent))
+    .map((node) =>
+      node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent,
+    )
     .join("");
 }
 
@@ -181,7 +183,9 @@ describe("annotator", () => {
 
     expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(0);
     expect(document.getElementById("target")?.textContent).toBe("今日はいい天気ですね。");
-    expect(document.querySelector("#existing ruby")?.outerHTML).toBe("<ruby>漢字<rt>かんじ</rt></ruby>");
+    expect(document.querySelector("#existing ruby")?.outerHTML).toBe(
+      "<ruby>漢字<rt>かんじ</rt></ruby>",
+    );
   });
 
   it("annotates again after generated ruby is removed", async () => {

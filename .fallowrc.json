@@ -1,0 +1,33 @@
+{
+  "supportEntry": [
+    "modules/*.ts",
+    "scripts/build-jmdict-data.mjs",
+    "scripts/build-kanjidic2-data.mjs",
+    "scripts/install-firefox.mjs",
+    "scripts/release-notes.mjs",
+    "scripts/sign-amo.mjs",
+    "scripts/validate-release.mjs",
+    "scripts/verify-artifact.mjs"
+  ],
+  "usedClassMembers": ["execute", "navigate", "setContext"],
+  "rules": {
+    "unused-file": "error",
+    "unused-export": "error",
+    "unused-type": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error",
+    "unused-namespace-member": "error",
+    "unused-dependency": "error",
+    "unused-dev-dependency": "error",
+    "unused-optional-dependency": "error",
+    "unresolved-import": "error",
+    "unlisted-dependency": "error",
+    "unlisted-binary": "error",
+    "duplicate-export": "error",
+    "duplicate-export-alias": "error",
+    "type-only-dependency": "error",
+    "test-only-dependency": "error",
+    "dev-dependency-in-production": "error",
+    "stale-suppression": "error"
+  }
+}

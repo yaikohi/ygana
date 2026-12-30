@@ -49,8 +49,7 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     return { ...DEFAULT_APPEARANCE };
   }
   const stored = value as Record<string, unknown>;
-  const versioned =
-    typeof stored.version === "number" && stored.version >= APPEARANCE_VERSION;
+  const versioned = typeof stored.version === "number" && stored.version >= APPEARANCE_VERSION;
   const theme = stored.theme === "auto" ? "light" : stored.theme;
   return {
     theme: isThemePreference(theme) ? theme : DEFAULT_APPEARANCE.theme,
@@ -64,9 +63,7 @@ export function parseAppearance(value: unknown): AppearanceSettings {
       ? stored.readingScript
       : DEFAULT_APPEARANCE.readingScript,
     hoverOnly:
-      versioned && isHoverOnly(stored.hoverOnly)
-        ? stored.hoverOnly
-        : DEFAULT_APPEARANCE.hoverOnly,
+      versioned && isHoverOnly(stored.hoverOnly) ? stored.hoverOnly : DEFAULT_APPEARANCE.hoverOnly,
     showIndividualKanji: isShowIndividualKanji(stored.showIndividualKanji)
       ? stored.showIndividualKanji
       : DEFAULT_APPEARANCE.showIndividualKanji,

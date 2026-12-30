@@ -120,9 +120,9 @@ describe("appearance settings", () => {
     expect(isHoverOnly("true")).toBe(false);
     expect(isHoverOnly(1)).toBe(false);
     expect(isHoverOnly(undefined)).toBe(false);
-    expect(
-      parseAppearance({ version: APPEARANCE_VERSION, hoverOnly: false }).hoverOnly,
-    ).toBe(false);
+    expect(parseAppearance({ version: APPEARANCE_VERSION, hoverOnly: false }).hoverOnly).toBe(
+      false,
+    );
     expect(parseAppearance({ hoverOnly: false }).hoverOnly).toBe(true);
     expect(parseAppearance({ hoverOnly: "true" }).hoverOnly).toBe(true);
   });

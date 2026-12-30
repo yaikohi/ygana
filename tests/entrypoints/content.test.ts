@@ -25,7 +25,7 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
-  "漢字のテスト": [
+  漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
     ["テスト", "テスト"],

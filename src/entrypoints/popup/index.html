@@ -12,8 +12,16 @@
           <div class="brand">
             <span class="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-                <path d="M12 3.2c3.1 3.4 5.5 6.3 5.5 9.3a5.5 5.5 0 1 1-11 0c0-3 2.4-5.9 5.5-9.3Z" fill="currentColor"/>
-                <path d="M9.2 12.4c.4 1.7 1.4 2.8 3 3.2" stroke="var(--fog-card)" stroke-width="1.5" stroke-linecap="round"/>
+                <path
+                  d="M12 3.2c3.1 3.4 5.5 6.3 5.5 9.3a5.5 5.5 0 1 1-11 0c0-3 2.4-5.9 5.5-9.3Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M9.2 12.4c.4 1.7 1.4 2.8 3 3.2"
+                  stroke="var(--fog-card)"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                />
               </svg>
             </span>
             <span class="brand-name">Ygana</span>
@@ -28,21 +36,66 @@
 
       <nav class="tabs" role="tablist" aria-label="Ygana controls">
         <span class="tab-indicator" aria-hidden="true"></span>
-        <button id="tab-onoff" class="tab" type="button" role="tab" aria-controls="panel-onoff" aria-selected="true" data-tab="onoff">On/Off</button>
-        <button id="tab-visual" class="tab" type="button" role="tab" aria-controls="panel-visual" aria-selected="false" tabindex="-1" data-tab="visual">Visual</button>
-        <button id="tab-flashcards" class="tab" type="button" role="tab" aria-controls="panel-flashcards" aria-selected="false" tabindex="-1" data-tab="flashcards">Flashcards</button>
+        <button
+          id="tab-onoff"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-controls="panel-onoff"
+          aria-selected="true"
+          data-tab="onoff"
+          >On/Off</button
+        >
+        <button
+          id="tab-visual"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-controls="panel-visual"
+          aria-selected="false"
+          tabindex="-1"
+          data-tab="visual"
+          >Visual</button
+        >
+        <button
+          id="tab-flashcards"
+          class="tab"
+          type="button"
+          role="tab"
+          aria-controls="panel-flashcards"
+          aria-selected="false"
+          tabindex="-1"
+          data-tab="flashcards"
+          >Flashcards</button
+        >
       </nav>
 
-      <section id="panel-onoff" class="panel" role="tabpanel" aria-labelledby="tab-onoff" data-tab="onoff">
+      <section
+        id="panel-onoff"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="tab-onoff"
+        data-tab="onoff"
+      >
         <div class="site-card">
           <div class="switch-row" id="site-controls" hidden>
             <div class="switch-copy">
               <h2>Enable on this site</h2>
-              <p class="hint" id="site-status" role="status" aria-live="polite" aria-atomic="true">Checking…</p>
+              <p class="hint" id="site-status" role="status" aria-live="polite" aria-atomic="true"
+                >Checking…</p
+              >
             </div>
             <label class="switch">
-              <input id="site-enabled" type="checkbox" role="switch" aria-label="Enable Ygana on this site" disabled />
-              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <input
+                id="site-enabled"
+                type="checkbox"
+                role="switch"
+                aria-label="Enable Ygana on this site"
+                disabled
+              />
+              <span class="switch-track" aria-hidden="true"
+                ><span class="switch-thumb"></span
+              ></span>
             </label>
           </div>
           <p class="empty-state" id="site-unsupported" hidden></p>
@@ -50,11 +103,20 @@
             <p class="empty-state" id="site-error-message"></p>
             <button type="button" id="site-retry" class="secondary-button">Try again</button>
           </div>
-          <p class="hint site-hint" id="site-hint">Applies to this hostname only. Changes update open tabs.</p>
+          <p class="hint site-hint" id="site-hint"
+            >Applies to this hostname only. Changes update open tabs.</p
+          >
         </div>
       </section>
 
-      <section id="panel-visual" class="panel" role="tabpanel" aria-labelledby="tab-visual" data-tab="visual" hidden>
+      <section
+        id="panel-visual"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="tab-visual"
+        data-tab="visual"
+        hidden
+      >
         <form id="appearance-form" autocomplete="off">
           <div class="status-region">
             <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -69,7 +131,10 @@
               <h2 id="preview-title">Preview</h2>
               <span class="preview-hint">always shown</span>
             </div>
-            <p class="preview-text"><ruby id="preview-ruby">情報<rt id="preview-reading">じょうほう</rt></ruby>を読む</p>
+            <p class="preview-text"
+              ><ruby id="preview-ruby">情報<rt id="preview-reading">じょうほう</rt></ruby
+              >を読む</p
+            >
             <div class="tooltip-sample" aria-hidden="true">
               <div class="tooltip-sample-head">
                 <span class="tooltip-sample-word">情報</span>
@@ -82,8 +147,12 @@
           <fieldset class="field-card">
             <legend>Theme</legend>
             <div class="segmented">
-              <label class="segment"><input type="radio" name="theme" value="light" /><span>Light</span></label>
-              <label class="segment"><input type="radio" name="theme" value="dark" /><span>Dark</span></label>
+              <label class="segment"
+                ><input type="radio" name="theme" value="light" /><span>Light</span></label
+              >
+              <label class="segment"
+                ><input type="radio" name="theme" value="dark" /><span>Dark</span></label
+              >
             </div>
             <p class="hint">Readings use the chosen theme on every page.</p>
           </fieldset>
@@ -104,14 +173,25 @@
                 <output id="dark-color-value" for="dark-color">#8ab4f8</output>
               </div>
             </div>
-            <p class="hint">The reading gets a pale backing in light theme and a dark backing in dark theme, matched to the theme for contrast.</p>
+            <p class="hint"
+              >The reading gets a pale backing in light theme and a dark backing in dark theme,
+              matched to the theme for contrast.</p
+            >
           </fieldset>
 
           <fieldset class="field-card">
             <legend>Reading script</legend>
             <div class="segmented">
-              <label class="segment"><input type="radio" name="readingScript" value="hiragana" /><span>ひらがな</span></label>
-              <label class="segment"><input type="radio" name="readingScript" value="katakana" /><span>カタカナ</span></label>
+              <label class="segment"
+                ><input type="radio" name="readingScript" value="hiragana" /><span
+                  >ひらがな</span
+                ></label
+              >
+              <label class="segment"
+                ><input type="radio" name="readingScript" value="katakana" /><span
+                  >カタカナ</span
+                ></label
+              >
             </div>
             <p class="hint">Only hiragana and katakana readings are supported.</p>
           </fieldset>
@@ -127,19 +207,30 @@
             </label>
             <label class="check-row" for="show-individual-kanji">
               <span class="check-copy">
-                <span class="check-title">Show individual kanji entries below the matching word</span>
+                <span class="check-title"
+                  >Show individual kanji entries below the matching word</span
+                >
               </span>
               <input type="checkbox" id="show-individual-kanji" name="showIndividualKanji" />
             </label>
           </fieldset>
 
           <div class="form-actions">
-            <button type="button" id="reset-defaults" class="secondary-button">Reset appearance</button>
+            <button type="button" id="reset-defaults" class="secondary-button"
+              >Reset appearance</button
+            >
           </div>
         </form>
       </section>
 
-      <section id="panel-flashcards" class="panel" role="tabpanel" aria-labelledby="tab-flashcards" data-tab="flashcards" hidden>
+      <section
+        id="panel-flashcards"
+        class="panel"
+        role="tabpanel"
+        aria-labelledby="tab-flashcards"
+        data-tab="flashcards"
+        hidden
+      >
         <div id="flashcards-root" data-surface="quick"></div>
       </section>
 

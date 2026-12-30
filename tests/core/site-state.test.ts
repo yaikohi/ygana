@@ -32,7 +32,9 @@ describe("site state", () => {
   it("parses persisted values defensively", () => {
     expect(parseSiteOverrides(undefined)).toEqual({});
     expect(parseSiteOverrides(["bad"])).toEqual({});
-    expect(parseSiteOverrides({ "github.com": false, "gist.github.com": "yes", other: true })).toEqual({
+    expect(
+      parseSiteOverrides({ "github.com": false, "gist.github.com": "yes", other: true }),
+    ).toEqual({
       "github.com": false,
       other: true,
     });
@@ -60,7 +62,9 @@ describe("site state", () => {
     expect(
       isSiteStateMessage({ type: SITE_STATE_MESSAGE, hostname: "github.com", enabled: false }),
     ).toBe(true);
-    expect(isSiteStateMessage({ type: "other", hostname: "github.com", enabled: false })).toBe(false);
+    expect(isSiteStateMessage({ type: "other", hostname: "github.com", enabled: false })).toBe(
+      false,
+    );
     expect(isSiteStateMessage(null)).toBe(false);
   });
 });

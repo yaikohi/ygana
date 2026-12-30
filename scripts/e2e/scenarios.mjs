@@ -226,8 +226,14 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   }
   assert.equal(tooltip.position, "fixed", "tooltip position");
   assert.equal(tooltip.pointerEvents, "none", "tooltip pointer events");
-  assert.ok(Number.isFinite(tooltip.left) && Number.isFinite(tooltip.top), "tooltip position values");
-  assert.ok(tooltip.left >= 0 && tooltip.left <= tooltip.viewport.width, "tooltip left in viewport");
+  assert.ok(
+    Number.isFinite(tooltip.left) && Number.isFinite(tooltip.top),
+    "tooltip position values",
+  );
+  assert.ok(
+    tooltip.left >= 0 && tooltip.left <= tooltip.viewport.width,
+    "tooltip left in viewport",
+  );
   assert.ok(tooltip.top >= 0 && tooltip.top <= tooltip.viewport.height, "tooltip top in viewport");
   assert.ok(tooltip.rect.left >= -1, "tooltip rect left in viewport");
   assert.ok(tooltip.rect.top >= -1, "tooltip rect top in viewport");
@@ -301,7 +307,11 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     };
   `);
   assert.equal(siteRubyAfterHover.tooltipHidden, true, "site ruby does not show tooltip");
-  assert.equal(siteRubyAfterHover.siteRubyHtml, siteRubyHtml, "site ruby untouched by tooltip hover");
+  assert.equal(
+    siteRubyAfterHover.siteRubyHtml,
+    siteRubyHtml,
+    "site ruby untouched by tooltip hover",
+  );
 
   const tightLayoutScript = `
     const paragraph = document.getElementById("tight-lines");
@@ -352,7 +362,9 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       `hover-only reveal shifts tight layout ${key}: ${tightVisibleLayout[key]} vs ${tightHiddenLayout[key]}`,
     );
   }
-  await client.execute(`document.querySelector("#tight-second-line ruby.ygana-ruby")?.blur(); return true;`);
+  await client.execute(
+    `document.querySelector("#tight-second-line ruby.ygana-ruby")?.blur(); return true;`,
+  );
   await page.waitFor(
     "tight hover-only reading hidden after blur",
     `const rt = document.querySelector("#tight-second-line ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
@@ -365,7 +377,11 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(blurredUnderline, "none", "blurred ruby underline");
 
   await client.execute(`document.getElementById("add").click(); return true;`);
-  const dynamicState = await page.waitForState("dynamic annotations", "#dynamic p", dynamicExpected);
+  const dynamicState = await page.waitForState(
+    "dynamic annotations",
+    "#dynamic p",
+    dynamicExpected,
+  );
   assert.deepEqual(dynamicState.pairs, dynamicExpected, "dynamic paragraph readings");
   assert.equal(dynamicState.baseText, dynamicText, "dynamic paragraph base text");
   assert.equal(dynamicState.nestedRubyCount, 0, "dynamic paragraph nested ruby");
@@ -403,9 +419,17 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(excludedAfterUpdate.titleRubyCount, 0, "updated title ruby");
   assert.equal(excludedAfterUpdate.codeText, dynamicExcluded.codeText, "dynamic code text");
   assert.equal(excludedAfterUpdate.codeRubyCount, 0, "dynamic code ruby");
-  assert.equal(excludedAfterUpdate.editableText, dynamicExcluded.editableText, "dynamic editable text");
+  assert.equal(
+    excludedAfterUpdate.editableText,
+    dynamicExcluded.editableText,
+    "dynamic editable text",
+  );
   assert.equal(excludedAfterUpdate.editableRubyCount, 0, "dynamic editable ruby");
-  assert.equal(excludedAfterUpdate.translateText, dynamicExcluded.translateText, "dynamic translate text");
+  assert.equal(
+    excludedAfterUpdate.translateText,
+    dynamicExcluded.translateText,
+    "dynamic translate text",
+  );
   assert.equal(excludedAfterUpdate.translateRubyCount, 0, "dynamic translate ruby");
 
   const spaResult = await client.execute(`
@@ -464,7 +488,11 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   `);
   await delay(1000);
   const spaAfterReprocess = await client.execute(pageStateScript("#spa-text"));
-  assert.equal(spaAfterReprocess.html, spaBeforeReprocess, "repeated processing changed rendered markup");
+  assert.equal(
+    spaAfterReprocess.html,
+    spaBeforeReprocess,
+    "repeated processing changed rendered markup",
+  );
   assert.deepEqual(spaAfterReprocess.pairs, spaExpected, "repeated processing readings");
   assert.equal(spaAfterReprocess.baseText, spacedText, "repeated processing base text");
   assert.equal(spaAfterReprocess.nestedRubyCount, 0, "repeated processing nested ruby");
@@ -544,12 +572,14 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(storedAppearance?.hoverOnly, true, "stored hover-only mode");
   assert.equal(storedAppearance?.version, 2, "stored appearance version");
   assert.equal(
-    await client.execute(`
+    await client
+      .execute(`
       return {
         theme: document.documentElement.dataset.theme,
         preview: document.getElementById("preview")?.dataset.theme ?? null,
       };
-    `).then((state) => `${state.theme}:${state.preview}`),
+    `)
+      .then((state) => `${state.theme}:${state.preview}`),
     "dark:dark",
     "options page theme applied",
   );
@@ -719,11 +749,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     "katakana",
     "stored reading script after reload",
   );
-  assert.equal(
-    reloadedStoredAppearance?.hoverOnly,
-    true,
-    "stored hover-only mode after reload",
-  );
+  assert.equal(reloadedStoredAppearance?.hoverOnly, true, "stored hover-only mode after reload");
 
   await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
   await client.execute(`window.__yganaE2eMarker = "alive"; return true;`);
@@ -1029,7 +1055,13 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   ];
   await client.request("WebDriver:PerformActions", {
     actions: pointerActions([
-      { type: "pointerMove", duration: 0, origin: "viewport", x: pointerStart.x, y: pointerStart.y },
+      {
+        type: "pointerMove",
+        duration: 0,
+        origin: "viewport",
+        x: pointerStart.x,
+        y: pointerStart.y,
+      },
     ]),
   });
   const tooltipSave = await page.waitFor(
@@ -1067,10 +1099,20 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     const tooltip = document.querySelector(".ygana-dictionary-tooltip");
     return { connected: Boolean(tooltip?.isConnected), hidden: tooltip?.hidden ?? true };
   `);
-  assert.equal(afterPointerMidpoint.hidden, false, "tooltip stays open while pointer crosses toward Save");
+  assert.equal(
+    afterPointerMidpoint.hidden,
+    false,
+    "tooltip stays open while pointer crosses toward Save",
+  );
   await client.request("WebDriver:PerformActions", {
     actions: pointerActions([
-      { type: "pointerMove", duration: 0, origin: "viewport", x: tooltipSave.saveX, y: tooltipSave.saveY },
+      {
+        type: "pointerMove",
+        duration: 0,
+        origin: "viewport",
+        x: tooltipSave.saveX,
+        y: tooltipSave.saveY,
+      },
     ]),
   });
   await delay(50);
@@ -1182,7 +1224,11 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     assert.ok(entry.sentence.includes(entry.word), `saved context sentence for ${entry.word}`);
     assert.equal(entry.sourceTitle, "Ygana test page", `saved source title for ${entry.word}`);
     assert.equal(entry.sourceUrl, spaUrl, `saved source URL for ${entry.word}`);
-    assert.match(entry.encounterDate, /^\d{4}-\d{2}-\d{2}$/, `saved encounter date for ${entry.word}`);
+    assert.match(
+      entry.encounterDate,
+      /^\d{4}-\d{2}-\d{2}$/,
+      `saved encounter date for ${entry.word}`,
+    );
   }
   const dayListId = `day:${todaySaved.encounterDate}`;
   const dayList = storedVocabulary.lists.find((list) => list.id === dayListId);

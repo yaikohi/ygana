@@ -13,6 +13,8 @@
       #flex-notice .flex-label { display: flex; align-items: center; justify-content: center; width: 90px; background: #1a8762; color: #fff; font-size: 14px; line-height: 125%; padding: 7px 17px; }
       #flex-notice p { width: calc(100% - 96px); font-size: 14px; line-height: 125%; margin: 0; }
       #flex-notice-text { display: inline-flex; align-items: center; justify-content: flex-start; padding: 0 8px; }
+      #tight-lines, #tight-plain { width: 36rem; margin: 0; font-size: 14px; line-height: 125%; }
+      #tight-first-line { display: inline-block; }
     </style>
   </head>
   <body>
@@ -28,6 +30,13 @@
         <span class="flex-label">お知らせ</span>
         <p><span id="flex-notice-text">NHK ONEのシステムに不正アクセスがあり、情報漏洩が発生しました。ご迷惑をおかけします。</span></p>
       </div>
+    </section>
+
+    <section class="case">
+      <h2>Tight line spacing</h2>
+      <p class="note">Annotated lines expand for readings; unannotated lines keep their spacing.</p>
+      <p id="tight-lines"><span id="tight-first-line">日本語の文章がここにあります。</span><br /><span id="tight-second-line">漢字と勉強の文章です。</span></p>
+      <p id="tight-plain">ひらがなだけのぶんしょうです。<br />ひらがなだけのぶんしょうです。</p>
     </section>
 
     <section class="case">
@@ -78,6 +87,8 @@
           ["勉強", "ベンキョウ"]
         ],
         "flexNoticeText": "NHK ONEのシステムに不正アクセスがあり、情報漏洩が発生しました。ご迷惑をおかけします。",
+        "tightLinesText": "日本語の文章がここにあります。漢字と勉強の文章です。",
+        "tightPlainText": "ひらがなだけのぶんしょうです。ひらがなだけのぶんしょうです。",
         "initialTitle": "Ygana test page",
         "siteRubyHtml": "<ruby>漢字<rt>かんじ</rt></ruby>",
         "excluded": {

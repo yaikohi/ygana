@@ -27,6 +27,7 @@ Product:
 - [ ] Run `task serve` + `task dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
 - [ ] Check a real GitHub Japanese README and an issue thread
 - [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
+- [x] Add natural line spacing so furigana readings do not overlap the line above ([spec](specs/012-line-spacing.md))
 - [ ] Add compact, comfortable, and large reading style presets backed by CSS variables
 - [ ] Support vertical-writing (`writing-mode: vertical-rl`) pages with readable ruby placement
 - [ ] Improve inline boundary handling for punctuation, parentheses, links, and mixed kanji/kana text, with tests

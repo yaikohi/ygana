@@ -11,6 +11,7 @@ import { createPageObserver } from "../dom/observer";
 import { createSiteStore } from "../dom/site-store";
 import { createAppearanceStore } from "../dom/appearance-store";
 import { applyFuriganaColor } from "../dom/furigana-color";
+import { applyReadingStyle } from "../dom/reading-style";
 import { applyHoverOnly } from "../dom/hover-only";
 import { createDictionaryTooltip } from "../dom/dictionary-tooltip";
 import { loadKanjiDictionary, loadWordDictionary } from "../dom/dictionary-loader";
@@ -31,6 +32,7 @@ export default defineContentScript({
     let appearance = { ...DEFAULT_APPEARANCE };
     const applyAppearance = () => {
       applyFuriganaColor(document, appearance);
+      applyReadingStyle(document, appearance.readingStyle);
       applyHoverOnly(document, appearance.hoverOnly);
     };
     applyAppearance();

@@ -66,8 +66,8 @@
         <section class="settings-section" aria-labelledby="appearance-heading">
           <h2 id="appearance-heading">Appearance on web pages</h2>
           <p class="hint"
-            >Theme and colors affect furigana on web pages, and the preview updates as you change
-            them.</p
+            >Theme, colors, and reading style affect furigana on web pages, and the preview updates
+            as you change them.</p
           >
           <fieldset class="field-card">
             <legend>Theme</legend>
@@ -103,6 +103,25 @@
                 <output class="color-value" id="dark-color-value" for="dark-color">#9ccaff</output>
               </div>
             </div>
+          </fieldset>
+          <fieldset class="field-card">
+            <legend>Reading style</legend>
+            <div class="segmented segmented-3">
+              <label class="segment"
+                ><input type="radio" name="readingStyle" value="compact" /><span
+                  >Compact</span
+                ></label
+              >
+              <label class="segment"
+                ><input type="radio" name="readingStyle" value="comfortable" /><span
+                  >Comfortable</span
+                ></label
+              >
+              <label class="segment"
+                ><input type="radio" name="readingStyle" value="large" /><span>Large</span></label
+              >
+            </div>
+            <p class="hint">Adjusts reading size and spacing; Comfortable is the default.</p>
           </fieldset>
         </section>
 

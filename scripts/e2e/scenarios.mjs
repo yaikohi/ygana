@@ -523,12 +523,15 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `
       const hiragana = document.querySelector('input[name="readingScript"][value="hiragana"]');
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
-      if (!hiragana || !katakana) return null;
+      const comfortable = document.querySelector('input[name="readingStyle"][value="comfortable"]');
+      if (!hiragana || !katakana || !comfortable) return null;
       return {
         form: Boolean(document.getElementById("appearance-form")),
         theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana.checked,
         katakana: katakana.checked,
+        comfortable: comfortable.checked,
+        previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
         lightColor: document.getElementById("light-color")?.value ?? null,
         darkColor: document.getElementById("dark-color")?.value ?? null,
@@ -540,6 +543,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       state.theme === "light" &&
       state.hiragana &&
       !state.katakana &&
+      state.comfortable &&
+      state.previewSize === "0.62em" &&
       state.hoverOnly === true &&
       state.lightColor === "#0052a3" &&
       state.darkColor === "#9ccaff",
@@ -552,6 +557,9 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     const input = document.querySelector('input[name="readingScript"][value="katakana"]');
     input.checked = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
+    const readingStyle = document.querySelector('input[name="readingStyle"][value="large"]');
+    readingStyle.checked = true;
+    readingStyle.dispatchEvent(new Event("change", { bubbles: true }));
     const hoverOnly = document.getElementById("hover-only");
     hoverOnly.checked = true;
     hoverOnly.dispatchEvent(new Event("change", { bubbles: true }));
@@ -563,11 +571,15 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       const status = document.getElementById("status")?.textContent ?? "";
       const hiragana = document.querySelector('input[name="readingScript"][value="hiragana"]');
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
+      const large = document.querySelector('input[name="readingStyle"][value="large"]');
       return {
         status,
         theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana?.checked ?? null,
         katakana: katakana?.checked ?? null,
+        large: large?.checked ?? null,
+        previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
+        previewWeight: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-weight") ?? null,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       };
     `,
@@ -577,6 +589,9 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       state.theme === "dark" &&
       state.katakana &&
       !state.hiragana &&
+      state.large &&
+      state.previewSize === "0.72em" &&
+      state.previewWeight === "700" &&
       state.hoverOnly === true,
   );
   const storedAppearance = await client.execute(`
@@ -584,6 +599,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   `);
   assert.equal(storedAppearance?.theme, "dark", "stored theme");
   assert.equal(storedAppearance?.readingScript, "katakana", "stored reading script");
+  assert.equal(storedAppearance?.readingStyle, "large", "stored reading style");
   assert.equal(storedAppearance?.hoverOnly, true, "stored hover-only mode");
   assert.equal(storedAppearance?.version, 2, "stored appearance version");
   assert.equal(
@@ -617,10 +633,47 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     return {
       tooltipBackground: document.documentElement.style.getPropertyValue("--ygana-tooltip-background"),
       furiganaBackground: document.documentElement.style.getPropertyValue("--ygana-furigana-background"),
+      readingSize: document.documentElement.style.getPropertyValue("--ygana-reading-size"),
+      readingWeight: document.documentElement.style.getPropertyValue("--ygana-reading-weight"),
+      readingPadding: document.documentElement.style.getPropertyValue("--ygana-reading-padding-inline"),
+      readingRadius: document.documentElement.style.getPropertyValue("--ygana-reading-radius"),
+      readingClearance: document.documentElement.style.getPropertyValue("--ygana-reading-clearance"),
     };
   `);
   assert.equal(contentThemeVars.tooltipBackground, "#10201e", "open page tooltip dark theme");
   assert.equal(contentThemeVars.furiganaBackground, "#000", "open page dark furigana backing");
+  assert.equal(contentThemeVars.readingSize, "0.72em", "open page large reading size");
+  assert.equal(contentThemeVars.readingWeight, "700", "open page large reading weight");
+  assert.equal(contentThemeVars.readingPadding, "0.30em", "open page large reading padding");
+  assert.equal(contentThemeVars.readingRadius, "4px", "open page large reading radius");
+  assert.equal(contentThemeVars.readingClearance, "0.42em", "open page large reading clearance");
+  const contentReadingStyle = await client.execute(`
+    const rt = document.querySelector("#spa-text ruby.ygana-ruby rt");
+    if (!rt) return null;
+    const style = getComputedStyle(rt);
+    return {
+      fontSize: parseFloat(style.fontSize),
+      fontWeight: style.fontWeight,
+      paddingLeft: parseFloat(style.paddingLeft),
+      borderRadius: style.borderRadius,
+      marginBottom: parseFloat(style.marginBottom),
+    };
+  `);
+  assert.ok(contentReadingStyle, "open page large reading style target");
+  assert.ok(
+    contentReadingStyle.fontSize > 11,
+    `large reading font size: ${contentReadingStyle.fontSize}`,
+  );
+  assert.equal(contentReadingStyle.fontWeight, "700", "large reading computed weight");
+  assert.ok(
+    contentReadingStyle.paddingLeft > 2.8,
+    `large reading computed padding: ${contentReadingStyle.paddingLeft}`,
+  );
+  assert.equal(contentReadingStyle.borderRadius, "4px", "large reading computed radius");
+  assert.ok(
+    contentReadingStyle.marginBottom > 4,
+    `large reading computed clearance: ${contentReadingStyle.marginBottom}`,
+  );
   const hoverOnlyState = await client.execute(`
     const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
     const rt = ruby?.querySelector("rt");
@@ -747,11 +800,14 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `
       const hiragana = document.querySelector('input[name="readingScript"][value="hiragana"]');
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
-      if (!hiragana || !katakana) return null;
+      const large = document.querySelector('input[name="readingStyle"][value="large"]');
+      if (!hiragana || !katakana || !large) return null;
       return {
         theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana.checked,
         katakana: katakana.checked,
+        large: large.checked,
+        previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       };
     `,
@@ -760,6 +816,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       state.theme === "dark" &&
       state.katakana &&
       !state.hiragana &&
+      state.large &&
+      state.previewSize === "0.72em" &&
       state.hoverOnly === true,
   );
   const reloadedStoredAppearance = await client.execute(`
@@ -770,6 +828,11 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     reloadedStoredAppearance?.readingScript,
     "katakana",
     "stored reading script after reload",
+  );
+  assert.equal(
+    reloadedStoredAppearance?.readingStyle,
+    "large",
+    "stored reading style after reload",
   );
   assert.equal(reloadedStoredAppearance?.hoverOnly, true, "stored hover-only mode after reload");
 
@@ -830,6 +893,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
         selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
         form: Boolean(document.getElementById("appearance-form")),
         theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
+        readingStyleLarge: document.querySelector('input[name="readingStyle"][value="large"]')?.checked ?? null,
+        previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
         host,
         controlsHidden: controls?.hidden ?? null,
         checkbox: document.getElementById("site-enabled")?.checked ?? null,
@@ -847,6 +912,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       state.selected === "onoff" &&
       state.form &&
       state.theme === "dark" &&
+      state.readingStyleLarge === true &&
+      state.previewSize === "0.72em" &&
       state.host === "127.0.0.1" &&
       state.controlsHidden === false &&
       state.checkbox === true &&
@@ -857,6 +924,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.deepEqual(popupInitial.tabs, ["onoff", "visual", "flashcards"], "popup tabs");
   assert.equal(popupInitial.host, "127.0.0.1", "popup active hostname");
   assert.equal(popupInitial.checkbox, true, "popup reflects enabled site");
+  assert.equal(popupInitial.readingStyleLarge, true, "popup reflects stored reading style");
+  assert.equal(popupInitial.previewSize, "0.72em", "popup preview reading size");
 
   const popupTabs = await client.execute(`
     const visual = document.getElementById("tab-visual");
@@ -867,6 +936,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       onoffHidden: document.getElementById("panel-onoff")?.hidden ?? null,
       theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
       katakana: document.querySelector('input[name="readingScript"][value="katakana"]')?.checked ?? null,
+      readingStyleLarge: document.querySelector('input[name="readingStyle"][value="large"]')?.checked ?? null,
+      previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
       hoverOnly: document.getElementById("hover-only")?.checked ?? null,
     };
     document.getElementById("tab-flashcards").click();
@@ -888,6 +959,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       onoffHidden: true,
       theme: "dark",
       katakana: true,
+      readingStyleLarge: true,
+      previewSize: "0.72em",
       hoverOnly: true,
     },
     "popup visual tab",

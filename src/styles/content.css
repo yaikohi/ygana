@@ -8,13 +8,13 @@ ruby.ygana-ruby rt {
   display: ruby-text !important;
   position: static !important;
   inset: auto !important;
-  margin: 0 0 0.32em !important;
+  margin: 0 0 var(--ygana-reading-clearance, 0.32em) !important;
   transform: none !important;
-  padding: 0 0.22em !important;
-  border-radius: 3px;
+  padding: 0 var(--ygana-reading-padding-inline, 0.22em) !important;
+  border-radius: var(--ygana-reading-radius, 3px);
   background: var(--ygana-furigana-background, #fff) !important;
-  font-size: 0.62em !important;
-  font-weight: 600 !important;
+  font-size: var(--ygana-reading-size, 0.62em) !important;
+  font-weight: var(--ygana-reading-weight, 600) !important;
   line-height: 1 !important;
   white-space: nowrap !important;
   pointer-events: none;

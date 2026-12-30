@@ -205,7 +205,7 @@ A misty neutral field with one grounded moss accent and a pale sea-glass counter
 - **Headline** (650, 16px, line-height 1.35): Section headings and preview headings.
 - **Intro** (400, 15px, line-height 1.55): One-line page purpose under the title.
 - **Body / Label** (400, 14px and 13px, line-height 1.55): Card legends, control labels and copy.
-- **Reading preview** (400, 28px, line-height 1.8): The large `情報` sample in popup and options; the furigana `<rt>` scales to 0.62em with weight 600 in the preview and on web pages.
+- **Reading preview** (400, 28px, line-height 1.8): The large `情報` sample in popup and options; the furigana `<rt>` scales with the selected Compact, Comfortable (default), or Large preset in the preview and on web pages.
 - **Hint** (400, 12px, line-height 1.5): Supporting notes, capped at 66ch.
 - **Mono** (400, 12px, tabular numerals): Hex color outputs only.
 
@@ -236,7 +236,7 @@ Radii step up with surface size: 2px furigana backing, 5px reading highlight, 7p
 ## Components
 - **Fog Chrome Frame.** A blurred translucent shell (`fog-chrome`) with droplet-speck radial background, a 1px translucent edge, inset highlight and ambient shadow; it holds the header, cards and footer without swallowing them.
 - **Preview Card.** Opaque `Reading Card` with a 16px radius, a header row (`Preview` + `always shown`), a large ruby sample (`情報を読む`) and an opaque tooltip sample showing `情報` with its inline reading and meaning.
-- **Field Card.** Opaque card (`radius 14px`, `padding 12px 16px 14px`) with a floating legend, supporting hint and a control. Used for theme, furigana colors, reading script, reading visibility and dictionary options.
+- **Field Card.** Opaque card (`radius 14px`, `padding 12px 16px 14px`) with a floating legend, supporting hint and a control. Used for theme, furigana colors, reading style, reading script, reading visibility and dictionary options.
 - **Segmented Control.** Two-column or three-column track with a tinted background, 4px padding and a raised selected option; the selected option gets a 0.18s color/background transition, and the track’s condensation mask clears around the checked side.
 - **Tab Bar.** Three-column popup navigation with a raised sliding indicator (`transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)`), a 520ms one-shot sheen, and a condensation mask that clears around `--tab-x`.
 - **Secondary Button.** Transparent outlined button with 10px radius, 36px minimum height, hover tint, 1px active press and 0.55 disabled opacity.

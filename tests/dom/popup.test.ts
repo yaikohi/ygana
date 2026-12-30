@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { createAppearanceStore } from "../../src/dom/appearance-store";
 import { initAppearanceForm } from "../../src/dom/appearance-form";
+import { READING_SIZE_VAR, READING_WEIGHT_VAR } from "../../src/dom/reading-style";
 import { activateTab, initPopup, type PopupRuntime } from "../../src/dom/popup";
 
 const popupHtml = readFileSync(resolve(process.cwd(), "src/entrypoints/popup/index.html"), "utf-8");
@@ -191,6 +192,12 @@ describe("popup", () => {
     );
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
+    expect(
+      doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="comfortable"]')
+        ?.checked,
+    ).toBe(true);
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.62em");
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_WEIGHT_VAR)).toBe("600");
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
     expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#9ccaff");
     expect(doc.querySelector("#preview-reading")?.textContent).toBe("じょうほう");
@@ -203,5 +210,13 @@ describe("popup", () => {
 
     expect(doc.documentElement.dataset.theme).toBe("dark");
     expect(doc.querySelector<HTMLElement>("#preview")?.dataset.theme).toBe("dark");
+
+    const large = doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="large"]');
+    if (!large) throw new Error("missing large reading style radio");
+    large.checked = true;
+    large.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.72em");
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_WEIGHT_VAR)).toBe("700");
   });
 });

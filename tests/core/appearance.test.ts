@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   APPEARANCE_VERSION,
-  isThemePreference,
   DEFAULT_APPEARANCE,
+  READING_STYLE_PRESETS,
   isHoverOnly,
   isReadingScript,
+  isReadingStyle,
   isShowIndividualKanji,
+  isThemePreference,
   isValidThemeColor,
   parseAppearance,
   resolveFuriganaBackground,
@@ -14,12 +16,13 @@ import {
 } from "../../src/core/appearance";
 
 describe("appearance settings", () => {
-  it("uses light theme and default colors when nothing is stored", () => {
+  it("uses light theme, comfortable readings, and default colors when nothing is stored", () => {
     expect(parseAppearance(undefined)).toEqual({
       theme: "light",
       lightColor: "#0052a3",
       darkColor: "#9ccaff",
       readingScript: "hiragana",
+      readingStyle: "comfortable",
       hoverOnly: true,
       showIndividualKanji: true,
     });
@@ -28,6 +31,7 @@ describe("appearance settings", () => {
       lightColor: "#0052a3",
       darkColor: "#9ccaff",
       readingScript: "hiragana",
+      readingStyle: "comfortable",
       hoverOnly: true,
       showIndividualKanji: true,
     });
@@ -40,6 +44,7 @@ describe("appearance settings", () => {
         lightColor: "#123456",
         darkColor: "#ABCDEF",
         readingScript: "katakana",
+        readingStyle: "large",
         hoverOnly: true,
         showIndividualKanji: false,
       }),
@@ -48,6 +53,7 @@ describe("appearance settings", () => {
       lightColor: "#123456",
       darkColor: "#ABCDEF",
       readingScript: "katakana",
+      readingStyle: "large",
       hoverOnly: true,
       showIndividualKanji: false,
     });
@@ -56,6 +62,7 @@ describe("appearance settings", () => {
       lightColor: "#abc",
       darkColor: "#def",
       readingScript: "hiragana",
+      readingStyle: "comfortable",
       hoverOnly: true,
       showIndividualKanji: true,
     });
@@ -68,6 +75,7 @@ describe("appearance settings", () => {
         lightColor: "#123456",
         darkColor: "#abcdef",
         readingScript: "romaji",
+        readingStyle: "giant",
         hoverOnly: "yes",
         showIndividualKanji: "no",
       }),
@@ -76,6 +84,7 @@ describe("appearance settings", () => {
       lightColor: "#123456",
       darkColor: "#abcdef",
       readingScript: "hiragana",
+      readingStyle: "comfortable",
       hoverOnly: true,
       showIndividualKanji: true,
     });
@@ -84,6 +93,7 @@ describe("appearance settings", () => {
       lightColor: "#0052a3",
       darkColor: "#9ccaff",
       readingScript: "hiragana",
+      readingStyle: "comfortable",
       hoverOnly: true,
       showIndividualKanji: true,
     });
@@ -92,6 +102,7 @@ describe("appearance settings", () => {
       lightColor: "#0052a3",
       darkColor: "#9ccaff",
       readingScript: "hiragana",
+      readingStyle: "comfortable",
       hoverOnly: true,
       showIndividualKanji: true,
     });
@@ -112,6 +123,50 @@ describe("appearance settings", () => {
     expect(isReadingScript("katakana")).toBe(true);
     expect(isReadingScript("romaji")).toBe(false);
     expect(isReadingScript(undefined)).toBe(false);
+  });
+
+  it("accepts compact, comfortable, and large reading styles only", () => {
+    expect(isReadingStyle("compact")).toBe(true);
+    expect(isReadingStyle("comfortable")).toBe(true);
+    expect(isReadingStyle("large")).toBe(true);
+    expect(isReadingStyle("giant")).toBe(false);
+    expect(isReadingStyle(undefined)).toBe(false);
+    expect(parseAppearance({ readingStyle: "compact" }).readingStyle).toBe("compact");
+    expect(parseAppearance({ readingStyle: "large" }).readingStyle).toBe("large");
+    expect(parseAppearance({ readingStyle: "giant" }).readingStyle).toBe("comfortable");
+    expect(
+      parseAppearance({
+        version: APPEARANCE_VERSION,
+        readingStyle: "compact",
+        hoverOnly: false,
+      }),
+    ).toMatchObject({ readingStyle: "compact", hoverOnly: false });
+  });
+
+  it("exposes the compact, comfortable, and large reading style metrics", () => {
+    expect(READING_STYLE_PRESETS).toEqual({
+      compact: {
+        fontSize: "0.55em",
+        fontWeight: "500",
+        paddingInline: "0.14em",
+        borderRadius: "2px",
+        clearance: "0.22em",
+      },
+      comfortable: {
+        fontSize: "0.62em",
+        fontWeight: "600",
+        paddingInline: "0.22em",
+        borderRadius: "3px",
+        clearance: "0.32em",
+      },
+      large: {
+        fontSize: "0.72em",
+        fontWeight: "700",
+        paddingInline: "0.30em",
+        borderRadius: "4px",
+        clearance: "0.42em",
+      },
+    });
   });
 
   it("accepts only boolean hover-only values and defaults missing or invalid to true", () => {
@@ -152,6 +207,7 @@ describe("appearance settings", () => {
       lightColor: "#111",
       darkColor: "#222",
       readingScript: "hiragana" as const,
+      readingStyle: "comfortable" as const,
       hoverOnly: false,
       showIndividualKanji: true,
     };

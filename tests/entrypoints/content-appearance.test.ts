@@ -12,6 +12,13 @@ import {
   TOOLTIP_MUTED_VAR,
   TOOLTIP_TEXT_VAR,
 } from "../../src/dom/furigana-color";
+import {
+  READING_CLEARANCE_VAR,
+  READING_PADDING_VAR,
+  READING_RADIUS_VAR,
+  READING_SIZE_VAR,
+  READING_WEIGHT_VAR,
+} from "../../src/dom/reading-style";
 
 const loadTokenizer = vi.fn();
 
@@ -69,6 +76,11 @@ describe("content furigana theme colors", () => {
       TOOLTIP_TEXT_VAR,
       TOOLTIP_MUTED_VAR,
       TOOLTIP_BORDER_VAR,
+      READING_SIZE_VAR,
+      READING_WEIGHT_VAR,
+      READING_PADDING_VAR,
+      READING_RADIUS_VAR,
+      READING_CLEARANCE_VAR,
     ]) {
       document.documentElement.style.removeProperty(name);
     }
@@ -149,6 +161,38 @@ describe("content furigana theme colors", () => {
     expect(furiganaColor()).toBe("#333333");
     expect(furiganaBackground()).toBe("#fff");
     expect(styleVar(TOOLTIP_BACKGROUND_VAR)).toBe("#f7fbfa");
+  });
+
+  it("applies comfortable reading style by default and updates it live", async () => {
+    document.body.innerHTML = "<p>漢字のテスト</p>";
+
+    startContent();
+    await settle();
+    expect(styleVar(READING_SIZE_VAR)).toBe("0.62em");
+    expect(styleVar(READING_WEIGHT_VAR)).toBe("600");
+    expect(styleVar(READING_PADDING_VAR)).toBe("0.22em");
+    expect(styleVar(READING_RADIUS_VAR)).toBe("3px");
+    expect(styleVar(READING_CLEARANCE_VAR)).toBe("0.32em");
+
+    await fakeBrowser.storage.local.set({
+      [APPEARANCE_KEY]: { readingStyle: "large" },
+    });
+    await settle();
+    expect(styleVar(READING_SIZE_VAR)).toBe("0.72em");
+    expect(styleVar(READING_WEIGHT_VAR)).toBe("700");
+    expect(styleVar(READING_PADDING_VAR)).toBe("0.30em");
+    expect(styleVar(READING_RADIUS_VAR)).toBe("4px");
+    expect(styleVar(READING_CLEARANCE_VAR)).toBe("0.42em");
+
+    await fakeBrowser.storage.local.set({
+      [APPEARANCE_KEY]: { readingStyle: "compact" },
+    });
+    await settle();
+    expect(styleVar(READING_SIZE_VAR)).toBe("0.55em");
+    expect(styleVar(READING_WEIGHT_VAR)).toBe("500");
+    expect(styleVar(READING_PADDING_VAR)).toBe("0.14em");
+    expect(styleVar(READING_RADIUS_VAR)).toBe("2px");
+    expect(styleVar(READING_CLEARANCE_VAR)).toBe("0.22em");
   });
 
   it("loads saved settings on page start and migrates legacy auto to light", async () => {

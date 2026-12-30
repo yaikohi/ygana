@@ -38,16 +38,6 @@ function readColor(doc: Document, selector: string, fallback: string): string {
   return input && isValidThemeColor(input.value) ? input.value : fallback;
 }
 
-function prefersDarkMode(doc: Document): boolean {
-  const view = doc.defaultView;
-  if (!view || typeof view.matchMedia !== "function") return false;
-  return view.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
-function usesDarkTheme(doc: Document, settings: AppearanceSettings): boolean {
-  return settings.theme === "dark" || (settings.theme === "auto" && prefersDarkMode(doc));
-}
-
 function updateColorValues(doc: Document, settings: AppearanceSettings): void {
   const lightOutput = doc.getElementById("light-color-value");
   const darkOutput = doc.getElementById("dark-color-value");
@@ -59,16 +49,15 @@ function updatePreview(doc: Document, settings: AppearanceSettings): void {
   const preview = doc.getElementById("preview");
   const reading = doc.getElementById("preview-reading");
   if (!preview || !reading) return;
-  const prefersDark = prefersDarkMode(doc);
-  preview.dataset.theme = usesDarkTheme(doc, settings) ? "dark" : "light";
+  preview.dataset.theme = settings.theme;
   reading.textContent =
     settings.readingScript === "katakana" ? toKatakana(PREVIEW_READING) : toHiragana(PREVIEW_READING);
-  reading.style.color = resolveFuriganaColor(settings, prefersDark);
-  reading.style.backgroundColor = resolveFuriganaBackground(settings, prefersDark);
+  reading.style.color = resolveFuriganaColor(settings);
+  reading.style.backgroundColor = resolveFuriganaBackground(settings);
 }
 
 function updateOptionsTheme(doc: Document, settings: AppearanceSettings): void {
-  doc.documentElement.dataset.theme = usesDarkTheme(doc, settings) ? "dark" : "light";
+  doc.documentElement.dataset.theme = settings.theme;
 }
 
 function updateDisplay(doc: Document, settings: AppearanceSettings): void {
@@ -199,6 +188,7 @@ export async function initAppearanceForm(
       console.warn("[ygana]", err);
     } finally {
       ready = true;
+      doc.documentElement.classList.add("theme-ready");
       setFormDisabled(doc, false);
       retryButton.disabled = false;
     }
@@ -210,13 +200,6 @@ export async function initAppearanceForm(
 
   fillAppearanceForm(doc, lastSaved);
   setStatus(doc, "", "success");
-
-  const media = doc.defaultView?.matchMedia?.("(prefers-color-scheme: dark)");
-  if (media && typeof media.addEventListener === "function") {
-    media.addEventListener("change", () => {
-      if (ready) refreshDisplay();
-    });
-  }
 
   await load();
   return lastSaved;

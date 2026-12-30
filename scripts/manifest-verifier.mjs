@@ -49,6 +49,9 @@ export function findManifestErrors(manifest, version) {
   if (manifest.options_ui?.open_in_tab !== true) {
     errors.push("Manifest options_ui.open_in_tab must be true");
   }
+  if (manifest.action?.default_popup !== "popup.html") {
+    errors.push(`Unexpected action.default_popup: ${manifest.action?.default_popup}`);
+  }
 
   const contentScripts = Array.isArray(manifest.content_scripts) ? manifest.content_scripts : [];
   const hasContentScript = contentScripts.some(

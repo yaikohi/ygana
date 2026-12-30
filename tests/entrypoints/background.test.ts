@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { SITE_OVERRIDES_KEY, SITE_STATE_MESSAGE } from "../../src/core/site-state";
+import { SITE_OVERRIDES_KEY, SITE_SET_MESSAGE, SITE_STATE_MESSAGE } from "../../src/core/site-state";
 import background from "../../src/entrypoints/background";
 
 function sendMessage() {
@@ -88,5 +88,38 @@ describe("background entrypoint", () => {
     expect(messages.filter((message) => message.enabled === false)).toHaveLength(2);
     expect(messages.filter((message) => message.enabled === true)).toHaveLength(2);
     expect(messages.slice(-2).map((message) => message.enabled)).toEqual([true, true]);
+  });
+
+  it("applies a site setting from the popup and broadcasts to matching tabs", async () => {
+    const send = sendMessage();
+    const firstTab = await fakeBrowser.tabs.create({ url: "https://github.com/a", active: true });
+    const secondTab = await fakeBrowser.tabs.create({ url: "https://github.com/b" });
+    const otherTab = await fakeBrowser.tabs.create({ url: "https://gist.github.com/c" });
+
+    const responses = await fakeBrowser.runtime.onMessage.trigger(
+      { type: SITE_SET_MESSAGE, hostname: "github.com", enabled: false },
+      {},
+      () => {},
+    );
+
+    expect(responses).toEqual([{ enabled: false }]);
+    expect((await fakeBrowser.storage.local.get(SITE_OVERRIDES_KEY))[SITE_OVERRIDES_KEY]).toEqual({
+      "github.com": false,
+    });
+    expect(send.mock.calls.map((call) => call[0]).sort()).toEqual(
+      [firstTab.id, secondTab.id].sort(),
+    );
+    for (const call of send.mock.calls) {
+      expect(call[1]).toEqual({
+        type: SITE_STATE_MESSAGE,
+        hostname: "github.com",
+        enabled: false,
+      });
+    }
+    for (const tab of [firstTab, secondTab]) {
+      expect(await fakeBrowser.action.getBadgeText({ tabId: tab.id })).toBe("OFF");
+      expect(await fakeBrowser.action.getTitle({ tabId: tab.id })).toContain("OFF");
+    }
+    expect(await fakeBrowser.action.getBadgeText({ tabId: otherTab.id })).toBe("");
   });
 });

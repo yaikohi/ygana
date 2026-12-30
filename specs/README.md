@@ -6,6 +6,7 @@ Completed specs are historical snapshots of the change as originally agreed and 
 
 ## Completed
 
+- [011 — Fogged Glass popup and options UI](011-fogged-glass-ui.md)
 - [010 — Configuration and documentation audit fixes](010-configuration-and-docs-fixes.md)
 - [009 — Repository structure cleanup](009-repository-structure-cleanup.md)
 - [001 — Toolbar toggle per site](001-site-toggle.md)

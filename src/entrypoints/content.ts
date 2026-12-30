@@ -25,13 +25,11 @@ export default defineContentScript({
     const appearanceStore = createAppearanceStore(browser.storage.local);
     let enabled = false;
     let appearance = { ...DEFAULT_APPEARANCE };
-    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const applyAppearance = () => {
-      applyFuriganaColor(document, appearance, darkQuery.matches);
+      applyFuriganaColor(document, appearance);
       applyHoverOnly(document, appearance.hoverOnly);
     };
     applyAppearance();
-    darkQuery.addEventListener("change", applyAppearance);
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
     let tokenizerFailed = false;
 

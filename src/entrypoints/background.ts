@@ -5,6 +5,7 @@ import {
   actionTitleFor,
   badgeTextFor,
   hostnameFromUrl,
+  isSiteSetMessage,
   type SiteStateMessage,
 } from "../core/site-state";
 import { createSiteStore } from "../dom/site-store";
@@ -41,13 +42,11 @@ export default defineBackground(() => {
     return run;
   }
 
-  async function toggleSite(tab: { id?: number | undefined; url?: string | undefined }): Promise<void> {
-    const clickedTabId = tab.id;
-    if (clickedTabId === undefined) return;
-    const hostname = hostnameFromUrl(tab.url);
-    if (!hostname) return;
-
-    const enabled = await store.toggle(hostname);
+  async function broadcastSiteState(
+    hostname: string,
+    enabled: boolean,
+    extraTabId?: number,
+  ): Promise<void> {
     const message: SiteStateMessage = {
       type: SITE_STATE_MESSAGE,
       hostname,
@@ -55,7 +54,8 @@ export default defineBackground(() => {
     };
 
     const tabs = await browser.tabs.query({});
-    const targetIds = new Set<number>([clickedTabId]);
+    const targetIds = new Set<number>();
+    if (extraTabId !== undefined) targetIds.add(extraTabId);
     for (const openTab of tabs) {
       if (openTab.id !== undefined && hostnameFromUrl(openTab.url) === hostname) {
         targetIds.add(openTab.id);
@@ -72,6 +72,21 @@ export default defineBackground(() => {
         }
       }),
     );
+  }
+
+  async function setSiteEnabled(hostname: string, enabled: boolean): Promise<void> {
+    await store.setEnabled(hostname, enabled);
+    await broadcastSiteState(hostname, enabled);
+  }
+
+  async function toggleSite(tab: { id?: number | undefined; url?: string | undefined }): Promise<void> {
+    const clickedTabId = tab.id;
+    if (clickedTabId === undefined) return;
+    const hostname = hostnameFromUrl(tab.url);
+    if (!hostname) return;
+
+    const enabled = await store.toggle(hostname);
+    await broadcastSiteState(hostname, enabled, clickedTabId);
   }
 
   browser.runtime.onInstalled.addListener(() =>
@@ -99,6 +114,13 @@ export default defineBackground(() => {
   browser.action.onClicked.addListener((tab) =>
     enqueueToggle(() => toggleSite(tab)).catch((err) => console.warn("[ygana]", err)),
   );
+
+  browser.runtime.onMessage.addListener((message) => {
+    if (!isSiteSetMessage(message)) return;
+    return enqueueToggle(() => setSiteEnabled(message.hostname, message.enabled)).then(
+      () => ({ enabled: message.enabled }),
+    );
+  });
 
   void refreshActiveTab().catch((err) => console.warn("[ygana]", err));
 });

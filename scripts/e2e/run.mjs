@@ -82,13 +82,14 @@ export async function runSmokeTest() {
     }
     uuid = extensionHostname;
     const optionsUrl = `moz-extension://${uuid}/options.html`;
+    const popupUrl = `moz-extension://${uuid}/popup.html`;
     const page = definePageHelpers(client);
 
     try {
       await runScenarios({
         client,
         page,
-        urls: { fixtureUrl, spaUrl, optionsUrl },
+        urls: { fixtureUrl, spaUrl, optionsUrl, popupUrl },
         fixtureHandle,
       });
     } catch (error) {

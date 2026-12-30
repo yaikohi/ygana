@@ -3,7 +3,7 @@ import { delay } from "../marionette.mjs";
 import { pageStateScript, readFixtureData } from "./page.mjs";
 
 export async function runScenarios({ client, page, urls, fixtureHandle }) {
-  const { fixtureUrl, spaUrl, optionsUrl } = urls;
+  const { fixtureUrl, spaUrl, optionsUrl, popupUrl } = urls;
 
   await client.navigate(fixtureUrl);
   const fixture = await readFixtureData(client);
@@ -366,16 +366,25 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       if (!hiragana || !katakana) return null;
       return {
         form: Boolean(document.getElementById("appearance-form")),
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana.checked,
         katakana: katakana.checked,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       };
     `,
     (state) =>
-      state !== null && state.form && state.hiragana && !state.katakana && state.hoverOnly === true,
+      state !== null &&
+      state.form &&
+      state.theme === "light" &&
+      state.hiragana &&
+      !state.katakana &&
+      state.hoverOnly === true,
   );
 
   await client.execute(`
+    const theme = document.querySelector('input[name="theme"][value="dark"]');
+    theme.checked = true;
+    theme.dispatchEvent(new Event("change", { bubbles: true }));
     const input = document.querySelector('input[name="readingScript"][value="katakana"]');
     input.checked = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -392,6 +401,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
       return {
         status,
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana?.checked ?? null,
         katakana: katakana?.checked ?? null,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
@@ -400,6 +410,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     (state) =>
       state !== null &&
       state.status === "Saved." &&
+      state.theme === "dark" &&
       state.katakana &&
       !state.hiragana &&
       state.hoverOnly === true,
@@ -407,9 +418,20 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   const storedAppearance = await client.execute(`
     return browser.storage.local.get("appearance").then((stored) => stored.appearance ?? null);
   `);
+  assert.equal(storedAppearance?.theme, "dark", "stored theme");
   assert.equal(storedAppearance?.readingScript, "katakana", "stored reading script");
   assert.equal(storedAppearance?.hoverOnly, true, "stored hover-only mode");
   assert.equal(storedAppearance?.version, 2, "stored appearance version");
+  assert.equal(
+    await client.execute(`
+      return {
+        theme: document.documentElement.dataset.theme,
+        preview: document.getElementById("preview")?.dataset.theme ?? null,
+      };
+    `).then((state) => `${state.theme}:${state.preview}`),
+    "dark:dark",
+    "options page theme applied",
+  );
 
   await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
   const liveState = await page.waitForState(
@@ -425,6 +447,14 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `return document.documentElement.classList.contains("ygana-hover-only");`,
     (value) => value === true,
   );
+  const contentThemeVars = await client.execute(`
+    return {
+      tooltipBackground: document.documentElement.style.getPropertyValue("--ygana-tooltip-background"),
+      furiganaBackground: document.documentElement.style.getPropertyValue("--ygana-furigana-background"),
+    };
+  `);
+  assert.equal(contentThemeVars.tooltipBackground, "#10201e", "open page tooltip dark theme");
+  assert.equal(contentThemeVars.furiganaBackground, "#000", "open page dark furigana backing");
   const hoverOnlyState = await client.execute(`
     const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
     const rt = ruby?.querySelector("rt");
@@ -546,17 +576,23 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
       if (!hiragana || !katakana) return null;
       return {
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana.checked,
         katakana: katakana.checked,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       };
     `,
     (state) =>
-      state !== null && state.katakana && !state.hiragana && state.hoverOnly === true,
+      state !== null &&
+      state.theme === "dark" &&
+      state.katakana &&
+      !state.hiragana &&
+      state.hoverOnly === true,
   );
   const reloadedStoredAppearance = await client.execute(`
     return browser.storage.local.get("appearance").then((stored) => stored.appearance ?? null);
   `);
+  assert.equal(reloadedStoredAppearance?.theme, "dark", "stored theme after reload");
   assert.equal(
     reloadedStoredAppearance?.readingScript,
     "katakana",
@@ -567,4 +603,63 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     true,
     "stored hover-only mode after reload",
   );
+
+  const popupWindow = await client.request("WebDriver:NewWindow", {
+    type: "tab",
+    focus: true,
+  });
+  const popupHandle = popupWindow.handle ?? popupWindow.value?.handle;
+  if (!popupHandle) throw new Error("Could not create the popup tab");
+  await client.request("WebDriver:SwitchToWindow", { handle: popupHandle });
+  await client.navigate(popupUrl);
+  const popupInitial = await page.waitFor(
+    "popup initial state",
+    `
+      const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.dataset.tab);
+      return {
+        tabs,
+        selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+        form: Boolean(document.getElementById("appearance-form")),
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
+      };
+    `,
+    (state) =>
+      state !== null &&
+      state.tabs.length === 3 &&
+      state.tabs[0] === "onoff" &&
+      state.tabs[1] === "visual" &&
+      state.tabs[2] === "flashcards" &&
+      state.selected === "onoff" &&
+      state.form &&
+      state.theme === "dark",
+  );
+  assert.deepEqual(popupInitial.tabs, ["onoff", "visual", "flashcards"], "popup tabs");
+
+  const popupTabs = await client.execute(`
+    const visual = document.getElementById("tab-visual");
+    visual.click();
+    const afterVisual = {
+      selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+      visualHidden: document.getElementById("panel-visual")?.hidden ?? null,
+      onoffHidden: document.getElementById("panel-onoff")?.hidden ?? null,
+    };
+    document.getElementById("tab-flashcards").click();
+    const afterFlashcards = {
+      selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+      flashcardsText: document.getElementById("panel-flashcards")?.textContent ?? "",
+      controls: document.querySelectorAll("#panel-flashcards input, #panel-flashcards button").length,
+    };
+    return { afterVisual, afterFlashcards };
+  `);
+  assert.deepEqual(
+    popupTabs.afterVisual,
+    { selected: "visual", visualHidden: false, onoffHidden: true },
+    "popup visual tab",
+  );
+  assert.equal(popupTabs.afterFlashcards.selected, "flashcards", "popup flashcards tab");
+  assert.ok(
+    popupTabs.afterFlashcards.flashcardsText.includes("planned for Ygana"),
+    "popup flashcards placeholder",
+  );
+  assert.equal(popupTabs.afterFlashcards.controls, 0, "popup flashcards has no fake controls");
 }

@@ -1,7 +1,7 @@
 export const APPEARANCE_KEY = "appearance";
 export const APPEARANCE_VERSION = 2;
 
-export type ThemePreference = "auto" | "light" | "dark";
+export type ThemePreference = "light" | "dark";
 export type ReadingScript = "hiragana" | "katakana";
 
 export interface AppearanceSettings {
@@ -14,7 +14,7 @@ export interface AppearanceSettings {
 }
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
-  theme: "auto",
+  theme: "light",
   lightColor: "#06c",
   darkColor: "#8ab4f8",
   readingScript: "hiragana",
@@ -25,7 +25,7 @@ export const DEFAULT_APPEARANCE: AppearanceSettings = {
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export function isThemePreference(value: unknown): value is ThemePreference {
-  return value === "auto" || value === "light" || value === "dark";
+  return value === "light" || value === "dark";
 }
 
 export function isValidThemeColor(value: unknown): value is string {
@@ -51,8 +51,9 @@ export function parseAppearance(value: unknown): AppearanceSettings {
   const stored = value as Record<string, unknown>;
   const versioned =
     typeof stored.version === "number" && stored.version >= APPEARANCE_VERSION;
+  const theme = stored.theme === "auto" ? "light" : stored.theme;
   return {
-    theme: isThemePreference(stored.theme) ? stored.theme : DEFAULT_APPEARANCE.theme,
+    theme: isThemePreference(theme) ? theme : DEFAULT_APPEARANCE.theme,
     lightColor: isValidThemeColor(stored.lightColor)
       ? stored.lightColor
       : DEFAULT_APPEARANCE.lightColor,
@@ -72,21 +73,12 @@ export function parseAppearance(value: unknown): AppearanceSettings {
   };
 }
 
-function usesDarkTheme(appearance: AppearanceSettings, prefersDark: boolean): boolean {
-  return appearance.theme === "dark" || (appearance.theme === "auto" && prefersDark);
+export function resolveFuriganaColor(appearance: AppearanceSettings): string {
+  return appearance.theme === "dark" ? appearance.darkColor : appearance.lightColor;
 }
 
-export function resolveFuriganaColor(appearance: AppearanceSettings, prefersDark: boolean): string {
-  return usesDarkTheme(appearance, prefersDark)
-    ? appearance.darkColor
-    : appearance.lightColor;
-}
-
-export function resolveFuriganaBackground(
-  appearance: AppearanceSettings,
-  prefersDark: boolean,
-): string {
-  return usesDarkTheme(appearance, prefersDark) ? "#000" : "#fff";
+export function resolveFuriganaBackground(appearance: AppearanceSettings): string {
+  return appearance.theme === "dark" ? "#000" : "#fff";
 }
 
 export function toColorInputValue(color: string): string {

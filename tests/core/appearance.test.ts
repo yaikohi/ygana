@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   APPEARANCE_VERSION,
+  isThemePreference,
   DEFAULT_APPEARANCE,
   isHoverOnly,
   isReadingScript,
@@ -13,9 +14,9 @@ import {
 } from "../../src/core/appearance";
 
 describe("appearance settings", () => {
-  it("uses auto theme and default colors when nothing is stored", () => {
+  it("uses light theme and default colors when nothing is stored", () => {
     expect(parseAppearance(undefined)).toEqual({
-      theme: "auto",
+      theme: "light",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
@@ -23,7 +24,7 @@ describe("appearance settings", () => {
       showIndividualKanji: true,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
-      theme: "auto",
+      theme: "light",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
@@ -71,7 +72,7 @@ describe("appearance settings", () => {
         showIndividualKanji: "no",
       }),
     ).toEqual({
-      theme: "auto",
+      theme: "light",
       lightColor: "#123456",
       darkColor: "#abcdef",
       readingScript: "hiragana",
@@ -87,7 +88,7 @@ describe("appearance settings", () => {
       showIndividualKanji: true,
     });
     expect(parseAppearance({ theme: 42, lightColor: 123, darkColor: null })).toEqual({
-      theme: "auto",
+      theme: "light",
       lightColor: "#06c",
       darkColor: "#8ab4f8",
       readingScript: "hiragana",
@@ -96,6 +97,14 @@ describe("appearance settings", () => {
     });
     expect(parseAppearance("bad")).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance(["bad"])).toEqual(DEFAULT_APPEARANCE);
+  });
+
+  it("accepts light and dark themes only and migrates legacy auto to light", () => {
+    expect(isThemePreference("light")).toBe(true);
+    expect(isThemePreference("dark")).toBe(true);
+    expect(isThemePreference("auto")).toBe(false);
+    expect(isThemePreference(undefined)).toBe(false);
+    expect(parseAppearance({ theme: "auto" }).theme).toBe("light");
   });
 
   it("accepts only hiragana and katakana reading scripts", () => {
@@ -137,25 +146,19 @@ describe("appearance settings", () => {
     expect(isValidThemeColor(123)).toBe(false);
   });
 
-  it("resolves light and dark colors and backgrounds for auto, light, and dark themes", () => {
+  it("resolves light and dark colors and backgrounds from the selected theme", () => {
     const settings = {
-      theme: "auto" as const,
+      theme: "light" as const,
       lightColor: "#111",
       darkColor: "#222",
       readingScript: "hiragana" as const,
       hoverOnly: false,
       showIndividualKanji: true,
     };
-    expect(resolveFuriganaColor(settings, false)).toBe("#111");
-    expect(resolveFuriganaColor(settings, true)).toBe("#222");
-    expect(resolveFuriganaBackground(settings, false)).toBe("#fff");
-    expect(resolveFuriganaBackground(settings, true)).toBe("#000");
-    expect(resolveFuriganaColor({ ...settings, theme: "light" }, false)).toBe("#111");
-    expect(resolveFuriganaColor({ ...settings, theme: "light" }, true)).toBe("#111");
-    expect(resolveFuriganaBackground({ ...settings, theme: "light" }, true)).toBe("#fff");
-    expect(resolveFuriganaColor({ ...settings, theme: "dark" }, false)).toBe("#222");
-    expect(resolveFuriganaColor({ ...settings, theme: "dark" }, true)).toBe("#222");
-    expect(resolveFuriganaBackground({ ...settings, theme: "dark" }, false)).toBe("#000");
+    expect(resolveFuriganaColor(settings)).toBe("#111");
+    expect(resolveFuriganaBackground(settings)).toBe("#fff");
+    expect(resolveFuriganaColor({ ...settings, theme: "dark" })).toBe("#222");
+    expect(resolveFuriganaBackground({ ...settings, theme: "dark" })).toBe("#000");
   });
 
   it("expands shorthand colors for native color inputs", () => {

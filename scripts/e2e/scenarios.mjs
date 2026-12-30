@@ -109,6 +109,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     excluded: excludedFixture,
     dynamicText,
     dynamicExpected,
+    dynamicInlineText,
+    dynamicInlineExpected,
     updatedTitle,
     titleStatus,
     dynamicExcluded,
@@ -929,6 +931,20 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(dynamicState.nestedRubyCount, 0, "dynamic paragraph nested ruby");
   const staticAfterDynamic = await client.execute(pageStateScript("#static"));
   assert.equal(staticAfterDynamic.html, staticState.html, "static markup after dynamic insert");
+
+  await client.execute(`document.getElementById("update-dynamic-inline").click(); return true;`);
+  const dynamicInlineState = await page.waitForState(
+    "dynamic inline annotations",
+    "#dynamic-inline",
+    dynamicInlineExpected,
+  );
+  assert.deepEqual(dynamicInlineState.pairs, dynamicInlineExpected, "dynamic inline readings");
+  assert.equal(
+    dynamicInlineState.baseText,
+    `これは${dynamicInlineText}です。`,
+    "dynamic inline base text",
+  );
+  assert.equal(dynamicInlineState.nestedRubyCount, 0, "dynamic inline nested ruby");
 
   await client.execute(`document.getElementById("update-excluded").click(); return true;`);
   await page.waitFor(

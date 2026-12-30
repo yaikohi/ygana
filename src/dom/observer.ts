@@ -3,7 +3,23 @@ interface PageObserver {
   stop(): void;
 }
 
-export function createPageObserver(processRoots: (roots: Node[]) => Promise<void>): PageObserver {
+interface PageObserverOptions {
+  isOwnedNode?: (node: Node) => boolean;
+}
+
+export function createPageObserver(
+  processRoots: (roots: Node[]) => Promise<void>,
+  options: PageObserverOptions = {},
+): PageObserver {
+  const isOwnedNode = options.isOwnedNode ?? (() => false);
+  const isOwned = (node: Node): boolean => {
+    let current: Node | null = node;
+    while (current) {
+      if (isOwnedNode(current)) return true;
+      current = current.parentNode;
+    }
+    return false;
+  };
   const pending = new Set<Node>();
   let observer: MutationObserver | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -36,14 +52,21 @@ export function createPageObserver(processRoots: (roots: Node[]) => Promise<void
     start() {
       if (observer) return;
       observer = new MutationObserver((mutations) => {
+        let changed = false;
         for (const mutation of mutations) {
+          if (isOwned(mutation.target)) continue;
           if (mutation.type === "characterData") {
             pending.add(mutation.target);
+            changed = true;
           } else {
-            for (const node of mutation.addedNodes) pending.add(node);
+            for (const node of mutation.addedNodes) {
+              if (isOwned(node)) continue;
+              pending.add(node);
+              changed = true;
+            }
           }
         }
-        schedule();
+        if (changed) schedule();
       });
       observer.observe(document.documentElement, {
         childList: true,

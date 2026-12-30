@@ -63,6 +63,15 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
+  "これは漢字のテストです。": [
+    ["これ", "コレ"],
+    ["は", "ハ"],
+    ["漢字", "カンジ"],
+    ["の", "ノ"],
+    ["テスト", "テスト"],
+    ["です", "デス"],
+    ["。", "。"],
+  ],
   今日は人気のテスト: [
     ["今日", "キョウ"],
     ["は", "ハ"],
@@ -104,6 +113,12 @@ function baseText(element: Element): string {
       node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent,
     )
     .join("");
+}
+
+function plainText(element: Element): string {
+  const clone = element.cloneNode(true) as Element;
+  clone.querySelectorAll("rt").forEach((rt) => rt.remove());
+  return clone.textContent ?? "";
 }
 
 describe("annotator", () => {
@@ -370,6 +385,54 @@ describe("annotator", () => {
       [...document.querySelectorAll("ruby.ygana-ruby rt")].map((rt) => rt.textContent),
     ).toEqual(["きょう", "てんき", "カンジ"]);
     expect(baseText(added)).toBe("漢字のテスト");
+  });
+
+  it("processes overlapping and duplicate roots once", async () => {
+    document.body.innerHTML = "<p id='target'>今日は<span id='mid'>天気</span>ですね。</p>";
+    const annotator = setup();
+    const target = document.getElementById("target")!;
+    const mid = document.getElementById("mid")!;
+    const text = mid.firstChild;
+    if (!(text instanceof Text)) throw new Error("expected text node");
+
+    await annotator.processRoots([document.body, document.body, target, mid, text]);
+
+    expect(tokenizeInputs).toEqual(["今日は天気ですね。"]);
+    const rubies = [...document.querySelectorAll("ruby.ygana-ruby")];
+    expect(rubies.map((r) => r.firstChild?.textContent)).toEqual(["今日", "天気"]);
+    expect(plainText(target)).toBe("今日は天気ですね。");
+  });
+
+  it("expands character-data roots to the block for inline context", async () => {
+    document.body.innerHTML = "<p id='target'>これは<span id='mid'>ひらがな</span>です。</p>";
+    const annotator = setup();
+    await annotator.processRoots([document.body]);
+    const mid = document.getElementById("mid")!;
+    const text = mid.firstChild;
+    if (!(text instanceof Text)) throw new Error("expected text node");
+
+    text.data = "漢字のテスト";
+    await annotator.processRoots([text]);
+
+    expect(tokenizeInputs).toEqual(["これは漢字のテストです。"]);
+    const ruby = document.querySelector("ruby.ygana-ruby");
+    expect(ruby?.firstChild?.textContent).toBe("漢字");
+    expect(ruby?.querySelector("rt")?.textContent).toBe("かんじ");
+    expect(plainText(document.getElementById("target")!)).toBe("これは漢字のテストです。");
+  });
+
+  it("reports Ygana-owned nodes", async () => {
+    document.body.innerHTML = "<p>今日はいい天気ですね。</p>";
+    const annotator = setup();
+    await annotator.processRoots([document.body]);
+
+    const ruby = document.querySelector("ruby.ygana-ruby")!;
+    const rt = ruby.querySelector("rt")!;
+    expect(annotator.isOwnedNode(ruby)).toBe(true);
+    expect(annotator.isOwnedNode(ruby.firstChild!)).toBe(true);
+    expect(annotator.isOwnedNode(rt)).toBe(true);
+    expect(annotator.isOwnedNode(rt.firstChild!)).toBe(true);
+    expect(annotator.isOwnedNode(document.querySelector("p")!)).toBe(false);
   });
 
   it("does not load the tokenizer while inactive", async () => {

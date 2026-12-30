@@ -16,11 +16,13 @@ describe("furigana line spacing CSS", () => {
     expect(rtRule).toMatch(/position:\s*static\s*!important/);
     expect(rtRule).toMatch(/inset:\s*auto\s*!important/);
     expect(rtRule).toMatch(
-      /margin:\s*0 0 var\(--ygana-reading-clearance,\s*0\.32em\)\s*!important/,
+      /margin-block:\s*0 var\(--ygana-reading-clearance,\s*0\.32em\)\s*!important/,
     );
+    expect(rtRule).toMatch(/margin-inline:\s*0\s*!important/);
     expect(rtRule).toMatch(/transform:\s*none\s*!important/);
+    expect(rtRule).toMatch(/padding-block:\s*0\s*!important/);
     expect(rtRule).toMatch(
-      /padding:\s*0 var\(--ygana-reading-padding-inline,\s*0\.22em\)\s*!important/,
+      /padding-inline:\s*var\(--ygana-reading-padding-inline,\s*0\.22em\)\s*!important/,
     );
     expect(rtRule).toMatch(/border-radius:\s*var\(--ygana-reading-radius,\s*3px\)/);
     expect(rtRule).toMatch(/font-size:\s*var\(--ygana-reading-size,\s*0\.62em\)\s*!important/);

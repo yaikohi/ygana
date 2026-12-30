@@ -2,6 +2,88 @@ import assert from "node:assert/strict";
 import { delay } from "../marionette.mjs";
 import { pageStateScript, readFixtureData } from "./page.mjs";
 
+const near = (actual, expected, tolerance = 0.12) => Math.abs(actual - expected) <= tolerance;
+
+function verticalLayoutScript(selector) {
+  return `
+    const container = document.querySelector(${JSON.stringify(selector)});
+    if (!container) return null;
+    const rubies = [...container.querySelectorAll("ruby.ygana-ruby")];
+    if (rubies.length === 0) return null;
+    const ruby = rubies[0];
+    const rt = ruby.querySelector("rt");
+    if (!rt) return null;
+    const baseNode = [...ruby.childNodes].find(
+      (node) => node.nodeType === Node.TEXT_NODE && node.data.length > 0,
+    );
+    const range = document.createRange();
+    if (baseNode) range.selectNodeContents(baseNode);
+    const baseRect = baseNode ? range.getBoundingClientRect() : ruby.getBoundingClientRect();
+    const rtRect = rt.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const style = getComputedStyle(rt);
+    const rubyStyle = getComputedStyle(ruby);
+    const clone = container.cloneNode(true);
+    clone.querySelectorAll(".ygana-ruby rt").forEach((node) => node.remove());
+    return {
+      writingMode: getComputedStyle(container).writingMode,
+      rubyWritingMode: getComputedStyle(ruby).writingMode,
+      rtWritingMode: style.writingMode,
+      rubyCount: rubies.length,
+      baseText: clone.textContent,
+      fontSize: parseFloat(style.fontSize),
+      fontWeight: style.fontWeight,
+      borderRadius: style.borderRadius,
+      marginLeft: parseFloat(style.marginLeft),
+      marginRight: parseFloat(style.marginRight),
+      marginTop: parseFloat(style.marginTop),
+      marginBottom: parseFloat(style.marginBottom),
+      paddingLeft: parseFloat(style.paddingLeft),
+      paddingRight: parseFloat(style.paddingRight),
+      paddingTop: parseFloat(style.paddingTop),
+      paddingBottom: parseFloat(style.paddingBottom),
+      visibility: style.visibility,
+      decorationLine: rubyStyle.textDecorationLine,
+      decorationStyle: rubyStyle.textDecorationStyle,
+      baseFontSize: parseFloat(rubyStyle.fontSize),
+      color: style.color,
+      background: style.backgroundColor,
+      base: {
+        left: baseRect.left,
+        right: baseRect.right,
+        top: baseRect.top,
+        bottom: baseRect.bottom,
+      },
+      rt: {
+        left: rtRect.left,
+        right: rtRect.right,
+        top: rtRect.top,
+        bottom: rtRect.bottom,
+      },
+      container: {
+        left: containerRect.left,
+        right: containerRect.right,
+        top: containerRect.top,
+        bottom: containerRect.bottom,
+        scrollWidth: container.scrollWidth,
+        clientWidth: container.clientWidth,
+        scrollHeight: container.scrollHeight,
+        clientHeight: container.clientHeight,
+      },
+      rubyRects: rubies.map((item) => {
+        const box = item.getBoundingClientRect();
+        const reading = item.querySelector("rt")?.getBoundingClientRect();
+        return {
+          ruby: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+          rt: reading
+            ? { left: reading.left, right: reading.right, top: reading.top, bottom: reading.bottom }
+            : null,
+        };
+      }),
+    };
+  `;
+}
+
 export async function runScenarios({ client, page, urls, fixtureHandle }) {
   const { fixtureUrl, spaUrl, optionsUrl } = urls;
 
@@ -16,6 +98,12 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     tightPlainText,
     initialTitle,
     siteRubyHtml,
+    verticalRlText,
+    verticalLrText,
+    verticalHostText,
+    verticalSiteRubyHtml,
+    verticalBusyText,
+    verticalMixedText,
     excluded: excludedFixture,
     dynamicText,
     dynamicExpected,
@@ -69,6 +157,42 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     { hoverOnly: true, visibility: "hidden", tabindex: "0" },
     "default hover-only readings",
   );
+  const comfortableHorizontal = await client.execute(`
+    const ruby = document.querySelector("#static ruby.ygana-ruby");
+    const rt = ruby?.querySelector("rt");
+    if (!ruby || !rt) return null;
+    const rubyStyle = getComputedStyle(ruby);
+    const style = getComputedStyle(rt);
+    return {
+      rubyWritingMode: rubyStyle.writingMode,
+      writingMode: style.writingMode,
+      fontSize: parseFloat(style.fontSize),
+      fontWeight: style.fontWeight,
+      borderRadius: style.borderRadius,
+      marginBottom: parseFloat(style.marginBottom),
+      marginLeft: parseFloat(style.marginLeft),
+      marginRight: parseFloat(style.marginRight),
+      marginTop: parseFloat(style.marginTop),
+      paddingLeft: parseFloat(style.paddingLeft),
+      paddingRight: parseFloat(style.paddingRight),
+      paddingTop: parseFloat(style.paddingTop),
+      paddingBottom: parseFloat(style.paddingBottom),
+    };
+  `);
+  assert.ok(comfortableHorizontal, "comfortable horizontal reading style target");
+  assert.equal(comfortableHorizontal.rubyWritingMode, "horizontal-tb", "comfortable ruby mode");
+  assert.equal(comfortableHorizontal.writingMode, "horizontal-tb", "comfortable reading mode");
+  assert.ok(near(comfortableHorizontal.fontSize, 9.92), "comfortable reading size");
+  assert.equal(comfortableHorizontal.fontWeight, "600", "comfortable reading weight");
+  assert.equal(comfortableHorizontal.borderRadius, "3px", "comfortable reading radius");
+  assert.ok(near(comfortableHorizontal.marginBottom, 3.1744), "comfortable reading clearance");
+  assert.ok(near(comfortableHorizontal.paddingLeft, 2.1824), "comfortable reading padding");
+  assert.ok(near(comfortableHorizontal.paddingBottom, 0), "comfortable padding bottom");
+  assert.ok(near(comfortableHorizontal.paddingTop, 0), "comfortable padding top");
+  assert.ok(near(comfortableHorizontal.paddingRight, 2.1824), "comfortable padding right");
+  assert.ok(near(comfortableHorizontal.marginLeft, 0), "comfortable margin left");
+  assert.ok(near(comfortableHorizontal.marginRight, 0), "comfortable margin right");
+  assert.ok(near(comfortableHorizontal.marginTop, 0), "comfortable margin top");
 
   const flexState = await page.waitFor(
     "flex notice annotations",
@@ -152,19 +276,25 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
 
   const excluded = await client.execute(`
     const siteRuby = document.querySelector("ruby:not(.ygana-ruby)");
+    const siteRubies = [...document.querySelectorAll("ruby:not(.ygana-ruby)")];
     const title = document.querySelector("title");
     const input = document.querySelector("input");
     const textarea = document.getElementById("textarea-sample");
     const code = document.getElementById("code-sample");
     const editable = document.getElementById("editable-sample");
     const translate = document.getElementById("translate-sample");
+    const verticalCode = document.getElementById("vertical-code-sample");
+    const verticalTranslate = document.getElementById("vertical-translate-sample");
     return {
       title: document.title,
       titleText: title?.textContent ?? null,
       titleChildren: title?.childElementCount ?? null,
       titleRubyCount: document.querySelectorAll("title ruby").length,
       siteRubyHtml: siteRuby?.outerHTML ?? null,
-      siteRubyCount: document.querySelectorAll("ruby:not(.ygana-ruby)").length,
+      siteRubyCount: siteRubies.length,
+      verticalSiteRubyHtml:
+        document.getElementById("vertical-site-ruby")?.querySelector("ruby:not(.ygana-ruby)")
+          ?.outerHTML ?? null,
       inputValue: input?.value ?? null,
       inputAttribute: input?.getAttribute("value") ?? null,
       codeText: code?.textContent ?? null,
@@ -176,14 +306,23 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       editableRubyCount: editable?.querySelectorAll("ruby").length ?? null,
       translateText: translate?.textContent ?? null,
       translateRubyCount: translate?.querySelectorAll("ruby").length ?? null,
+      verticalCodeText: verticalCode?.textContent ?? null,
+      verticalCodeRubyCount: verticalCode?.querySelectorAll("ruby").length ?? null,
+      verticalTranslateText: verticalTranslate?.textContent ?? null,
+      verticalTranslateRubyCount: verticalTranslate?.querySelectorAll("ruby").length ?? null,
     };
   `);
   assert.equal(excluded.title, initialTitle, "page title");
   assert.equal(excluded.titleText, initialTitle, "title text");
   assert.equal(excluded.titleChildren, 0, "title child elements");
   assert.equal(excluded.titleRubyCount, 0, "title ruby");
-  assert.equal(excluded.siteRubyCount, 1, "existing site ruby count");
+  assert.equal(excluded.siteRubyCount, 2, "existing site ruby count");
   assert.equal(excluded.siteRubyHtml, siteRubyHtml, "existing site ruby markup");
+  assert.equal(
+    excluded.verticalSiteRubyHtml,
+    verticalSiteRubyHtml,
+    "vertical site ruby markup untouched",
+  );
   assert.equal(excluded.inputValue, excludedFixture.inputValue, "input value");
   assert.equal(excluded.inputAttribute, excludedFixture.inputValue, "input value attribute");
   assert.equal(excluded.codeText, excludedFixture.codeText, "code text");
@@ -195,6 +334,14 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(excluded.editableRubyCount, 0, "editable ruby");
   assert.equal(excluded.translateText, excludedFixture.translateText, "translate text");
   assert.equal(excluded.translateRubyCount, 0, "translate ruby");
+  assert.equal(excluded.verticalCodeText, excludedFixture.verticalCodeText, "vertical code text");
+  assert.equal(excluded.verticalCodeRubyCount, 0, "vertical code ruby");
+  assert.equal(
+    excluded.verticalTranslateText,
+    excludedFixture.verticalTranslateText,
+    "vertical translate text",
+  );
+  assert.equal(excluded.verticalTranslateRubyCount, 0, "vertical translate ruby");
 
   const hoverStarted = await client.execute(`
     const ruby = document.querySelector("#static ruby.ygana-ruby");
@@ -386,6 +533,359 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     return ruby ? getComputedStyle(ruby).textDecorationLine : null;
   `);
   assert.equal(blurredUnderline, "none", "blurred ruby underline");
+
+  await page.waitFor(
+    "vertical annotations",
+    `
+      return ["#vertical-rl", "#vertical-lr", "#vertical-host-rule", "#vertical-busy", "#vertical-mixed"]
+        .every((selector) => document.querySelectorAll(selector + " ruby.ygana-ruby").length > 0);
+    `,
+    (value) => value === true,
+  );
+
+  const assertVerticalGeometry = (state, mode, label) => {
+    assert.equal(state.writingMode, mode, `${label} container writing mode`);
+    assert.equal(state.rubyWritingMode, mode, `${label} ruby inherits writing mode`);
+    assert.equal(state.rtWritingMode, mode, `${label} reading inherits writing mode`);
+    assert.ok(state.rubyCount > 0, `${label} annotated`);
+    assert.ok(near(state.fontSize, 9.92), `${label} comfortable reading size: ${state.fontSize}`);
+    assert.equal(state.fontWeight, "600", `${label} comfortable reading weight`);
+    assert.equal(state.borderRadius, "3px", `${label} comfortable reading radius`);
+    const rubyBox = state.rubyRects[0].ruby;
+    const baseInset = (rubyBox.right - rubyBox.left - state.baseFontSize) / 2;
+    const readingInset = (state.rt.right - state.rt.left - state.fontSize) / 2;
+    const baseLeft = rubyBox.left + baseInset;
+    const baseRight = rubyBox.right - baseInset;
+    const readingLeft = state.rt.left + readingInset;
+    const readingRight = state.rt.right - readingInset;
+    const rightGap = readingLeft - baseRight;
+    const leftGap = baseLeft - readingRight;
+    const gap = Math.max(rightGap, leftGap);
+    if (mode === "vertical-rl") {
+      assert.ok(gap > 0.5, `${label} reading does not overlap base glyphs: ${gap}`);
+      assert.ok(near(state.marginLeft, 3.1744), `${label} clearance: ${state.marginLeft}`);
+      assert.ok(near(state.marginRight, 0), `${label} margin right: ${state.marginRight}`);
+      assert.ok(near(state.paddingTop, 2.1824), `${label} padding top: ${state.paddingTop}`);
+      assert.ok(
+        near(state.paddingBottom, 2.1824),
+        `${label} padding bottom: ${state.paddingBottom}`,
+      );
+      assert.ok(near(state.paddingLeft, 0), `${label} padding left: ${state.paddingLeft}`);
+      assert.ok(near(state.paddingRight, 0), `${label} padding right: ${state.paddingRight}`);
+      assert.ok(near(gap, state.marginLeft, 0.35), `${label} reading clearance gap: ${gap}`);
+    } else {
+      assert.ok(gap >= -0.05, `${label} reading does not overlap base glyphs: ${gap}`);
+      assert.ok(near(state.marginRight, 3.1744), `${label} clearance: ${state.marginRight}`);
+      assert.ok(near(state.marginLeft, 0), `${label} margin left: ${state.marginLeft}`);
+      assert.ok(near(state.paddingTop, 2.1824), `${label} padding top: ${state.paddingTop}`);
+      assert.ok(
+        near(state.paddingBottom, 2.1824),
+        `${label} padding bottom: ${state.paddingBottom}`,
+      );
+      assert.ok(near(state.paddingLeft, 0), `${label} padding left: ${state.paddingLeft}`);
+      assert.ok(near(state.paddingRight, 0), `${label} padding right: ${state.paddingRight}`);
+    }
+    assert.ok(
+      Math.abs(state.rt.left + state.rt.right - rubyBox.left - rubyBox.right) > state.fontSize,
+      `${label} reading sits beside base`,
+    );
+    assert.ok(near(state.marginTop, 0), `${label} margin top: ${state.marginTop}`);
+    assert.ok(near(state.marginBottom, 0), `${label} margin bottom: ${state.marginBottom}`);
+    assert.ok(state.rt.left >= state.container.left - 1, `${label} reading inside left bound`);
+    assert.ok(state.rt.right <= state.container.right + 1, `${label} reading inside right bound`);
+    assert.ok(state.rt.top >= state.container.top - 1, `${label} reading inside top bound`);
+    assert.ok(
+      state.rt.bottom <= state.container.bottom + 1,
+      `${label} reading inside bottom bound`,
+    );
+    assert.ok(
+      state.container.scrollWidth <= state.container.clientWidth + 1,
+      `${label} horizontal overflow`,
+    );
+    assert.ok(
+      state.container.scrollHeight <= state.container.clientHeight + 1,
+      `${label} vertical overflow`,
+    );
+  };
+
+  const verticalRlInitial = await client.execute(verticalLayoutScript("#vertical-rl"));
+  assert.ok(verticalRlInitial, "vertical-rl annotations available");
+  assert.ok(verticalRlInitial.baseText.startsWith(verticalRlText), "vertical-rl base text");
+  assert.equal(verticalRlInitial.visibility, "hidden", "vertical-rl reading hidden by default");
+  assertVerticalGeometry(verticalRlInitial, "vertical-rl", "vertical-rl");
+
+  const verticalLr = await client.execute(verticalLayoutScript("#vertical-lr"));
+  assert.ok(verticalLr, "vertical-lr annotations available");
+  assert.equal(verticalLr.baseText, verticalLrText, "vertical-lr base text");
+  assert.equal(verticalLr.visibility, "hidden", "vertical-lr reading hidden by default");
+  assertVerticalGeometry(verticalLr, "vertical-lr", "vertical-lr");
+
+  const verticalHost = await client.execute(verticalLayoutScript("#vertical-host-rule"));
+  assert.ok(verticalHost, "vertical host annotations available");
+  assert.equal(verticalHost.baseText, verticalHostText, "vertical host base text");
+  assertVerticalGeometry(verticalHost, "vertical-rl", "vertical host rule");
+
+  const verticalBusy = await client.execute(verticalLayoutScript("#vertical-busy"));
+  assert.ok(verticalBusy, "vertical busy annotations available");
+  assert.equal(verticalBusy.baseText, verticalBusyText, "vertical busy base text");
+  assert.equal(verticalBusy.visibility, "hidden", "vertical busy reading hidden by default");
+  assert.equal(verticalBusy.background, "rgb(255, 255, 255)", "vertical busy reading backing");
+  assertVerticalGeometry(verticalBusy, "vertical-rl", "vertical busy");
+
+  const mixedState = await client.execute(`
+    const container = document.getElementById("vertical-mixed");
+    const inline = document.getElementById("vertical-inline");
+    if (!container || !inline) return null;
+    const horizontalRuby = [...container.querySelectorAll("ruby.ygana-ruby")].find(
+      (ruby) => !ruby.closest("#vertical-inline"),
+    );
+    const verticalRuby = inline.querySelector("ruby.ygana-ruby");
+    if (!horizontalRuby || !verticalRuby) return null;
+    const data = (ruby) => {
+      const rt = ruby.querySelector("rt");
+      if (!rt) return null;
+      const style = getComputedStyle(rt);
+      return {
+        writingMode: style.writingMode,
+        marginLeft: parseFloat(style.marginLeft),
+        marginRight: parseFloat(style.marginRight),
+        marginTop: parseFloat(style.marginTop),
+        marginBottom: parseFloat(style.marginBottom),
+        paddingLeft: parseFloat(style.paddingLeft),
+        paddingRight: parseFloat(style.paddingRight),
+        paddingTop: parseFloat(style.paddingTop),
+        paddingBottom: parseFloat(style.paddingBottom),
+      };
+    };
+    const clone = container.cloneNode(true);
+    clone.querySelectorAll("rt").forEach((node) => node.remove());
+    return {
+      containerWritingMode: getComputedStyle(container).writingMode,
+      inlineWritingMode: getComputedStyle(inline).writingMode,
+      horizontalRubyWritingMode: getComputedStyle(horizontalRuby).writingMode,
+      verticalRubyWritingMode: getComputedStyle(verticalRuby).writingMode,
+      horizontal: data(horizontalRuby),
+      vertical: data(verticalRuby),
+      baseText: clone.textContent,
+      rubyCount: container.querySelectorAll("ruby.ygana-ruby").length,
+    };
+  `);
+  assert.ok(mixedState, "mixed vertical inline annotations available");
+  assert.equal(mixedState.baseText, verticalMixedText, "mixed vertical base text");
+  assert.ok(mixedState.rubyCount > 2, "mixed vertical ruby count");
+  assert.equal(mixedState.containerWritingMode, "horizontal-tb", "mixed paragraph writing mode");
+  assert.equal(mixedState.inlineWritingMode, "vertical-rl", "inline vertical span writing mode");
+  assert.equal(
+    mixedState.horizontalRubyWritingMode,
+    "horizontal-tb",
+    "horizontal ruby inherits paragraph writing mode",
+  );
+  assert.equal(
+    mixedState.verticalRubyWritingMode,
+    "vertical-rl",
+    "vertical ruby inherits inline writing mode",
+  );
+  assert.ok(mixedState.horizontal, "mixed horizontal reading style");
+  assert.equal(mixedState.horizontal.writingMode, "horizontal-tb", "mixed horizontal reading mode");
+  assert.ok(near(mixedState.horizontal.marginBottom, 3.1744), "mixed horizontal clearance");
+  assert.ok(near(mixedState.horizontal.paddingLeft, 2.1824), "mixed horizontal padding");
+  assert.ok(near(mixedState.horizontal.marginLeft, 0), "mixed horizontal margin left");
+  assert.ok(near(mixedState.horizontal.paddingTop, 0), "mixed horizontal padding top");
+  assert.ok(mixedState.vertical, "mixed vertical reading style");
+  assert.equal(mixedState.vertical.writingMode, "vertical-rl", "mixed vertical reading mode");
+  assert.ok(near(mixedState.vertical.marginLeft, 3.1744), "mixed vertical clearance");
+  assert.ok(near(mixedState.vertical.paddingTop, 2.1824), "mixed vertical padding");
+  assert.ok(near(mixedState.vertical.marginBottom, 0), "mixed vertical margin bottom");
+  assert.ok(near(mixedState.vertical.paddingLeft, 0), "mixed vertical padding left");
+  assert.ok(near(mixedState.vertical.paddingBottom, 2.1824), "mixed vertical padding bottom");
+  const relativeRects = (state) =>
+    state.rubyRects.map((item) => ({
+      ruby: {
+        left: item.ruby.left - state.container.left,
+        right: item.ruby.right - state.container.left,
+        top: item.ruby.top - state.container.top,
+        bottom: item.ruby.bottom - state.container.top,
+      },
+      rt: item.rt
+        ? {
+            left: item.rt.left - state.container.left,
+            right: item.rt.right - state.container.left,
+            top: item.rt.top - state.container.top,
+            bottom: item.rt.bottom - state.container.top,
+          }
+        : null,
+    }));
+
+  const verticalFocusedRuby = await client.execute(`
+    const ruby = document.querySelector("#vertical-rl ruby.ygana-ruby");
+    if (!ruby) return false;
+    ruby.focus();
+    return document.activeElement === ruby;
+  `);
+  assert.equal(verticalFocusedRuby, true, "vertical ruby receives focus");
+  await page.waitFor(
+    "vertical hover-only reading visible",
+    `const rt = document.querySelector("#vertical-rl ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
+    (visibility) => visibility === "visible",
+  );
+  const verticalFocused = await client.execute(verticalLayoutScript("#vertical-rl"));
+  assert.ok(verticalFocused, "focused vertical state available");
+  assert.equal(verticalFocused.visibility, "visible", "focused vertical reading visible");
+  assert.equal(verticalFocused.decorationLine, "underline", "vertical focus indicator visible");
+  assert.equal(verticalFocused.decorationStyle, "dotted", "vertical focus indicator dotted");
+  const verticalRtDecoration = await client.execute(`
+    const rt = document.querySelector("#vertical-rl ruby.ygana-ruby rt");
+    return rt ? getComputedStyle(rt).textDecorationLine : null;
+  `);
+  assert.equal(verticalRtDecoration, "none", "focus indicator does not underline vertical reading");
+  const initialRects = relativeRects(verticalRlInitial);
+  const focusedRects = relativeRects(verticalFocused);
+  assert.equal(focusedRects.length, initialRects.length, "vertical ruby count stable after focus");
+  assert.ok(
+    Math.abs(
+      verticalFocused.container.right -
+        verticalFocused.container.left -
+        (verticalRlInitial.container.right - verticalRlInitial.container.left),
+    ) < 0.1,
+    "vertical focus does not shift container width",
+  );
+  assert.ok(
+    Math.abs(
+      verticalFocused.container.bottom -
+        verticalFocused.container.top -
+        (verticalRlInitial.container.bottom - verticalRlInitial.container.top),
+    ) < 0.1,
+    "vertical focus does not shift container height",
+  );
+  for (let index = 0; index < initialRects.length; index += 1) {
+    for (const kind of ["ruby", "rt"]) {
+      const before = initialRects[index][kind];
+      const after = focusedRects[index][kind];
+      if (!before || !after) {
+        assert.equal(after, before, `vertical focus ${kind} presence stable`);
+        continue;
+      }
+      for (const edge of ["left", "right", "top", "bottom"]) {
+        assert.ok(
+          Math.abs(after[edge] - before[edge]) < 0.1,
+          `vertical focus shifts ${kind} ${edge}: ${after[edge]} vs ${before[edge]}`,
+        );
+      }
+    }
+  }
+
+  const verticalTooltip = await page.waitFor(
+    "vertical dictionary tooltip",
+    `
+      const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+      if (!tooltip || tooltip.hidden) return null;
+      const entries = [...tooltip.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji"));
+      const style = getComputedStyle(tooltip);
+      const rect = tooltip.getBoundingClientRect();
+      return {
+        entries,
+        text: tooltip.textContent ?? "",
+        writingMode: style.writingMode,
+        position: style.position,
+        pointerEvents: style.pointerEvents,
+        rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+        viewport: { width: innerWidth, height: innerHeight },
+      };
+    `,
+    (value) => value !== null,
+  );
+  assert.deepEqual(verticalTooltip.entries, ["今", "日"], "vertical tooltip entries");
+  assert.equal(verticalTooltip.text, tooltip.text, "vertical tooltip content matches horizontal");
+  assert.equal(verticalTooltip.writingMode, "horizontal-tb", "vertical tooltip writing mode");
+  assert.equal(verticalTooltip.position, "fixed", "vertical tooltip position");
+  assert.equal(verticalTooltip.pointerEvents, "none", "vertical tooltip pointer events");
+  assert.ok(verticalTooltip.rect.left >= -1, "vertical tooltip left in viewport");
+  assert.ok(verticalTooltip.rect.top >= -1, "vertical tooltip top in viewport");
+  assert.ok(
+    verticalTooltip.rect.right <= verticalTooltip.viewport.width + 1,
+    "vertical tooltip right in viewport",
+  );
+  assert.ok(
+    verticalTooltip.rect.bottom <= verticalTooltip.viewport.height + 1,
+    "vertical tooltip bottom in viewport",
+  );
+
+  await client.execute(`
+    const ruby = document.querySelector("#vertical-rl ruby.ygana-ruby");
+    ruby?.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
+    return true;
+  `);
+  await page.waitFor(
+    "vertical tooltip hidden after pointerout",
+    `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? tooltip.hidden : null;`,
+    (value) => value === true,
+  );
+  await client.execute(
+    `document.querySelector("#vertical-rl ruby.ygana-ruby")?.blur(); return true;`,
+  );
+  await page.waitFor(
+    "vertical reading hidden after blur",
+    `const rt = document.querySelector("#vertical-rl ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
+    (visibility) => visibility === "hidden",
+  );
+  await client.execute(
+    `document.querySelector("#vertical-rl ruby.ygana-ruby")?.focus(); return true;`,
+  );
+  await page.waitFor(
+    "vertical tooltip reopened on focus",
+    `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? !tooltip.hidden : false;`,
+    (value) => value === true,
+  );
+  await client.execute(`
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    return true;
+  `);
+  await page.waitFor(
+    "vertical tooltip hidden after Escape",
+    `const tooltip = document.querySelector(".ygana-dictionary-tooltip"); return tooltip ? tooltip.hidden : null;`,
+    (value) => value === true,
+  );
+  const verticalAfterEscape = await client.execute(`
+    const ruby = document.querySelector("#vertical-rl ruby.ygana-ruby");
+    const rt = ruby?.querySelector("rt");
+    return ruby && rt
+      ? { active: document.activeElement === ruby, visibility: getComputedStyle(rt).visibility }
+      : null;
+  `);
+  assert.deepEqual(
+    verticalAfterEscape,
+    { active: true, visibility: "visible" },
+    "vertical Escape hides tooltip without clearing focused reading",
+  );
+  await client.execute(
+    `document.querySelector("#vertical-rl ruby.ygana-ruby")?.blur(); return true;`,
+  );
+  await page.waitFor(
+    "vertical reading hidden after Escape blur",
+    `const rt = document.querySelector("#vertical-rl ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
+    (visibility) => visibility === "hidden",
+  );
+
+  await client.execute(`
+    const ruby = document.querySelector("#vertical-site-ruby ruby:not(.ygana-ruby)");
+    ruby?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    return true;
+  `);
+  await delay(300);
+  const verticalSiteRubyAfterHover = await client.execute(`
+    const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+    const ruby = document.querySelector("#vertical-site-ruby ruby:not(.ygana-ruby)");
+    return {
+      tooltipHidden: tooltip ? tooltip.hidden : null,
+      html: ruby?.outerHTML ?? null,
+    };
+  `);
+  assert.equal(verticalSiteRubyAfterHover.tooltipHidden, true, "vertical site ruby no tooltip");
+  assert.equal(
+    verticalSiteRubyAfterHover.html,
+    verticalSiteRubyHtml,
+    "vertical site ruby untouched by hover",
+  );
 
   await client.execute(`document.getElementById("add").click(); return true;`);
   const dynamicState = await page.waitForState(
@@ -652,28 +1152,42 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     if (!rt) return null;
     const style = getComputedStyle(rt);
     return {
+      writingMode: style.writingMode,
       fontSize: parseFloat(style.fontSize),
       fontWeight: style.fontWeight,
       paddingLeft: parseFloat(style.paddingLeft),
+      paddingRight: parseFloat(style.paddingRight),
+      paddingTop: parseFloat(style.paddingTop),
+      paddingBottom: parseFloat(style.paddingBottom),
       borderRadius: style.borderRadius,
       marginBottom: parseFloat(style.marginBottom),
+      marginLeft: parseFloat(style.marginLeft),
+      marginRight: parseFloat(style.marginRight),
+      marginTop: parseFloat(style.marginTop),
     };
   `);
   assert.ok(contentReadingStyle, "open page large reading style target");
+  assert.equal(contentReadingStyle.writingMode, "horizontal-tb", "large reading writing mode");
   assert.ok(
-    contentReadingStyle.fontSize > 11,
+    near(contentReadingStyle.fontSize, 11.52),
     `large reading font size: ${contentReadingStyle.fontSize}`,
   );
   assert.equal(contentReadingStyle.fontWeight, "700", "large reading computed weight");
   assert.ok(
-    contentReadingStyle.paddingLeft > 2.8,
+    near(contentReadingStyle.paddingLeft, 3.456),
     `large reading computed padding: ${contentReadingStyle.paddingLeft}`,
   );
+  assert.ok(near(contentReadingStyle.paddingTop, 0), "large reading padding top");
+  assert.ok(near(contentReadingStyle.paddingBottom, 0), "large reading padding bottom");
+  assert.ok(near(contentReadingStyle.paddingRight, 3.456), "large reading padding right");
   assert.equal(contentReadingStyle.borderRadius, "4px", "large reading computed radius");
   assert.ok(
-    contentReadingStyle.marginBottom > 4,
+    near(contentReadingStyle.marginBottom, 4.8384),
     `large reading computed clearance: ${contentReadingStyle.marginBottom}`,
   );
+  assert.ok(near(contentReadingStyle.marginLeft, 0), "large reading margin left");
+  assert.ok(near(contentReadingStyle.marginRight, 0), "large reading margin right");
+  assert.ok(near(contentReadingStyle.marginTop, 0), "large reading margin top");
   const hoverOnlyState = await client.execute(`
     const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
     const rt = ruby?.querySelector("rt");
@@ -792,6 +1306,49 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     { visibility: "hidden", tabindex: "0" },
     "hover-only persisted after reload",
   );
+  await page.waitFor(
+    "reloaded vertical annotations",
+    `return document.querySelectorAll("#vertical-rl ruby.ygana-ruby").length > 0;`,
+    (value) => value === true,
+  );
+  const largeVertical = await client.execute(verticalLayoutScript("#vertical-rl"));
+  assert.ok(largeVertical, "large vertical annotations available after reload");
+  assert.equal(largeVertical.writingMode, "vertical-rl", "large vertical writing mode");
+  assert.equal(largeVertical.rubyWritingMode, "vertical-rl", "large vertical ruby writing mode");
+  assert.equal(largeVertical.rtWritingMode, "vertical-rl", "large vertical reading writing mode");
+  assert.equal(largeVertical.visibility, "hidden", "large vertical hover-only hidden");
+  assert.ok(near(largeVertical.fontSize, 11.52), `large vertical size: ${largeVertical.fontSize}`);
+  assert.equal(largeVertical.fontWeight, "700", "large vertical weight");
+  assert.equal(largeVertical.borderRadius, "4px", "large vertical radius");
+  assert.ok(
+    near(largeVertical.marginLeft, 4.8384),
+    `large vertical clearance: ${largeVertical.marginLeft}`,
+  );
+  assert.ok(near(largeVertical.marginRight, 0), "large vertical margin right");
+  assert.ok(
+    near(largeVertical.paddingTop, 3.456),
+    `large vertical padding top: ${largeVertical.paddingTop}`,
+  );
+  assert.ok(near(largeVertical.paddingBottom, 3.456), "large vertical padding bottom");
+  assert.ok(near(largeVertical.paddingLeft, 0), "large vertical padding left");
+  assert.ok(near(largeVertical.paddingRight, 0), "large vertical padding right");
+  assert.ok(near(largeVertical.marginTop, 0), "large vertical margin top");
+  assert.ok(near(largeVertical.marginBottom, 0), "large vertical margin bottom");
+  assert.equal(largeVertical.color, "rgb(156, 202, 255)", "large vertical dark reading color");
+  assert.equal(largeVertical.background, "rgb(0, 0, 0)", "large vertical dark reading backing");
+  const largeVerticalReading = await client.execute(`
+    const rt = document.querySelector("#vertical-rl ruby.ygana-ruby rt");
+    return rt ? rt.textContent : null;
+  `);
+  assert.equal(largeVerticalReading, "キョウ", "large vertical katakana reading");
+  const largeVerticalLr = await client.execute(verticalLayoutScript("#vertical-lr"));
+  assert.ok(largeVerticalLr, "large vertical-lr annotations available after reload");
+  assert.equal(largeVerticalLr.writingMode, "vertical-lr", "large vertical-lr writing mode");
+  assert.ok(near(largeVerticalLr.marginRight, 4.8384), "large vertical-lr clearance");
+  assert.ok(near(largeVerticalLr.paddingTop, 3.456), "large vertical-lr padding top");
+  assert.ok(near(largeVerticalLr.paddingLeft, 0), "large vertical-lr padding left");
+  assert.ok(near(largeVerticalLr.marginLeft, 0), "large vertical-lr margin left");
+  assert.ok(near(largeVerticalLr.marginBottom, 0), "large vertical-lr margin bottom");
 
   await client.request("WebDriver:SwitchToWindow", { handle: optionsHandle });
   await client.navigate(optionsUrl);

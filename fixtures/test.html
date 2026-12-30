@@ -16,6 +16,14 @@
       #tight-lines, #tight-plain { width: 36rem; margin: 0; font-size: 14px; line-height: 125%; }
       #tight-first-line { display: inline-block; }
       #busy-sample { margin: 0; padding: 1rem 1.25rem; border-radius: 10px; background: linear-gradient(135deg, #0b3d91 0%, #c4451c 45%, #1b5e20 100%); color: #fff; font-size: 14px; line-height: 1.35; }
+      .vertical-samples { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+      .vertical-sample { writing-mode: vertical-rl; height: 32rem; line-height: 1.8; padding: 0.5rem; border: 1px solid #ddd; }
+      #vertical-lr { writing-mode: vertical-lr; }
+      #vertical-host-rule { writing-mode: vertical-rl; }
+      #vertical-host-rule ruby.ygana-ruby rt { margin-bottom: 12px; padding-left: 14px; }
+      #vertical-busy { writing-mode: vertical-rl; background: linear-gradient(135deg, #0b3d91 0%, #c4451c 45%, #1b5e20 100%); color: #fff; }
+      #vertical-inline { writing-mode: vertical-rl; }
+      #vertical-mixed { line-height: 2; }
     </style>
   </head>
   <body>
@@ -61,6 +69,22 @@
     </section>
 
     <section class="case">
+      <h2>Vertical writing</h2>
+      <p class="note">Readings follow page writing direction, including mixed and excluded vertical content.</p>
+      <div class="vertical-samples">
+        <div id="vertical-rl" class="vertical-sample">今日は日本語を勉強します。<span id="vertical-site-ruby"><ruby>漢字<rt>かんじ</rt></ruby></span></div>
+        <div id="vertical-lr" class="vertical-sample">日本語の漢字を読む。</div>
+        <div id="vertical-host-rule" class="vertical-sample">日本語を読む。</div>
+        <div id="vertical-excluded" class="vertical-sample">
+          <pre><code id="vertical-code-sample">const 縦書き = "not touched";</code></pre>
+          <p id="vertical-translate-sample" translate="no">翻訳しない縦書きの漢字は触らない</p>
+        </div>
+        <div id="vertical-busy" class="vertical-sample"><span id="vertical-busy-text">色の濃い背景や写真の上でも、漢字の読みがまぎれず読めるか確認します。</span></div>
+      </div>
+      <p id="vertical-mixed">横書きの今日は、<span id="vertical-inline">縦書きの日本語</span>の文章です。</p>
+    </section>
+
+    <section class="case">
       <h2>Dynamic annotation</h2>
       <p><button id="add">Add dynamic sentence</button></p>
       <div id="dynamic"></div>
@@ -98,12 +122,21 @@
         "tightPlainText": "ひらがなだけのぶんしょうです。ひらがなだけのぶんしょうです。",
         "initialTitle": "Ygana test page",
         "siteRubyHtml": "<ruby>漢字<rt>かんじ</rt></ruby>",
+        "verticalRlText": "今日は日本語を勉強します。",
+        "verticalLrText": "日本語の漢字を読む。",
+        "verticalHostText": "日本語を読む。",
+        "verticalSiteRubyHtml": "<ruby>漢字<rt>かんじ</rt></ruby>",
+        "verticalBusyText": "色の濃い背景や写真の上でも、漢字の読みがまぎれず読めるか確認します。",
+        "verticalMixedText": "横書きの今日は、縦書きの日本語の文章です。",
+        "verticalInlineText": "縦書きの日本語",
         "excluded": {
           "inputValue": "漢字の入力欄は触らない",
           "codeText": "const 漢字 = \"not touched\";",
           "textareaText": "漢字のテキストエリアは触らない",
           "editableText": "コンテンツエディタブルの中身は触らない",
-          "translateText": "翻訳しない領域の漢字は触らない"
+          "translateText": "翻訳しない領域の漢字は触らない",
+          "verticalCodeText": "const 縦書き = \"not touched\";",
+          "verticalTranslateText": "翻訳しない縦書きの漢字は触らない"
         },
         "dynamicText": "動的に追加された文章でも振り仮名が付きます。",
         "dynamicExpected": [

@@ -61,6 +61,7 @@ describe("dictionary tooltip", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 
@@ -116,6 +117,43 @@ describe("dictionary tooltip", () => {
     await settle();
     expect(element?.hidden).toBe(false);
     ruby.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("keeps the tooltip open while the pointer crosses toward the Save button and hides after leaving", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("ygana-dictionary-tooltip")) {
+        return { left: 100, top: 100, right: 300, bottom: 200, width: 200, height: 100, x: 100, y: 100, toJSON() {} } as DOMRect;
+      }
+      if (this.classList.contains("ygana-ruby")) {
+        return { left: 120, top: 40, right: 180, bottom: 60, width: 60, height: 20, x: 120, y: 40, toJSON() {} } as DOMRect;
+      }
+      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日今");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, clientX: 150, clientY: 50 }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, clientX: 150, clientY: 60 }));
+    vi.advanceTimersByTime(250);
+    expect(element?.hidden).toBe(false);
+
+    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 150, clientY: 120 }));
+    vi.advanceTimersByTime(1000);
+    expect(element?.hidden).toBe(false);
+
+    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 500, clientY: 500 }));
     expect(element?.hidden).toBe(true);
     tooltip.stop();
   });
@@ -436,7 +474,71 @@ describe("dictionary tooltip vocabulary saving", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     document.body.innerHTML = "";
+  });
+
+  it("saves with S when an annotation is focused after the tooltip was hidden", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    const saveLookup = vi.fn(async (): Promise<SaveWordOutcome> => ({
+      status: "saved",
+      state: {
+        version: 1,
+        historyPaused: false,
+        history: [],
+        saved: [
+          {
+            word: "今日",
+            reading: "きょう",
+            meanings: ["today", "these days"],
+            sentence: "今日は晴れ。",
+            sourceTitle: "Test",
+            sourceUrl: "https://example.com/",
+            savedAt: 2,
+            encounterDate: "2026-02-05",
+          },
+        ],
+        lists: [],
+      },
+      existing: {
+        word: "今日",
+        reading: "きょう",
+        meanings: ["today", "these days"],
+        sentence: "今日は晴れ。",
+        sourceTitle: "Test",
+        sourceUrl: "https://example.com/",
+        savedAt: 2,
+        encounterDate: "2026-02-05",
+      },
+    }));
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+      saveLookup,
+      getContextSentence: () => "今日は晴れ。",
+      getSource: () => ({ title: "Test", url: "https://example.com/" }),
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日");
+    ruby.setAttribute("data-ygana-word", "今日");
+    ruby.focus();
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    expect(document.activeElement).toBe(ruby);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+    await settle();
+    expect(saveLookup).toHaveBeenCalledTimes(1);
+    expect(element?.hidden).toBe(false);
+    expect(document.querySelector(".ygana-dictionary-save")?.textContent).toBe("Saved");
+    tooltip.stop();
   });
 
   it("saves from the tooltip button and S key, prompts duplicates, and records lookups with context", async () => {

@@ -1011,34 +1011,82 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     return browser.storage.local.remove("vocabulary").then(() => true);
   `);
   await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
-  const vocabHovered = await client.execute(`
+  const pointerStart = await client.execute(`
+    window.scrollTo(0, 0);
     const ruby = document.querySelector("#static ruby.ygana-ruby");
-    if (!ruby) return false;
-    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
-    return true;
+    if (!ruby) return null;
+    const rect = ruby.getBoundingClientRect();
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
   `);
-  assert.equal(vocabHovered, true, "vocabulary fixture ruby exists");
+  assert.ok(pointerStart, "vocabulary fixture ruby geometry");
+  const pointerActions = (actions) => [
+    {
+      type: "pointer",
+      id: "ygana-mouse",
+      parameters: { pointerType: "mouse" },
+      actions,
+    },
+  ];
+  await client.request("WebDriver:PerformActions", {
+    actions: pointerActions([
+      { type: "pointerMove", duration: 0, origin: "viewport", x: pointerStart.x, y: pointerStart.y },
+    ]),
+  });
   const tooltipSave = await page.waitFor(
     "tooltip save action",
     `
       const tooltip = document.querySelector(".ygana-dictionary-tooltip");
       const save = tooltip?.querySelector(".ygana-dictionary-save");
       if (!tooltip || tooltip.hidden || !save) return null;
+      const saveRect = save.getBoundingClientRect();
       return {
         text: save.textContent ?? "",
         tooltipText: tooltip.textContent ?? "",
         tooltipPointerEvents: getComputedStyle(tooltip).pointerEvents,
         savePointerEvents: getComputedStyle(save).pointerEvents,
+        saveX: Math.round(saveRect.left + saveRect.width / 2),
+        saveY: Math.round(saveRect.top + saveRect.height / 2),
       };
     `,
-    (value) => value !== null && value.text === "Save",
+    (value) => value !== null && value.text === "Save" && value.saveX > 0 && value.saveY > 0,
   );
   assert.ok(tooltipSave.tooltipText.includes("今日"), "tooltip shows hovered word before save");
   assert.equal(tooltipSave.tooltipPointerEvents, "none", "tooltip background stays click-through");
   assert.equal(tooltipSave.savePointerEvents, "auto", "tooltip Save button is interactive");
-  await client.execute(`document.querySelector(".ygana-dictionary-save")?.click(); return true;`);
+  const midpoint = {
+    x: Math.round((pointerStart.x + tooltipSave.saveX) / 2),
+    y: Math.round((pointerStart.y + tooltipSave.saveY) / 2),
+  };
+  await client.request("WebDriver:PerformActions", {
+    actions: pointerActions([
+      { type: "pointerMove", duration: 0, origin: "viewport", x: midpoint.x, y: midpoint.y },
+    ]),
+  });
+  await delay(50);
+  const afterPointerMidpoint = await client.execute(`
+    const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+    return { connected: Boolean(tooltip?.isConnected), hidden: tooltip?.hidden ?? true };
+  `);
+  assert.equal(afterPointerMidpoint.hidden, false, "tooltip stays open while pointer crosses toward Save");
+  await client.request("WebDriver:PerformActions", {
+    actions: pointerActions([
+      { type: "pointerMove", duration: 0, origin: "viewport", x: tooltipSave.saveX, y: tooltipSave.saveY },
+    ]),
+  });
+  await delay(50);
+  const atSaveButton = await client.execute(`
+    const tooltip = document.querySelector(".ygana-dictionary-tooltip");
+    return { connected: Boolean(tooltip?.isConnected), hidden: tooltip?.hidden ?? true };
+  `);
+  assert.equal(atSaveButton.hidden, false, "tooltip stays open at Save button with real pointer");
+  await client.request("WebDriver:PerformActions", {
+    actions: pointerActions([
+      { type: "pointerDown", button: 0 },
+      { type: "pointerUp", button: 0 },
+    ]),
+  });
   await page.waitFor(
-    "tooltip saved state after click",
+    "tooltip saved state after real pointer click",
     `const save = document.querySelector(".ygana-dictionary-tooltip .ygana-dictionary-save"); return save?.textContent ?? null;`,
     (value) => value === "Saved",
   );

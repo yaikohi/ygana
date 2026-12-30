@@ -251,6 +251,10 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
   let visible = false;
   let showToken = 0;
   let savedToken = 0;
+  let pointerTracking = false;
+  let hideTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
 
   const inTooltip = (node: EventTarget | null): boolean => {
     if (!tooltip || node === null) return false;
@@ -274,7 +278,50 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     return tooltip;
   };
 
+  const clearHideTimer = (): void => {
+    if (hideTimer === null) return;
+    clearTimeout(hideTimer);
+    hideTimer = null;
+  };
+
+  const cancelPointerHide = (): void => {
+    clearHideTimer();
+    pointerTracking = false;
+  };
+
+  const pointInRect = (rect: DOMRect, x: number, y: number, margin: number): boolean =>
+    x >= rect.left - margin &&
+    x <= rect.right + margin &&
+    y >= rect.top - margin &&
+    y <= rect.bottom + margin;
+
+  const pointInPointerZone = (x: number, y: number): boolean => {
+    if (!tooltip || !activeRuby) return false;
+    const tooltipRect = tooltip.getBoundingClientRect();
+    if (tooltipRect.width === 0 && tooltipRect.height === 0) return false;
+    return (
+      pointInRect(tooltipRect, x, y, 16) ||
+      pointInRect(activeRuby.getBoundingClientRect(), x, y, 4)
+    );
+  };
+
+  const schedulePointerHide = (): void => {
+    clearHideTimer();
+    pointerTracking = true;
+    hideTimer = setTimeout(() => {
+      hideTimer = null;
+      if ((lastPointerX !== 0 || lastPointerY !== 0) && pointInPointerZone(lastPointerX, lastPointerY)) {
+        return;
+      }
+      pointerTracking = false;
+      hide();
+    }, 300);
+  };
+
   const hide = (): void => {
+    cancelPointerHide();
+    lastPointerX = 0;
+    lastPointerY = 0;
     showToken++;
     savedToken++;
     activeRuby = null;
@@ -371,6 +418,7 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     force = false,
     record = true,
   ): Promise<void> => {
+    cancelPointerHide();
     if (!force && activeRuby === ruby && visible && tooltip?.isConnected) return;
     if (activeRuby && activeRuby !== ruby && tooltip) {
       tooltip.hidden = true;
@@ -450,8 +498,39 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
   };
 
   const onPointerOver = (event: Event): void => {
+    if (!(event instanceof PointerEvent)) return;
+    const hasPointerCoordinates = event.clientX !== 0 || event.clientY !== 0;
+    if (hasPointerCoordinates) {
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+    }
+    if (inActiveRuby(event.target) || inTooltip(event.target)) cancelPointerHide();
+    if (visible && tooltip && hasPointerCoordinates && pointInPointerZone(event.clientX, event.clientY)) {
+      clearHideTimer();
+      return;
+    }
     const ruby = yganaRubyFromEvent(event.target);
-    if (ruby) void showFor(ruby);
+    if (ruby) {
+      void showFor(ruby);
+      return;
+    }
+    if (pointerTracking && hasPointerCoordinates) {
+      cancelPointerHide();
+      hide();
+    }
+  };
+
+  const onPointerMove = (event: Event): void => {
+    if (!pointerTracking || !visible || !(event instanceof PointerEvent)) return;
+    if (event.clientX === 0 && event.clientY === 0) return;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
+    if (pointInPointerZone(event.clientX, event.clientY)) {
+      clearHideTimer();
+      return;
+    }
+    cancelPointerHide();
+    hide();
   };
 
   const onPointerOut = (event: Event): void => {
@@ -459,7 +538,17 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     const target = event.target;
     if (!inActiveRuby(target) && !inTooltip(target)) return;
     const related = event instanceof PointerEvent ? event.relatedTarget : null;
-    if (inActiveRuby(related) || inTooltip(related)) return;
+    if (inActiveRuby(related) || inTooltip(related)) {
+      cancelPointerHide();
+      return;
+    }
+    if (event instanceof PointerEvent && (event.clientX !== 0 || event.clientY !== 0)) {
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      schedulePointerHide();
+      return;
+    }
+    cancelPointerHide();
     hide();
   };
 
@@ -490,16 +579,24 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
       !event.metaKey &&
       !event.altKey &&
       !event.repeat &&
-      visible &&
-      activeLookup &&
       options.saveLookup
     ) {
       const active = doc.activeElement;
       if (isEditableElement(active)) return;
-      const annotationFocused = active !== null && inActiveRuby(active);
-      if (!annotationFocused && !visible) return;
+      const focusedRuby = yganaRubyFromEvent(active);
+      const tooltipOpen = visible && activeLookup !== null;
+      if (!focusedRuby && !tooltipOpen) return;
       event.preventDefault();
-      void handleSave();
+      if (tooltipOpen) {
+        void handleSave();
+        return;
+      }
+      if (focusedRuby) {
+        void (async () => {
+          await showFor(focusedRuby, true, false);
+          if (activeRuby === focusedRuby && activeLookup) await handleSave();
+        })();
+      }
     }
   };
 
@@ -508,6 +605,7 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
       if (started) return;
       started = true;
       doc.addEventListener("pointerover", onPointerOver);
+      doc.addEventListener("pointermove", onPointerMove);
       doc.addEventListener("pointerout", onPointerOut);
       doc.addEventListener("focusin", onFocusIn);
       doc.addEventListener("focusout", onFocusOut);
@@ -516,6 +614,7 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     stop() {
       if (started) {
         doc.removeEventListener("pointerover", onPointerOver);
+        doc.removeEventListener("pointermove", onPointerMove);
         doc.removeEventListener("pointerout", onPointerOut);
         doc.removeEventListener("focusin", onFocusIn);
         doc.removeEventListener("focusout", onFocusOut);

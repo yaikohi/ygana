@@ -1,0 +1,382 @@
+.fc-quick-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fc-quick-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.fc-quick-head button {
+  flex: none;
+  font-size: 11.5px;
+}
+
+.fc-status {
+  min-height: 18px;
+  margin: 0 0 8px;
+  color: var(--fog-muted);
+  font-size: 12px;
+}
+
+.fc-status[data-state="success"] {
+  color: var(--fog-success);
+}
+
+.fc-status[data-state="error"] {
+  color: var(--fog-danger);
+}
+
+.fc-section {
+  margin-bottom: 12px;
+}
+
+.fc-section h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.fc-section h3 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  color: var(--fog-muted);
+}
+
+.fc-hint {
+  margin: 4px 0 8px;
+  color: var(--fog-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.fc-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--fog-line);
+  border-radius: 10px;
+  color: var(--fog-muted);
+  font-size: 12px;
+}
+
+.fc-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fc-controls button,
+.fc-export-row button,
+.fc-create-row button,
+.fc-item-actions button,
+.fc-dialog-actions button,
+.fc-list-row button,
+.fc-quick-head button {
+  min-height: 32px;
+  padding: 7px 12px;
+  border: 1px solid var(--fog-control-border);
+  border-radius: 9px;
+  background: var(--fog-card-raised);
+  color: var(--fog-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fc-controls button:hover,
+.fc-export-row button:hover,
+.fc-create-row button:hover,
+.fc-item-actions button:hover,
+.fc-dialog-actions button:hover,
+.fc-list-row button:hover {
+  border-color: var(--fog-accent);
+}
+
+.fc-danger-button {
+  color: var(--fog-danger);
+  border-color: var(--fog-danger);
+}
+
+.fc-save-lists {
+  margin: 10px 0 12px;
+}
+
+.fc-field-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--fog-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fc-check-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.fc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fc-check input {
+  accent-color: var(--fog-accent);
+}
+
+.fc-card {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--fog-line);
+  border-radius: 12px;
+  background: var(--fog-card);
+}
+
+.fc-word-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.fc-word {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.fc-reading {
+  color: var(--fog-muted);
+  font-size: 12px;
+}
+
+.fc-saved-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--fog-segment-bg);
+  color: var(--fog-success);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.fc-meanings {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fc-meta,
+.fc-context-source {
+  margin: 0 0 4px;
+  color: var(--fog-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.fc-context-sentence {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.fc-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.fc-list-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fc-chip {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--fog-line);
+  border-radius: 999px;
+  background: var(--fog-segment-bg);
+  color: var(--fog-text);
+  font-size: 11px;
+}
+
+.fc-chip-day {
+  color: var(--fog-muted);
+}
+
+.fc-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.fc-export-row select,
+.fc-create-row input,
+.fc-list-row input,
+.fc-edit-grid input,
+.fc-edit-grid textarea {
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid var(--fog-control-border);
+  border-radius: 8px;
+  background: var(--fog-card-raised);
+  color: var(--fog-text);
+  font: inherit;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.fc-export-row select {
+  flex: 1 1 170px;
+}
+
+.fc-export-row button {
+  flex: none;
+}
+
+.fc-export-section textarea,
+#fc-export-output {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px;
+  border: 1px solid var(--fog-line);
+  border-radius: 8px;
+  background: var(--fog-card-raised);
+  color: var(--fog-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  resize: vertical;
+}
+
+.fc-create-row {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+
+.fc-create-row input {
+  flex: 1;
+}
+
+.fc-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--fog-line);
+  font-size: 12px;
+}
+
+.fc-list-row:last-child {
+  border-bottom: 0;
+}
+
+.fc-list-row input {
+  flex: 1 1 140px;
+}
+
+.fc-list-name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.fc-list-count {
+  color: var(--fog-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.fc-memberships {
+  margin: 8px 0;
+}
+
+.fc-edit-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fc-edit-grid label {
+  display: block;
+  min-width: 0;
+}
+
+.fc-edit-grid input,
+.fc-edit-grid textarea {
+  width: 100%;
+}
+
+.fc-saved-item {
+  background: var(--fog-card);
+}
+
+.fc-history-day {
+  margin-bottom: 10px;
+}
+
+.fc-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 18, 16, 0.55);
+}
+
+.fc-dialog {
+  width: min(520px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--fog-line);
+  border-radius: 16px;
+  background: var(--fog-card-raised);
+  box-shadow: var(--fog-shadow);
+}
+
+.fc-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.fc-dialog-contexts {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fc-context-card {
+  padding: 10px;
+  border: 1px solid var(--fog-line);
+  border-radius: 10px;
+  background: var(--fog-card);
+}
+
+.fc-context-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--fog-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fc-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

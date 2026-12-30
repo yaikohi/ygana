@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { KanjiDictionary, WordDictionary } from "../../src/core/dictionary";
+import type { DuplicateDecision, SaveWordOutcome } from "../../src/core/vocabulary";
 import { createDictionaryTooltip } from "../../src/dom/dictionary-tooltip";
 import { isExcluded } from "../../src/dom/excluded";
 
@@ -60,6 +61,7 @@ describe("dictionary tooltip", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 
@@ -115,6 +117,43 @@ describe("dictionary tooltip", () => {
     await settle();
     expect(element?.hidden).toBe(false);
     ruby.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    tooltip.stop();
+  });
+
+  it("keeps the tooltip open while the pointer crosses toward the Save button and hides after leaving", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("ygana-dictionary-tooltip")) {
+        return { left: 100, top: 100, right: 300, bottom: 200, width: 200, height: 100, x: 100, y: 100, toJSON() {} } as DOMRect;
+      }
+      if (this.classList.contains("ygana-ruby")) {
+        return { left: 120, top: 40, right: 180, bottom: 60, width: 60, height: 20, x: 120, y: 40, toJSON() {} } as DOMRect;
+      }
+      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日今");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, clientX: 150, clientY: 50 }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, clientX: 150, clientY: 60 }));
+    vi.advanceTimersByTime(250);
+    expect(element?.hidden).toBe(false);
+
+    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 150, clientY: 120 }));
+    vi.advanceTimersByTime(1000);
+    expect(element?.hidden).toBe(false);
+
+    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 500, clientY: 500 }));
     expect(element?.hidden).toBe(true);
     tooltip.stop();
   });
@@ -415,6 +454,235 @@ describe("dictionary tooltip", () => {
     await settle();
     expect(warn).toHaveBeenCalled();
     expect(tooltipElement()?.hidden ?? true).toBe(true);
+    tooltip.stop();
+  });
+});
+
+describe("dictionary tooltip vocabulary saving", () => {
+  let script: "hiragana" | "katakana";
+  let getDictionary: ReturnType<typeof vi.fn<() => Promise<KanjiDictionary>>>;
+  let getWordDictionary: ReturnType<typeof vi.fn<() => Promise<WordDictionary>>>;
+  let showIndividualKanji: boolean;
+
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    script = "hiragana";
+    getDictionary = vi.fn(async () => dictionary);
+    getWordDictionary = vi.fn(async () => ({}));
+    showIndividualKanji = true;
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    document.body.innerHTML = "";
+  });
+
+  it("saves with S when an annotation is focused after the tooltip was hidden", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    const saveLookup = vi.fn(async (): Promise<SaveWordOutcome> => ({
+      status: "saved",
+      state: {
+        version: 1,
+        historyPaused: false,
+        history: [],
+        saved: [
+          {
+            word: "今日",
+            reading: "きょう",
+            meanings: ["today", "these days"],
+            sentence: "今日は晴れ。",
+            sourceTitle: "Test",
+            sourceUrl: "https://example.com/",
+            savedAt: 2,
+            encounterDate: "2026-02-05",
+          },
+        ],
+        lists: [],
+      },
+      existing: {
+        word: "今日",
+        reading: "きょう",
+        meanings: ["today", "these days"],
+        sentence: "今日は晴れ。",
+        sourceTitle: "Test",
+        sourceUrl: "https://example.com/",
+        savedAt: 2,
+        encounterDate: "2026-02-05",
+      },
+    }));
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+      saveLookup,
+      getContextSentence: () => "今日は晴れ。",
+      getSource: () => ({ title: "Test", url: "https://example.com/" }),
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日");
+    ruby.setAttribute("data-ygana-word", "今日");
+    ruby.focus();
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    const element = tooltipElement();
+    expect(element?.hidden).toBe(false);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(element?.hidden).toBe(true);
+    expect(document.activeElement).toBe(ruby);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+    await settle();
+    expect(saveLookup).toHaveBeenCalledTimes(1);
+    expect(element?.hidden).toBe(false);
+    expect(document.querySelector(".ygana-dictionary-save")?.textContent).toBe("Saved");
+    tooltip.stop();
+  });
+
+  it("saves from the tooltip button and S key, prompts duplicates, and records lookups with context", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    const onLookup = vi.fn();
+    const saveLookup = vi.fn(async (_lookup: unknown, _hoveredAt: number, decision?: DuplicateDecision): Promise<SaveWordOutcome> => {
+      if (decision === "keep" || decision === "replace" || decision === "cancel") {
+        return {
+          status: decision === "cancel" ? "cancelled" : "saved",
+          state: {
+            version: 1,
+            historyPaused: false,
+            history: [],
+            saved: [
+              {
+                word: "今日",
+                reading: "きょう",
+                meanings: ["today", "these days"],
+                sentence: decision === "replace" ? "新しい文。" : "今日は晴れ。",
+                sourceTitle: "Test",
+                sourceUrl: "https://example.com/",
+                savedAt: 2,
+                encounterDate: "2026-02-05",
+              },
+            ],
+            lists: [],
+          },
+          existing:
+            decision === "keep" || decision === "replace" || decision === "cancel"
+              ? {
+                  word: "今日",
+                  reading: "きょう",
+                  meanings: ["today", "these days"],
+                  sentence: "今日は晴れ。",
+                  sourceTitle: "Test",
+                  sourceUrl: "https://example.com/",
+                  savedAt: 2,
+                  encounterDate: "2026-02-05",
+                }
+              : undefined,
+        };
+      }
+      return {
+        status: "duplicate",
+        state: { version: 1, historyPaused: false, history: [], saved: [], lists: [] },
+        existing: {
+          word: "今日",
+          reading: "きょう",
+          meanings: ["today", "these days"],
+          sentence: "今日は晴れ。",
+          sourceTitle: "Test",
+          sourceUrl: "https://example.com/",
+          savedAt: 2,
+          encounterDate: "2026-02-05",
+        },
+      };
+    });
+    vi.spyOn(Date, "now").mockReturnValue(123456);
+    let saved = false;
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+      onLookup,
+      isSaved: async () => saved,
+      saveLookup,
+      getContextSentence: () => "今日は晴れ。",
+      getSource: () => ({ title: "Test", url: "https://example.com/" }),
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日");
+    ruby.setAttribute("data-ygana-word", "今日");
+
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(onLookup).toHaveBeenCalledWith(
+      {
+        word: "今日",
+        reading: "きょう",
+        meanings: ["today", "these days"],
+        sentence: "今日は晴れ。",
+        sourceTitle: "Test",
+        sourceUrl: "https://example.com/",
+      },
+      123456,
+    );
+    const saveButton = document.querySelector<HTMLButtonElement>(".ygana-dictionary-save");
+    expect(saveButton?.textContent).toBe("Save");
+    saveButton?.click();
+    await settle();
+    expect(saveLookup).toHaveBeenCalledWith(expect.objectContaining({ word: "今日" }), 123456, undefined);
+    expect(document.querySelector(".ygana-dictionary-duplicate")).not.toBeNull();
+    expect(document.querySelector(".ygana-dictionary-duplicate")?.textContent).toContain("Existing");
+    expect(document.querySelector(".ygana-dictionary-duplicate")?.textContent).toContain("Incoming");
+
+    document.querySelector<HTMLButtonElement>('[data-decision="replace"]')?.click();
+    await settle();
+    expect(saveLookup).toHaveBeenLastCalledWith(
+      expect.objectContaining({ word: "今日" }),
+      123456,
+      "replace",
+    );
+    expect(document.querySelector(".ygana-dictionary-save")?.textContent).toBe("Saved");
+
+    ruby.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await settle();
+    ruby.focus();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "S", bubbles: true }));
+    await settle();
+    expect(saveLookup).toHaveBeenCalledTimes(3);
+    expect(document.querySelector(".ygana-dictionary-duplicate")).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('[data-decision="cancel"]')?.click();
+    await settle();
+    expect(document.querySelector(".ygana-dictionary-save")?.textContent).toBe("Saved");
+    tooltip.stop();
+  });
+
+  it("shows Saved when a lookup is already saved and refreshes saved state", async () => {
+    getWordDictionary.mockResolvedValue(words);
+    let saved = true;
+    const isSaved = vi.fn(async () => saved);
+    const tooltip = createDictionaryTooltip({
+      getDictionary,
+      getWordDictionary,
+      getReadingScript: () => script,
+      getShowIndividualKanji: () => showIndividualKanji,
+      isSaved,
+      saveLookup: async () => {
+        throw new Error("should not save");
+      },
+    });
+    tooltip.start();
+    const ruby = makeRuby("今日");
+    ruby.setAttribute("data-ygana-word", "今日");
+    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    await settle();
+    expect(isSaved).toHaveBeenCalledWith("今日", "きょう");
+    expect(document.querySelector(".ygana-dictionary-save")?.textContent).toBe("Saved");
+
+    saved = false;
+    tooltip.refreshSaved();
+    await settle();
+    expect(document.querySelector(".ygana-dictionary-save")?.textContent).toBe("Save");
     tooltip.stop();
   });
 });

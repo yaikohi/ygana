@@ -49,7 +49,9 @@ describe("popup", () => {
     expect(doc.querySelector<HTMLElement>("#panel-onoff")?.hidden).toBe(false);
     expect(doc.querySelector<HTMLElement>("#panel-visual")?.hidden).toBe(true);
     expect(doc.querySelector<HTMLElement>("#panel-flashcards")?.hidden).toBe(true);
-    expect(doc.querySelector("#panel-flashcards")?.textContent).toContain("planned for Ygana");
+    expect(
+      doc.querySelector<HTMLElement>("#panel-flashcards #flashcards-root")?.dataset.surface,
+    ).toBe("quick");
     expect(doc.querySelector("#panel-flashcards")?.querySelector("input, button")).toBeNull();
     expect(doc.querySelector("#open-options")?.textContent).toBe("All options");
   });

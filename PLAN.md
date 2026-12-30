@@ -53,7 +53,7 @@ Product:
 - [x] Optional hover-only mode: hide `<rt>` until the kanji is hovered or focused ([spec](specs/005-hover-only-readings.md))
 - [x] Hover dictionary entry: show the matching word entry first (JMdict) followed by optional individual kanji readings/meanings (KANJIDIC2), with an options toggle and offline data respecting licensing, bundle size, and the Nix offline-build constraint ([spec 007](specs/007-hover-dictionary.md), [spec 008](specs/008-word-tooltip-and-kanji-toggle.md), [ADR 001](docs/decisions/001-kanjidic2-hover-dictionary.md), [ADR 002](docs/decisions/002-jmdict-word-tooltip.md))
 - [x] Fogged Glass popup and options UI opened from the toolbar button: 360px popup with On/Off, Visual, and planned-state Flashcards tabs, shared theme/reading/dictionary controls, live preview, and a link to the full options page, with smooth reduced-motion-aware animations ([spec](specs/011-fogged-glass-ui.md))
-- [ ] Vocabulary history, saved lists, and Anki-compatible TSV export ([spec](specs/014-vocabulary-history-and-anki-export.md))
+- [x] Local vocabulary lookup history, saved words with automatic day lists and custom lists, duplicate handling, tooltip Save and `S` shortcut, popup quick Flashcards surface, full-page Flashcards manager, and Anki-compatible TSV export ([spec 014](specs/014-vocabulary-history-and-anki-export.md), [ADR 003](docs/decisions/003-local-vocabulary-and-anki-export.md))
 - [ ] Add keyboard shortcuts to toggle Ygana on the current site and open options
 - [ ] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged
 - [ ] Support per-site appearance profiles (reading colors, reading script, hover-only) overriding a global default
@@ -154,7 +154,6 @@ Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox;
 - [ ] User dictionary for names / domain terms
 - [ ] JLPT/frequency-based annotation filter and fade modes: bundle a local JLPT/kanji-frequency list, show readings only for less-familiar kanji or with lower opacity for familiar ones, and keep the data/Nix build offline
 - [ ] Personal known-kanji deck: mark kanji as known, skip or fade their readings, and support local import/export without adding remote sync
-- [ ] Saved-word list: save hovered or selected words locally and export them as CSV, Markdown, or Anki-compatible text; coordinate with the offline dictionary entry work
 - [ ] Reading quiz mode: hide readings on a page, reveal them on click or hover, and record `got it` / `review` marks in optional local progress
 - [ ] Keep a short CHANGELOG or session notes in Obsidian; link commits to lessons learned
 

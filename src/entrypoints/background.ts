@@ -79,16 +79,6 @@ export default defineBackground(() => {
     await broadcastSiteState(hostname, enabled);
   }
 
-  async function toggleSite(tab: { id?: number | undefined; url?: string | undefined }): Promise<void> {
-    const clickedTabId = tab.id;
-    if (clickedTabId === undefined) return;
-    const hostname = hostnameFromUrl(tab.url);
-    if (!hostname) return;
-
-    const enabled = await store.toggle(hostname);
-    await broadcastSiteState(hostname, enabled, clickedTabId);
-  }
-
   browser.runtime.onInstalled.addListener(() =>
     refreshActiveTab().catch((err) => console.warn("[ygana]", err)),
   );
@@ -110,10 +100,6 @@ export default defineBackground(() => {
     }
     return undefined;
   });
-
-  browser.action.onClicked.addListener((tab) =>
-    enqueueToggle(() => toggleSite(tab)).catch((err) => console.warn("[ygana]", err)),
-  );
 
   browser.runtime.onMessage.addListener((message) => {
     if (!isSiteSetMessage(message)) return;

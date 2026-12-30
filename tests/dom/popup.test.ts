@@ -98,10 +98,45 @@ describe("popup", () => {
     expect(checkbox.checked).toBe(true);
     expect(checkbox.disabled).toBe(false);
     const status = doc.getElementById("site-status");
-    expect(status?.textContent).toBe("Could not save. Try again.");
+    expect(status?.textContent).toBe("Could not save. Your saved setting is unchanged.");
     expect(status?.dataset.state).toBe("error");
     expect(status?.getAttribute("role")).toBe("alert");
     expect(status?.getAttribute("aria-live")).toBe("assertive");
+  });
+
+  it("offers an explicit retry when the site setting fails to load", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let attempts = 0;
+    const runtime = createRuntime({
+      getSiteEnabled: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error("storage unavailable");
+        return false;
+      },
+    });
+    const doc = parsePopup();
+    await initPopup(doc, runtime);
+
+    expect(doc.getElementById("site-host")?.textContent).toBe("Unavailable");
+    expect(doc.querySelector<HTMLElement>("#site-controls")?.hidden).toBe(true);
+    const error = doc.getElementById("site-error");
+    expect(error?.hidden).toBe(false);
+    expect(error?.getAttribute("role")).toBe("alert");
+    expect(doc.getElementById("site-error-message")?.textContent).toBe(
+      "Could not load this site's setting.",
+    );
+    const retry = doc.querySelector<HTMLButtonElement>("#site-retry");
+    expect(retry?.textContent).toBe("Try again");
+    expect(retry?.disabled).toBe(false);
+
+    retry?.dispatchEvent(new Event("click", { bubbles: true }));
+    await settle();
+
+    expect(attempts).toBe(2);
+    expect(doc.getElementById("site-host")?.textContent).toBe("example.com");
+    expect(error?.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>("#site-controls")?.hidden).toBe(false);
+    expect(doc.querySelector<HTMLInputElement>("#site-enabled")?.checked).toBe(false);
   });
 
   it("explains when the active tab has no http or https hostname", async () => {

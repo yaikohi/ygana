@@ -81,12 +81,18 @@ function setSiteStatus(
   status.setAttribute("aria-live", state === "error" ? "assertive" : "polite");
 }
 
+function hideSiteError(doc: Document): void {
+  const error = doc.getElementById("site-error");
+  if (error) error.hidden = true;
+}
+
 function showUnsupportedSite(doc: Document, message: string): void {
   const host = doc.getElementById("site-host");
   const controls = doc.getElementById("site-controls");
   const unsupported = doc.getElementById("site-unsupported");
   const hint = doc.getElementById("site-hint");
   const checkbox = doc.querySelector<HTMLInputElement>("#site-enabled");
+  hideSiteError(doc);
   if (host) host.textContent = "Not a web page";
   if (controls) controls.hidden = true;
   if (unsupported) {
@@ -94,6 +100,28 @@ function showUnsupportedSite(doc: Document, message: string): void {
     unsupported.textContent = message;
   }
   if (hint) hint.hidden = true;
+  if (checkbox) {
+    checkbox.checked = false;
+    checkbox.disabled = true;
+  }
+}
+
+function showSiteError(doc: Document, message: string): void {
+  const host = doc.getElementById("site-host");
+  const controls = doc.getElementById("site-controls");
+  const unsupported = doc.getElementById("site-unsupported");
+  const hint = doc.getElementById("site-hint");
+  const error = doc.getElementById("site-error");
+  const errorMessage = doc.getElementById("site-error-message");
+  const retry = doc.querySelector<HTMLButtonElement>("#site-retry");
+  const checkbox = doc.querySelector<HTMLInputElement>("#site-enabled");
+  if (host) host.textContent = "Unavailable";
+  if (controls) controls.hidden = true;
+  if (unsupported) unsupported.hidden = true;
+  if (hint) hint.hidden = true;
+  if (errorMessage) errorMessage.textContent = message;
+  if (error) error.hidden = false;
+  if (retry) retry.disabled = false;
   if (checkbox) {
     checkbox.checked = false;
     checkbox.disabled = true;
@@ -111,12 +139,18 @@ function pulseRipple(doc: Document): void {
   });
 }
 
-function wireSiteControl(doc: Document, runtime: PopupRuntime, hostname: string): void {
+function wireSiteControl(
+  doc: Document,
+  runtime: PopupRuntime,
+  getHostname: () => string | null,
+): void {
   const checkbox = doc.querySelector<HTMLInputElement>("#site-enabled");
   if (!checkbox) return;
   let saving = false;
   checkbox.addEventListener("change", async () => {
     if (saving) return;
+    const hostname = getHostname();
+    if (!hostname) return;
     const desired = checkbox.checked;
     saving = true;
     checkbox.disabled = true;
@@ -131,7 +165,7 @@ function wireSiteControl(doc: Document, runtime: PopupRuntime, hostname: string)
       );
     } catch {
       checkbox.checked = !desired;
-      setSiteStatus(doc, "Could not save. Try again.", "error");
+      setSiteStatus(doc, "Could not save. Your saved setting is unchanged.", "error");
     } finally {
       saving = false;
       checkbox.disabled = false;
@@ -147,35 +181,55 @@ export async function initPopup(doc: Document, runtime: PopupRuntime): Promise<v
   const host = doc.getElementById("site-host");
   const controls = doc.getElementById("site-controls");
   const unsupported = doc.getElementById("site-unsupported");
+  const hint = doc.getElementById("site-hint");
+  const retry = doc.querySelector<HTMLButtonElement>("#site-retry");
   const checkbox = doc.querySelector<HTMLInputElement>("#site-enabled");
-  let tab: { url?: string | undefined } | undefined;
-  try {
-    tab = await runtime.getActiveTab();
-  } catch {
-    showUnsupportedSite(doc, "Could not read the current tab.");
-    return;
-  }
-  const hostname = hostnameFromUrl(tab?.url);
-  if (!hostname) {
-    showUnsupportedSite(doc, "Ygana works on http and https pages. Open a website to change its setting.");
-    return;
-  }
-  if (host) host.textContent = hostname;
-  if (unsupported) unsupported.hidden = true;
-  try {
-    const enabled = await runtime.getSiteEnabled(hostname);
-    if (checkbox) {
-      checkbox.checked = enabled;
-      checkbox.disabled = false;
-    }
-    if (controls) controls.hidden = false;
-    setSiteStatus(doc, enabled ? "On for this site" : "Off for this site", "idle");
-    wireSiteControl(doc, runtime, hostname);
-  } catch {
+  let hostname: string | null = null;
+
+  const loadSite = async (): Promise<void> => {
+    hostname = null;
+    hideSiteError(doc);
+    if (checkbox) checkbox.disabled = true;
+    if (retry) retry.disabled = true;
     if (controls) controls.hidden = true;
-    if (unsupported) {
-      unsupported.hidden = false;
-      unsupported.textContent = "Could not load this site's setting. Try again.";
+    if (unsupported) unsupported.hidden = true;
+    if (host) host.textContent = "Checking…";
+    if (hint) hint.hidden = false;
+
+    let tab: { url?: string | undefined } | undefined;
+    try {
+      tab = await runtime.getActiveTab();
+    } catch {
+      showSiteError(doc, "Could not read the current tab.");
+      return;
     }
-  }
+    const resolved = hostnameFromUrl(tab?.url);
+    if (!resolved) {
+      showUnsupportedSite(
+        doc,
+        "Ygana works on http and https pages. Open a website to change its setting.",
+      );
+      return;
+    }
+    hostname = resolved;
+    if (host) host.textContent = resolved;
+    try {
+      const enabled = await runtime.getSiteEnabled(resolved);
+      if (checkbox) {
+        checkbox.checked = enabled;
+        checkbox.disabled = false;
+      }
+      if (controls) controls.hidden = false;
+      setSiteStatus(doc, enabled ? "On for this site" : "Off for this site", "idle");
+    } catch {
+      showSiteError(doc, "Could not load this site's setting.");
+    }
+  };
+
+  wireSiteControl(doc, runtime, () => hostname);
+  retry?.addEventListener("click", () => {
+    void loadSite();
+  });
+
+  await loadSite();
 }

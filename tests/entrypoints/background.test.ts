@@ -32,45 +32,26 @@ describe("background entrypoint", () => {
     expect(await fakeBrowser.action.getTitle({ tabId: disabledTab.id })).toContain("OFF");
   });
 
-  it("persists a toolbar click, updates badges, and broadcasts to matching tabs", async () => {
+  it("serializes rapid popup site changes and delivers broadcasts in order", async () => {
     const send = sendMessage();
     const firstTab = await fakeBrowser.tabs.create({ url: "https://github.com/a", active: true });
     const secondTab = await fakeBrowser.tabs.create({ url: "https://github.com/b" });
     const otherTab = await fakeBrowser.tabs.create({ url: "https://gist.github.com/c" });
 
-    await fakeBrowser.action.onClicked.trigger(firstTab);
-
-    expect((await fakeBrowser.storage.local.get(SITE_OVERRIDES_KEY))[SITE_OVERRIDES_KEY]).toEqual({
-      "github.com": false,
-    });
-    expect(send).toHaveBeenCalledTimes(2);
-    const messagedTabIds = send.mock.calls.map((call) => call[0]).sort();
-    expect(messagedTabIds).toEqual([firstTab.id, secondTab.id].sort());
-    for (const call of send.mock.calls) {
-      expect(call[1]).toEqual({
-        type: SITE_STATE_MESSAGE,
-        hostname: "github.com",
-        enabled: false,
-      });
-    }
-    for (const tab of [firstTab, secondTab]) {
-      expect(await fakeBrowser.action.getBadgeText({ tabId: tab.id })).toBe("OFF");
-      expect(await fakeBrowser.action.getTitle({ tabId: tab.id })).toContain("OFF");
-    }
-    expect(await fakeBrowser.action.getBadgeText({ tabId: otherTab.id })).toBe("");
-  });
-
-  it("prevents losing a toggle when two tabs click rapidly on the same hostname", async () => {
-    const send = sendMessage();
-    const firstTab = await fakeBrowser.tabs.create({ url: "https://github.com/a", active: true });
-    const secondTab = await fakeBrowser.tabs.create({ url: "https://github.com/b" });
-    const otherTab = await fakeBrowser.tabs.create({ url: "https://gist.github.com/c" });
-
-    await Promise.all([
-      fakeBrowser.action.onClicked.trigger(firstTab),
-      fakeBrowser.action.onClicked.trigger(secondTab),
+    const responses = await Promise.all([
+      fakeBrowser.runtime.onMessage.trigger(
+        { type: SITE_SET_MESSAGE, hostname: "github.com", enabled: false },
+        {},
+        () => {},
+      ),
+      fakeBrowser.runtime.onMessage.trigger(
+        { type: SITE_SET_MESSAGE, hostname: "github.com", enabled: true },
+        {},
+        () => {},
+      ),
     ]);
 
+    expect(responses).toEqual([[{ enabled: false }], [{ enabled: true }]]);
     expect((await fakeBrowser.storage.local.get(SITE_OVERRIDES_KEY))[SITE_OVERRIDES_KEY]).toEqual({
       "github.com": true,
     });
@@ -87,7 +68,8 @@ describe("background entrypoint", () => {
     expect(messages.filter((message) => message.hostname === "gist.github.com")).toEqual([]);
     expect(messages.filter((message) => message.enabled === false)).toHaveLength(2);
     expect(messages.filter((message) => message.enabled === true)).toHaveLength(2);
-    expect(messages.slice(-2).map((message) => message.enabled)).toEqual([true, true]);
+    expect(messages.slice(0, 2).map((message) => message.enabled)).toEqual([false, false]);
+    expect(messages.slice(2, 4).map((message) => message.enabled)).toEqual([true, true]);
   });
 
   it("applies a site setting from the popup and broadcasts to matching tabs", async () => {

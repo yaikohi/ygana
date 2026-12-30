@@ -30,11 +30,7 @@ export interface VocabularyStore {
   isSaved(word: string, reading: string): Promise<boolean>;
   setHistoryPaused(paused: boolean): Promise<VocabularyState>;
   clearHistory(): Promise<VocabularyState>;
-  updateSavedWord(
-    word: string,
-    reading: string,
-    patch: SavedWordPatch,
-  ): Promise<VocabularyState>;
+  updateSavedWord(word: string, reading: string, patch: SavedWordPatch): Promise<VocabularyState>;
   deleteSavedWord(word: string, reading: string): Promise<VocabularyState>;
   addWordToList(listId: string, word: string, reading: string): Promise<VocabularyState>;
   removeWordFromList(listId: string, word: string, reading: string): Promise<VocabularyState>;
@@ -67,9 +63,7 @@ export function createVocabularyStore(storage: StorageArea): VocabularyStore {
     return state;
   }
 
-  function mutate(
-    mutator: (state: VocabularyState) => VocabularyState,
-  ): Promise<VocabularyState> {
+  function mutate(mutator: (state: VocabularyState) => VocabularyState): Promise<VocabularyState> {
     return enqueue(async () => {
       const current = await read();
       const next = mutator(current);

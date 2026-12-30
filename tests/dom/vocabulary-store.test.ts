@@ -131,15 +131,11 @@ describe("vocabulary store", () => {
           sourceUrl: "",
         }),
       ],
-      lists: expect.arrayContaining([
-        expect.objectContaining({ id: "custom:review", name: "N2" }),
-      ]),
+      lists: expect.arrayContaining([expect.objectContaining({ id: "custom:review", name: "N2" })]),
     });
 
     await store.removeWordFromList("custom:review", "情報", "じょうほう");
-    expect((await store.get()).lists.find((list) => list.id === "custom:review")?.keys).toEqual(
-      [],
-    );
+    expect((await store.get()).lists.find((list) => list.id === "custom:review")?.keys).toEqual([]);
     const withMembership = await store.addWordToList("custom:review", "情報", "じょうほう");
     expect(withMembership.lists.find((list) => list.id === "custom:review")?.keys).toEqual([
       "情報\u0000じょうほう",

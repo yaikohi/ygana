@@ -41,10 +41,7 @@ function trimAround(text: string, index: number, maxLength: number): string {
 
 export function extractContextSentence(ruby: HTMLElement, doc: Document): string {
   const block =
-    ruby.closest(BLOCK_SELECTOR) ??
-    ruby.parentElement ??
-    doc.body ??
-    doc.documentElement;
+    ruby.closest(BLOCK_SELECTOR) ?? ruby.parentElement ?? doc.body ?? doc.documentElement;
   if (!block) return "";
   const text = normalize(visibleText(block));
   if (!text) return "";

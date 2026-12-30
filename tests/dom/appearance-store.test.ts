@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  APPEARANCE_KEY,
-  APPEARANCE_VERSION,
-  DEFAULT_APPEARANCE,
-} from "../../src/core/appearance";
+import { APPEARANCE_KEY, APPEARANCE_VERSION, DEFAULT_APPEARANCE } from "../../src/core/appearance";
 import { createAppearanceStore } from "../../src/dom/appearance-store";
 import type { StorageArea } from "../../src/dom/site-store";
 

@@ -30,12 +30,13 @@ export function findManifestErrors(manifest, version) {
   }
 
   const gecko = manifest.browser_specific_settings?.gecko;
-  if (gecko?.id !== "ygana@ygana.local") errors.push("Unexpected Gecko extension id in manifest.json");
+  if (gecko?.id !== "ygana@ygana.local")
+    errors.push("Unexpected Gecko extension id in manifest.json");
   if (gecko?.strict_min_version !== "142.0") {
     errors.push(`Unexpected Gecko strict_min_version: ${gecko?.strict_min_version}`);
   }
   if (!sameArray(gecko?.data_collection_permissions?.required, ["none"])) {
-    errors.push("Manifest data_collection_permissions.required must be exactly [\"none\"]");
+    errors.push('Manifest data_collection_permissions.required must be exactly ["none"]');
   }
   if (!sameArray(manifest.permissions, ["storage", "tabs"])) {
     errors.push(`Unexpected manifest permissions: ${JSON.stringify(manifest.permissions)}`);
@@ -72,11 +73,7 @@ export function findManifestErrors(manifest, version) {
   }
 
   const resources = uniqueResources(manifest);
-  const requiredResources = [
-    "dict/*",
-    "data/kanjidic2.json.gz",
-    "data/jmdict.json.gz",
-  ];
+  const requiredResources = ["dict/*", "data/kanjidic2.json.gz", "data/jmdict.json.gz"];
   for (const resource of requiredResources) {
     if (!resources.includes(resource)) {
       errors.push(`Manifest web_accessible_resources is missing ${resource}`);

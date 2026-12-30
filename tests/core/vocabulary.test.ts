@@ -87,11 +87,7 @@ describe("vocabulary history", () => {
     expect(state.history[0]?.sentence).toBe("もう一つ。");
     expect(state.history[0]?.hoveredAt).toBe(at(2026, 2, 6, 8));
 
-    const different = recordLookup(
-      state,
-      { ...lookup, reading: "べつ" },
-      at(2026, 2, 6, 9),
-    );
+    const different = recordLookup(state, { ...lookup, reading: "べつ" }, at(2026, 2, 6, 9));
     expect(different.history).toHaveLength(2);
     expect(different.history[0]?.reading).toBe("べつ");
     expect(different.history[1]?.reading).toBe("じょうほう");
@@ -102,12 +98,20 @@ describe("vocabulary history", () => {
     const paused = setHistoryPaused(initial, true);
     expect(paused.historyPaused).toBe(true);
 
-    const whilePaused = recordLookup(paused, { ...lookup, word: "今日", reading: "きょう" }, at(2026, 2, 7));
+    const whilePaused = recordLookup(
+      paused,
+      { ...lookup, word: "今日", reading: "きょう" },
+      at(2026, 2, 7),
+    );
     expect(whilePaused).toBe(paused);
     expect(whilePaused.history).toHaveLength(1);
 
     const resumed = setHistoryPaused(whilePaused, false);
-    const recorded = recordLookup(resumed, { ...lookup, word: "今日", reading: "きょう" }, at(2026, 2, 7));
+    const recorded = recordLookup(
+      resumed,
+      { ...lookup, word: "今日", reading: "きょう" },
+      at(2026, 2, 7),
+    );
     expect(recorded.history.map((entry) => entry.word)).toEqual(["今日", "情報"]);
   });
 
@@ -125,11 +129,7 @@ describe("vocabulary history", () => {
       DEFAULT_VOCABULARY,
     );
     let state = recordLookup(DEFAULT_VOCABULARY, lookup, at(2026, 2, 5, 9));
-    state = recordLookup(
-      state,
-      { ...lookup, word: "今日", reading: "きょう" },
-      at(2026, 2, 7, 9),
-    );
+    state = recordLookup(state, { ...lookup, word: "今日", reading: "きょう" }, at(2026, 2, 7, 9));
     state = recordLookup(
       state,
       { ...lookup, word: "日本語", reading: "にほんご" },
@@ -222,9 +222,11 @@ describe("saved words and lists", () => {
       savedAt: at(2026, 2, 6),
       meanings: lookup.meanings,
     });
-    expect(listsForWord(outcome.state, "情報", "じょうほう").map((list) => list.id).sort()).toEqual(
-      ["custom:review", "day:2026-02-05", "day:2026-02-08"].sort(),
-    );
+    expect(
+      listsForWord(outcome.state, "情報", "じょうほう")
+        .map((list) => list.id)
+        .sort(),
+    ).toEqual(["custom:review", "day:2026-02-05", "day:2026-02-08"].sort());
   });
 
   it("replaces only sentence and source on explicit Replace, keeping dictionary fields", () => {
@@ -283,9 +285,11 @@ describe("saved words and lists", () => {
     const key = vocabularyKey("情報", "じょうほう");
 
     const withoutOne = removeWordFromList(state, "custom:one", "情報", "じょうほう");
-    expect(listsForWord(withoutOne, "情報", "じょうほう").map((list) => list.id).sort()).toEqual(
-      ["custom:two", "day:2026-02-05"].sort(),
-    );
+    expect(
+      listsForWord(withoutOne, "情報", "じょうほう")
+        .map((list) => list.id)
+        .sort(),
+    ).toEqual(["custom:two", "day:2026-02-05"].sort());
     expect(withoutOne.lists.find((list) => list.id === "custom:one")?.keys).toEqual([]);
 
     const withoutDay = removeWordFromList(withoutOne, "day:2026-02-05", "情報", "じょうほう");
@@ -310,9 +314,7 @@ describe("saved words and lists", () => {
 
   it("persists empty custom lists and supports rename and delete", () => {
     let state = createCustomList(DEFAULT_VOCABULARY, "  JLPT  ", "custom:jlpt");
-    expect(state.lists).toEqual([
-      { id: "custom:jlpt", name: "JLPT", kind: "custom", keys: [] },
-    ]);
+    expect(state.lists).toEqual([{ id: "custom:jlpt", name: "JLPT", kind: "custom", keys: [] }]);
     expect(createCustomList(state, "", "custom:blank")).toBe(state);
     expect(createCustomList(state, "Other", "custom:jlpt")).toBe(state);
     state = renameCustomList(state, "custom:jlpt", "N3");
@@ -345,7 +347,13 @@ describe("saved words and lists", () => {
         { word: "   " },
       ],
       lists: [
-        { id: "day:2026-02-05", name: "2026-02-05", kind: "day", date: "2026-02-05", keys: [key, "bogus"] },
+        {
+          id: "day:2026-02-05",
+          name: "2026-02-05",
+          kind: "day",
+          date: "2026-02-05",
+          keys: [key, "bogus"],
+        },
         { id: "day:2026-02-06", name: "2026-02-06", kind: "day", date: "2026-02-06", keys: [] },
         { id: "custom:empty", name: "Empty", kind: "custom", keys: [] },
         { id: "bad", name: "Bad", kind: "other", keys: [] },

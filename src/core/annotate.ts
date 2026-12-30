@@ -59,7 +59,9 @@ export function planTextRun(
               ? token.basic_form
               : undefined;
           results[i]!.segments.push(
-            word ? { kind: "ruby", text: surface, reading, word } : { kind: "ruby", text: surface, reading },
+            word
+              ? { kind: "ruby", text: surface, reading, word }
+              : { kind: "ruby", text: surface, reading },
           );
           results[i]!.annotatable = true;
         } else {

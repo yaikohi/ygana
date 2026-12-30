@@ -103,9 +103,9 @@ export default defineBackground(() => {
 
   browser.runtime.onMessage.addListener((message) => {
     if (!isSiteSetMessage(message)) return;
-    return enqueueToggle(() => setSiteEnabled(message.hostname, message.enabled)).then(
-      () => ({ enabled: message.enabled }),
-    );
+    return enqueueToggle(() => setSiteEnabled(message.hostname, message.enabled)).then(() => ({
+      enabled: message.enabled,
+    }));
   });
 
   void refreshActiveTab().catch((err) => console.warn("[ygana]", err));

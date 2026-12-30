@@ -4,7 +4,7 @@ import { createPageObserver } from "../../src/dom/observer";
 import type { JapaneseTokenizer } from "../../src/core/tokenizer";
 
 const dictionary: Record<string, [string, string | undefined][]> = {
-  "漢字のテスト": [
+  漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
     ["テスト", "テスト"],

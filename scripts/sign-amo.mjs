@@ -1,12 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-} from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 const root = process.cwd();
@@ -56,9 +49,7 @@ execFileSync(
 
 const signedFiles = readdirSync(artifactsDir).filter((file) => file.endsWith(".xpi"));
 if (signedFiles.length !== 1) {
-  console.error(
-    `Expected one signed .xpi in ${artifactsDir}, found ${signedFiles.length}`,
-  );
+  console.error(`Expected one signed .xpi in ${artifactsDir}, found ${signedFiles.length}`);
   process.exit(1);
 }
 

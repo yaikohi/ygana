@@ -50,8 +50,8 @@ html.ygana-hover-only ruby.ygana-ruby:focus rt {
   background: var(--ygana-tooltip-background, #f7fbfa);
   color: var(--ygana-tooltip-text, #102522);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo",
-    system-ui, sans-serif;
+  font-family:
+    "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.45;
   pointer-events: none;

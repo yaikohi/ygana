@@ -50,7 +50,8 @@ for (const match of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
   for (const priority of block.matchAll(/<(?:ke_pri|re_pri)>([\s\S]*?)<\/(?:ke_pri|re_pri)>/g)) {
     priorities.push(decodeXml(priority[1]).trim());
   }
-  if (!priorities.some((priority) => PRIORITIES.has(priority) || priority.startsWith("nf"))) continue;
+  if (!priorities.some((priority) => PRIORITIES.has(priority) || priority.startsWith("nf")))
+    continue;
 
   const readings = [];
   for (const reading of block.matchAll(/<reb>([\s\S]*?)<\/reb>/g)) {

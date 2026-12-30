@@ -300,8 +300,7 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     const tooltipRect = tooltip.getBoundingClientRect();
     if (tooltipRect.width === 0 && tooltipRect.height === 0) return false;
     return (
-      pointInRect(tooltipRect, x, y, 16) ||
-      pointInRect(activeRuby.getBoundingClientRect(), x, y, 4)
+      pointInRect(tooltipRect, x, y, 16) || pointInRect(activeRuby.getBoundingClientRect(), x, y, 4)
     );
   };
 
@@ -310,7 +309,10 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     pointerTracking = true;
     hideTimer = setTimeout(() => {
       hideTimer = null;
-      if ((lastPointerX !== 0 || lastPointerY !== 0) && pointInPointerZone(lastPointerX, lastPointerY)) {
+      if (
+        (lastPointerX !== 0 || lastPointerY !== 0) &&
+        pointInPointerZone(lastPointerX, lastPointerY)
+      ) {
         return;
       }
       pointerTracking = false;
@@ -337,16 +339,27 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     element.querySelector(".ygana-dictionary-actions")?.remove();
     element.querySelector(".ygana-dictionary-duplicate")?.remove();
     if (duplicatePrompt) {
-      renderDuplicatePrompt(doc, element, duplicatePrompt.existing, duplicatePrompt.incoming, (decision) => {
-        void handleSave(decision);
-      });
+      renderDuplicatePrompt(
+        doc,
+        element,
+        duplicatePrompt.existing,
+        duplicatePrompt.incoming,
+        (decision) => {
+          void handleSave(decision);
+        },
+      );
       return;
     }
-    renderAction(doc, element, savedVisible, options.saveLookup
-      ? () => {
-          void handleSave();
-        }
-      : null);
+    renderAction(
+      doc,
+      element,
+      savedVisible,
+      options.saveLookup
+        ? () => {
+            void handleSave();
+          }
+        : null,
+    );
   };
 
   const handleSave = async (decision?: DuplicateDecision): Promise<void> => {
@@ -413,11 +426,7 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     if (wasHidden) element.hidden = false;
   };
 
-  const showFor = async (
-    ruby: HTMLElement,
-    force = false,
-    record = true,
-  ): Promise<void> => {
+  const showFor = async (ruby: HTMLElement, force = false, record = true): Promise<void> => {
     cancelPointerHide();
     if (!force && activeRuby === ruby && visible && tooltip?.isConnected) return;
     if (activeRuby && activeRuby !== ruby && tooltip) {
@@ -447,10 +456,10 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
     const wordEntry =
       wordDictionary === null
         ? null
-        : lookupWordEntry(rubyWordText(ruby, baseText), wordDictionary, script) ??
+        : (lookupWordEntry(rubyWordText(ruby, baseText), wordDictionary, script) ??
           (rubyWordText(ruby, baseText) === baseText
             ? null
-            : lookupWordEntry(baseText, wordDictionary, script));
+            : lookupWordEntry(baseText, wordDictionary, script)));
     const kanjiEntries =
       showIndividualKanji && kanjiDictionary !== null
         ? lookupKanjiEntries(baseText, kanjiDictionary, script)
@@ -505,7 +514,12 @@ export function createDictionaryTooltip(options: DictionaryTooltipOptions): Dict
       lastPointerY = event.clientY;
     }
     if (inActiveRuby(event.target) || inTooltip(event.target)) cancelPointerHide();
-    if (visible && tooltip && hasPointerCoordinates && pointInPointerZone(event.clientX, event.clientY)) {
+    if (
+      visible &&
+      tooltip &&
+      hasPointerCoordinates &&
+      pointInPointerZone(event.clientX, event.clientY)
+    ) {
       clearHideTimer();
       return;
     }

@@ -83,7 +83,12 @@ function isFlexOrGridContainer(element: Element | null): boolean {
       current = current.parentElement;
       continue;
     }
-    return display === "flex" || display === "inline-flex" || display === "grid" || display === "inline-grid";
+    return (
+      display === "flex" ||
+      display === "inline-flex" ||
+      display === "grid" ||
+      display === "inline-grid"
+    );
   }
   return false;
 }
@@ -130,7 +135,8 @@ export function createAnnotator(
         }
         return;
       }
-      if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+      if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE)
+        return;
       if (node.nodeType === Node.ELEMENT_NODE) {
         const element = node as Element;
         if (isExcluded(element)) {
@@ -154,7 +160,9 @@ export function createAnnotator(
 
   function replaceWithSegments(node: Text, segments: readonly Segment[]): void {
     const fragment = document.createDocumentFragment();
-    const wrapper = isFlexOrGridContainer(node.parentElement) ? document.createElement("span") : null;
+    const wrapper = isFlexOrGridContainer(node.parentElement)
+      ? document.createElement("span")
+      : null;
     const container: ParentNode = wrapper ?? fragment;
     if (wrapper) wrapper.className = "ygana-run";
     for (const segment of segments) {

@@ -6,10 +6,7 @@ import { createAppearanceStore } from "../../src/dom/appearance-store";
 import { initAppearanceForm } from "../../src/dom/appearance-form";
 import { activateTab, initPopup, type PopupRuntime } from "../../src/dom/popup";
 
-const popupHtml = readFileSync(
-  resolve(process.cwd(), "src/entrypoints/popup/index.html"),
-  "utf-8",
-);
+const popupHtml = readFileSync(resolve(process.cwd(), "src/entrypoints/popup/index.html"), "utf-8");
 
 function parsePopup(): Document {
   return new DOMParser().parseFromString(popupHtml, "text/html");
@@ -39,11 +36,7 @@ describe("popup", () => {
     const doc = parsePopup();
     const tabs = [...doc.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
     expect(tabs.map((tab) => tab.dataset.tab)).toEqual(["onoff", "visual", "flashcards"]);
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
-      "On/Off",
-      "Visual",
-      "Flashcards",
-    ]);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(["On/Off", "Visual", "Flashcards"]);
     expect(doc.querySelectorAll('[role="tabpanel"]')).toHaveLength(3);
     expect(doc.querySelector("#tab-onoff")?.getAttribute("aria-selected")).toBe("true");
     expect(doc.querySelector<HTMLElement>("#panel-onoff")?.hidden).toBe(false);
@@ -181,9 +174,9 @@ describe("popup", () => {
     activateTab(doc, "visual");
     expect(doc.querySelector("#tab-visual")?.getAttribute("aria-selected")).toBe("true");
 
-    doc.querySelector<HTMLButtonElement>("#open-options")?.dispatchEvent(
-      new Event("click", { bubbles: true }),
-    );
+    doc
+      .querySelector<HTMLButtonElement>("#open-options")
+      ?.dispatchEvent(new Event("click", { bubbles: true }));
     expect(runtime.openOptions).toHaveBeenCalledTimes(1);
   });
 

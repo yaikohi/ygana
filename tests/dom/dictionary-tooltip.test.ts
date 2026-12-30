@@ -11,7 +11,11 @@ const words: WordDictionary = {
 
 const dictionary: KanjiDictionary = {
   今: { on: ["コン", "キン"], kun: ["いま"], meanings: ["now"] },
-  日: { on: ["ニチ", "ジツ"], kun: ["ひ", "-び", "-か"], meanings: ["day", "sun", "Japan", "counter for days"] },
+  日: {
+    on: ["ニチ", "ジツ"],
+    kun: ["ひ", "-び", "-か"],
+    meanings: ["day", "sun", "Japan", "counter for days"],
+  },
   語: { on: ["ゴ"], kun: ["かた.る"], meanings: ["word", "speech", "language"] },
 };
 
@@ -81,7 +85,11 @@ describe("dictionary tooltip", () => {
     const element = tooltipElement();
     expect(element).not.toBeNull();
     expect(element?.hidden).toBe(false);
-    expect([...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji"))).toEqual(["今", "日"]);
+    expect(
+      [...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) =>
+        entry.getAttribute("data-kanji"),
+      ),
+    ).toEqual(["今", "日"]);
     expect(element?.textContent).toContain("今");
     expect(element?.textContent).toContain("こん");
     expect(element?.textContent).toContain("いま");
@@ -123,14 +131,46 @@ describe("dictionary tooltip", () => {
 
   it("keeps the tooltip open while the pointer crosses toward the Save button and hides after leaving", async () => {
     vi.useFakeTimers();
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
       if (this.classList.contains("ygana-dictionary-tooltip")) {
-        return { left: 100, top: 100, right: 300, bottom: 200, width: 200, height: 100, x: 100, y: 100, toJSON() {} } as DOMRect;
+        return {
+          left: 100,
+          top: 100,
+          right: 300,
+          bottom: 200,
+          width: 200,
+          height: 100,
+          x: 100,
+          y: 100,
+          toJSON() {},
+        } as DOMRect;
       }
       if (this.classList.contains("ygana-ruby")) {
-        return { left: 120, top: 40, right: 180, bottom: 60, width: 60, height: 20, x: 120, y: 40, toJSON() {} } as DOMRect;
+        return {
+          left: 120,
+          top: 40,
+          right: 180,
+          bottom: 60,
+          width: 60,
+          height: 20,
+          x: 120,
+          y: 40,
+          toJSON() {},
+        } as DOMRect;
       }
-      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
+      return {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        toJSON() {},
+      } as DOMRect;
     });
     const tooltip = createDictionaryTooltip({
       getDictionary,
@@ -140,20 +180,28 @@ describe("dictionary tooltip", () => {
     });
     tooltip.start();
     const ruby = makeRuby("今日今");
-    ruby.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, clientX: 150, clientY: 50 }));
+    ruby.dispatchEvent(
+      new PointerEvent("pointerover", { bubbles: true, clientX: 150, clientY: 50 }),
+    );
     await settle();
     const element = tooltipElement();
     expect(element?.hidden).toBe(false);
 
-    ruby.dispatchEvent(new PointerEvent("pointerout", { bubbles: true, clientX: 150, clientY: 60 }));
+    ruby.dispatchEvent(
+      new PointerEvent("pointerout", { bubbles: true, clientX: 150, clientY: 60 }),
+    );
     vi.advanceTimersByTime(250);
     expect(element?.hidden).toBe(false);
 
-    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 150, clientY: 120 }));
+    document.dispatchEvent(
+      new PointerEvent("pointermove", { bubbles: true, clientX: 150, clientY: 120 }),
+    );
     vi.advanceTimersByTime(1000);
     expect(element?.hidden).toBe(false);
 
-    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: 500, clientY: 500 }));
+    document.dispatchEvent(
+      new PointerEvent("pointermove", { bubbles: true, clientX: 500, clientY: 500 }),
+    );
     expect(element?.hidden).toBe(true);
     tooltip.stop();
   });
@@ -221,7 +269,11 @@ describe("dictionary tooltip", () => {
     const mixed = makeRuby("今漢");
     mixed.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
     await settle();
-    expect([...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) => entry.getAttribute("data-kanji"))).toEqual(["今"]);
+    expect(
+      [...document.querySelectorAll(".ygana-dictionary-entry")].map((entry) =>
+        entry.getAttribute("data-kanji"),
+      ),
+    ).toEqual(["今"]);
 
     tooltip.hide();
     const missing = makeRuby("漢字");
@@ -261,14 +313,46 @@ describe("dictionary tooltip", () => {
   it("refreshes readings when the reading script changes and clamps within the viewport", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1000 });
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 800 });
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
       if (this.classList.contains("ygana-dictionary-tooltip")) {
-        return { left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100, x: 0, y: 0, toJSON() {} } as DOMRect;
+        return {
+          left: 0,
+          top: 0,
+          right: 200,
+          bottom: 100,
+          width: 200,
+          height: 100,
+          x: 0,
+          y: 0,
+          toJSON() {},
+        } as DOMRect;
       }
       if (this.classList.contains("ygana-ruby")) {
-        return { left: 900, top: 700, right: 920, bottom: 720, width: 20, height: 20, x: 900, y: 700, toJSON() {} } as DOMRect;
+        return {
+          left: 900,
+          top: 700,
+          right: 920,
+          bottom: 720,
+          width: 20,
+          height: 20,
+          x: 900,
+          y: 700,
+          toJSON() {},
+        } as DOMRect;
       }
-      return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} } as DOMRect;
+      return {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        toJSON() {},
+      } as DOMRect;
     });
 
     const tooltip = createDictionaryTooltip({
@@ -544,58 +628,64 @@ describe("dictionary tooltip vocabulary saving", () => {
   it("saves from the tooltip button and S key, prompts duplicates, and records lookups with context", async () => {
     getWordDictionary.mockResolvedValue(words);
     const onLookup = vi.fn();
-    const saveLookup = vi.fn(async (_lookup: unknown, _hoveredAt: number, decision?: DuplicateDecision): Promise<SaveWordOutcome> => {
-      if (decision === "keep" || decision === "replace" || decision === "cancel") {
-        return {
-          status: decision === "cancel" ? "cancelled" : "saved",
-          state: {
-            version: 1,
-            historyPaused: false,
-            history: [],
-            saved: [
-              {
-                word: "今日",
-                reading: "きょう",
-                meanings: ["today", "these days"],
-                sentence: decision === "replace" ? "新しい文。" : "今日は晴れ。",
-                sourceTitle: "Test",
-                sourceUrl: "https://example.com/",
-                savedAt: 2,
-                encounterDate: "2026-02-05",
-              },
-            ],
-            lists: [],
-          },
-          existing:
-            decision === "keep" || decision === "replace" || decision === "cancel"
-              ? {
+    const saveLookup = vi.fn(
+      async (
+        _lookup: unknown,
+        _hoveredAt: number,
+        decision?: DuplicateDecision,
+      ): Promise<SaveWordOutcome> => {
+        if (decision === "keep" || decision === "replace" || decision === "cancel") {
+          return {
+            status: decision === "cancel" ? "cancelled" : "saved",
+            state: {
+              version: 1,
+              historyPaused: false,
+              history: [],
+              saved: [
+                {
                   word: "今日",
                   reading: "きょう",
                   meanings: ["today", "these days"],
-                  sentence: "今日は晴れ。",
+                  sentence: decision === "replace" ? "新しい文。" : "今日は晴れ。",
                   sourceTitle: "Test",
                   sourceUrl: "https://example.com/",
                   savedAt: 2,
                   encounterDate: "2026-02-05",
-                }
-              : undefined,
+                },
+              ],
+              lists: [],
+            },
+            existing:
+              decision === "keep" || decision === "replace" || decision === "cancel"
+                ? {
+                    word: "今日",
+                    reading: "きょう",
+                    meanings: ["today", "these days"],
+                    sentence: "今日は晴れ。",
+                    sourceTitle: "Test",
+                    sourceUrl: "https://example.com/",
+                    savedAt: 2,
+                    encounterDate: "2026-02-05",
+                  }
+                : undefined,
+          };
+        }
+        return {
+          status: "duplicate",
+          state: { version: 1, historyPaused: false, history: [], saved: [], lists: [] },
+          existing: {
+            word: "今日",
+            reading: "きょう",
+            meanings: ["today", "these days"],
+            sentence: "今日は晴れ。",
+            sourceTitle: "Test",
+            sourceUrl: "https://example.com/",
+            savedAt: 2,
+            encounterDate: "2026-02-05",
+          },
         };
-      }
-      return {
-        status: "duplicate",
-        state: { version: 1, historyPaused: false, history: [], saved: [], lists: [] },
-        existing: {
-          word: "今日",
-          reading: "きょう",
-          meanings: ["today", "these days"],
-          sentence: "今日は晴れ。",
-          sourceTitle: "Test",
-          sourceUrl: "https://example.com/",
-          savedAt: 2,
-          encounterDate: "2026-02-05",
-        },
-      };
-    });
+      },
+    );
     vi.spyOn(Date, "now").mockReturnValue(123456);
     let saved = false;
     const tooltip = createDictionaryTooltip({
@@ -630,10 +720,18 @@ describe("dictionary tooltip vocabulary saving", () => {
     expect(saveButton?.textContent).toBe("Save");
     saveButton?.click();
     await settle();
-    expect(saveLookup).toHaveBeenCalledWith(expect.objectContaining({ word: "今日" }), 123456, undefined);
+    expect(saveLookup).toHaveBeenCalledWith(
+      expect.objectContaining({ word: "今日" }),
+      123456,
+      undefined,
+    );
     expect(document.querySelector(".ygana-dictionary-duplicate")).not.toBeNull();
-    expect(document.querySelector(".ygana-dictionary-duplicate")?.textContent).toContain("Existing");
-    expect(document.querySelector(".ygana-dictionary-duplicate")?.textContent).toContain("Incoming");
+    expect(document.querySelector(".ygana-dictionary-duplicate")?.textContent).toContain(
+      "Existing",
+    );
+    expect(document.querySelector(".ygana-dictionary-duplicate")?.textContent).toContain(
+      "Incoming",
+    );
 
     document.querySelector<HTMLButtonElement>('[data-decision="replace"]')?.click();
     await settle();

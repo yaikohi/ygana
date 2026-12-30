@@ -34,9 +34,7 @@ function parseProfilesIni(baseDir) {
   if (!selected?.Path) {
     throw new Error(`No Firefox profile found in ${path.join(baseDir, "profiles.ini")}`);
   }
-  return selected.IsRelative === "1"
-    ? path.join(baseDir, selected.Path)
-    : selected.Path;
+  return selected.IsRelative === "1" ? path.join(baseDir, selected.Path) : selected.Path;
 }
 
 function isProfileRunning(profileDir) {

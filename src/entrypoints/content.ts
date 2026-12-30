@@ -47,9 +47,7 @@ export default defineContentScript({
               tokenizerFailed = false;
               const root = document.body ?? document.documentElement;
               if (root) {
-                void annotator
-                  .processRoots([root])
-                  .catch((err) => console.warn("[ygana]", err));
+                void annotator.processRoots([root]).catch((err) => console.warn("[ygana]", err));
               }
             }
             return tokenizer;

@@ -26,7 +26,7 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
-  "漢字のテスト": [
+  漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
     ["テスト", "テスト"],
@@ -53,7 +53,9 @@ function yganaReadings(): (string | null)[] {
 
 function baseText(element: Element): string {
   return [...element.childNodes]
-    .map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent))
+    .map((node) =>
+      node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent,
+    )
     .join("");
 }
 
@@ -80,7 +82,8 @@ describe("content reading script", () => {
   });
 
   it("defaults to hiragana when no reading script is stored", async () => {
-    document.body.innerHTML = "<p id='target'>今日はいい天気ですね。</p><p id='existing'><ruby>漢字<rt>かんじ</rt></ruby></p>";
+    document.body.innerHTML =
+      "<p id='target'>今日はいい天気ですね。</p><p id='existing'><ruby>漢字<rt>かんじ</rt></ruby></p>";
 
     startContent();
     await settle();

@@ -24,19 +24,19 @@ describe("furigana line spacing CSS", () => {
   });
 
   it("hides hover-only readings without removing their space", () => {
-    expect(css).toMatch(
-      /html\.ygana-hover-only ruby\.ygana-ruby rt\s*\{[^}]*visibility:\s*hidden/,
-    );
-    expect(css).not.toMatch(
-      /html\.ygana-hover-only ruby\.ygana-ruby[^{]*\{[^}]*display:\s*none/,
-    );
+    expect(css).toMatch(/html\.ygana-hover-only ruby\.ygana-ruby rt\s*\{[^}]*visibility:\s*hidden/);
+    expect(css).not.toMatch(/html\.ygana-hover-only ruby\.ygana-ruby[^{]*\{[^}]*display:\s*none/);
   });
 
   it("underlines hovered and focused words with a dotted underline", () => {
     expect(css).toMatch(
       /ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-decoration:\s*underline/,
     );
-    expect(css).toMatch(/ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-decoration-style:\s*dotted/);
-    expect(css).toMatch(/ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-underline-offset:/);
+    expect(css).toMatch(
+      /ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-decoration-style:\s*dotted/,
+    );
+    expect(css).toMatch(
+      /ruby\.ygana-ruby:hover,\s*ruby\.ygana-ruby:focus\s*\{[^}]*text-underline-offset:/,
+    );
   });
 });

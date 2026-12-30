@@ -136,9 +136,7 @@ export class MarionetteClient {
         resolve: (response) => {
           clearTimeout(timer);
           if (response.error) {
-            const error = new Error(
-              `${name}: ${response.error.error}: ${response.error.message}`,
-            );
+            const error = new Error(`${name}: ${response.error.error}: ${response.error.message}`);
             if (response.error.stacktrace) error.stack = response.error.stacktrace;
             reject(error);
             return;

@@ -51,7 +51,9 @@ function updatePreview(doc: Document, settings: AppearanceSettings): void {
   if (!preview || !reading) return;
   preview.dataset.theme = settings.theme;
   reading.textContent =
-    settings.readingScript === "katakana" ? toKatakana(PREVIEW_READING) : toHiragana(PREVIEW_READING);
+    settings.readingScript === "katakana"
+      ? toKatakana(PREVIEW_READING)
+      : toHiragana(PREVIEW_READING);
   reading.style.color = resolveFuriganaColor(settings);
   reading.style.backgroundColor = resolveFuriganaBackground(settings);
 }
@@ -111,9 +113,7 @@ function fillAppearanceForm(doc: Document, settings: AppearanceSettings): void {
   queryElement<HTMLInputElement>(doc, "#light-color").value = toColorInputValue(
     settings.lightColor,
   );
-  queryElement<HTMLInputElement>(doc, "#dark-color").value = toColorInputValue(
-    settings.darkColor,
-  );
+  queryElement<HTMLInputElement>(doc, "#dark-color").value = toColorInputValue(settings.darkColor);
   queryElement<HTMLInputElement>(doc, "#hover-only").checked = settings.hoverOnly;
   queryElement<HTMLInputElement>(doc, "#show-individual-kanji").checked =
     settings.showIndividualKanji;

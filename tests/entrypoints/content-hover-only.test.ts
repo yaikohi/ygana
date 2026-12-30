@@ -28,7 +28,7 @@ const dictionary: Record<string, [string, string | undefined][]> = {
     ["ね", "ネ"],
     ["。", "。"],
   ],
-  "漢字のテスト": [
+  漢字のテスト: [
     ["漢字", "カンジ"],
     ["の", "ノ"],
     ["テスト", "テスト"],
@@ -59,7 +59,9 @@ function siteRubyHtml(): string | undefined {
 
 function baseText(element: Element): string {
   return [...element.childNodes]
-    .map((node) => (node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent))
+    .map((node) =>
+      node.nodeType === Node.TEXT_NODE ? node.textContent : node.firstChild?.textContent,
+    )
     .join("");
 }
 

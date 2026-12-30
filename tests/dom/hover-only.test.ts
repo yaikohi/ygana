@@ -44,6 +44,8 @@ describe("hover-only display", () => {
     expect(css).toMatch(/ruby\.ygana-ruby\s*\{[^}]*ruby-position:\s*over\s*!important/);
     expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*display:\s*ruby-text\s*!important/);
     expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*position:\s*static\s*!important/);
-    expect(css).toMatch(/ruby\.ygana-ruby rt\s*\{[^}]*background:\s*var\(--ygana-furigana-background[^;]*!important/);
+    expect(css).toMatch(
+      /ruby\.ygana-ruby rt\s*\{[^}]*background:\s*var\(--ygana-furigana-background[^;]*!important/,
+    );
   });
 });

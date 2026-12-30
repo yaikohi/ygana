@@ -112,9 +112,10 @@ export async function collectConsoleErrors(client, fixtureOrigin, uuid) {
   const extensionOrigin = `moz-extension://${uuid}/`;
   const errors = [];
   for (const message of messages ?? []) {
-    const match = /\[JavaScript Error:\s*"([\s\S]*?)"\s*\{file: "([^"]+)"\s*,?\s*line:?\s*(\d+)\}/.exec(
-      message,
-    );
+    const match =
+      /\[JavaScript Error:\s*"([\s\S]*?)"\s*\{file: "([^"]+)"\s*,?\s*line:?\s*(\d+)\}/.exec(
+        message,
+      );
     if (!match) continue;
     const [, errorText, file, line] = match;
     if (!file.startsWith(fixtureOrigin) && !file.startsWith(extensionOrigin)) continue;

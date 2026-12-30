@@ -128,9 +128,9 @@ describe("content dictionary tooltip", () => {
     expect(entryWord()).toBe("今日");
     expect(entryKanji()).toEqual(["今", "日"]);
     expect(tooltipElement()?.hidden).toBe(false);
-    expect([...(tooltipElement()?.children ?? [])][0]?.classList.contains("ygana-dictionary-word")).toBe(
-      true,
-    );
+    expect(
+      [...(tooltipElement()?.children ?? [])][0]?.classList.contains("ygana-dictionary-word"),
+    ).toBe(true);
 
     rubies[0]!.dispatchEvent(new PointerEvent("pointerout", { bubbles: true }));
     expect(tooltipElement()?.hidden).toBe(true);

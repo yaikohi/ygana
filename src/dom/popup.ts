@@ -52,9 +52,7 @@ function wireTabs(doc: Document): void {
     }
   });
   tablist.addEventListener("keydown", (event) => {
-    const current = buttons.findIndex(
-      (button) => button.getAttribute("aria-selected") === "true",
-    );
+    const current = buttons.findIndex((button) => button.getAttribute("aria-selected") === "true");
     if (current < 0) return;
     let target = current;
     if (event.key === "ArrowRight") target = (current + 1) % buttons.length;
@@ -158,11 +156,7 @@ function wireSiteControl(
     pulseRipple(doc);
     try {
       await runtime.setSiteEnabled(hostname, desired);
-      setSiteStatus(
-        doc,
-        desired ? "On for this site" : "Off for this site",
-        "success",
-      );
+      setSiteStatus(doc, desired ? "On for this site" : "Off for this site", "success");
     } catch {
       checkbox.checked = !desired;
       setSiteStatus(doc, "Could not save. Your saved setting is unchanged.", "error");

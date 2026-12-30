@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { SITE_OVERRIDES_KEY, SITE_SET_MESSAGE, SITE_STATE_MESSAGE } from "../../src/core/site-state";
+import {
+  SITE_OVERRIDES_KEY,
+  SITE_SET_MESSAGE,
+  SITE_STATE_MESSAGE,
+} from "../../src/core/site-state";
 import background from "../../src/entrypoints/background";
 
 function sendMessage() {
@@ -62,7 +66,8 @@ describe("background entrypoint", () => {
     expect(await fakeBrowser.action.getBadgeText({ tabId: otherTab.id })).toBe("");
 
     const messages = send.mock.calls.map((call) => {
-      if (call[1] && typeof call[1] === "object") return call[1] as { hostname?: string; enabled?: boolean };
+      if (call[1] && typeof call[1] === "object")
+        return call[1] as { hostname?: string; enabled?: boolean };
       return {};
     });
     expect(messages.filter((message) => message.hostname === "gist.github.com")).toEqual([]);

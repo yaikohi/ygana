@@ -260,12 +260,7 @@ export function mountFlashcards(
       entry.reading ? el(doc, "span", { class: "fc-reading" }, entry.reading) : null,
       isSaved ? el(doc, "span", { class: "fc-saved-badge" }, "Saved") : null,
     );
-    const meanings = el(
-      doc,
-      "p",
-      { class: "fc-meanings" },
-      entry.meanings.join("; "),
-    );
+    const meanings = el(doc, "p", { class: "fc-meanings" }, entry.meanings.join("; "));
     const meta = el(
       doc,
       "p",
@@ -308,15 +303,14 @@ export function mountFlashcards(
       const nextPaused = !(state?.historyPaused ?? false);
       void run(
         () => store.setHistoryPaused(nextPaused),
-        nextPaused ? "History paused. Existing entries and saves remain available." : "History resumed.",
+        nextPaused
+          ? "History paused. Existing entries and saves remain available."
+          : "History resumed.",
       );
     });
     const clear = button(doc, "Clear history", { id: "fc-clear-history" });
     clear.addEventListener("click", () => {
-      void run(
-        () => store.clearHistory(),
-        "History cleared. Saved words and lists were kept.",
-      );
+      void run(() => store.clearHistory(), "History cleared. Saved words and lists were kept.");
     });
     const hint = el(
       doc,
@@ -446,9 +440,11 @@ export function mountFlashcards(
       el(doc, "h2", {}, "Flashcards"),
       button(doc, "Open full manager", { id: "open-flashcards-manager" }),
     );
-    top.querySelector<HTMLButtonElement>("#open-flashcards-manager")?.addEventListener("click", () => {
-      runtime.openManager();
-    });
+    top
+      .querySelector<HTMLButtonElement>("#open-flashcards-manager")
+      ?.addEventListener("click", () => {
+        runtime.openManager();
+      });
     const historySection = el(doc, "section", { class: "fc-section" });
     historySection.append(el(doc, "h2", {}, "Recent history"));
     const recent = state.history.slice(0, 5);
@@ -477,7 +473,9 @@ export function mountFlashcards(
       exportSection,
       renderDuplicate(),
     ];
-    root.replaceChildren(...children.filter((child): child is HTMLElement => child instanceof HTMLElement));
+    root.replaceChildren(
+      ...children.filter((child): child is HTMLElement => child instanceof HTMLElement),
+    );
   };
 
   const renderListManagement = (): HTMLElement => {
@@ -571,7 +569,10 @@ export function mountFlashcards(
       input.dataset.membership = list.id;
       input.addEventListener("change", () => {
         if (input.checked) {
-          void run(() => store.addWordToList(list.id, entry.word, entry.reading), "List membership updated.");
+          void run(
+            () => store.addWordToList(list.id, entry.word, entry.reading),
+            "List membership updated.",
+          );
         } else {
           void run(
             () => store.removeWordFromList(list.id, entry.word, entry.reading),
@@ -579,9 +580,7 @@ export function mountFlashcards(
           );
         }
       });
-      grid.append(
-        el(doc, "label", { class: "fc-check" }, input, el(doc, "span", {}, list.name)),
-      );
+      grid.append(el(doc, "label", { class: "fc-check" }, input, el(doc, "span", {}, list.name)));
     }
     if (lists.length === 0) {
       grid.append(el(doc, "span", { class: "fc-hint" }, "No lists yet."));
@@ -720,13 +719,7 @@ export function mountFlashcards(
   const selectedListElement = (): HTMLElement | null => {
     const selected = renderListCheckboxes();
     if (!selected) return null;
-    return el(
-      doc,
-      "section",
-      { class: "fc-section" },
-      el(doc, "h2", {}, "Save targets"),
-      selected,
-    );
+    return el(doc, "section", { class: "fc-section" }, el(doc, "h2", {}, "Save targets"), selected);
   };
 
   const render = (): void => {

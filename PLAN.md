@@ -26,7 +26,7 @@ Pi practice learned: project `AGENTS.md`, small verified slice, commit hygiene, 
 Product:
 - [x] Run `task serve` + `task dev`; check `fixtures/test.html` against the invariants in `AGENTS.md`
 - [x] Check a real GitHub Japanese README and an issue thread
-- [ ] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages
+- [x] Tune `<rt>` styling (size, color, spacing) so it stays readable on busy pages ([spec](specs/016-readable-furigana-styling.md))
 - [x] Add natural line spacing so furigana readings do not overlap the line above ([spec](specs/012-line-spacing.md))
 - [x] Keep furigana above base text on pages with ruby CSS overrides and draw a dotted underline beneath the hovered or focused annotated word ([spec](specs/013-furigana-placement-and-target-underline.md))
 - [ ] Add compact, comfortable, and large reading style presets backed by CSS variables

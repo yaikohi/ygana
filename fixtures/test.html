@@ -15,6 +15,7 @@
       #flex-notice-text { display: inline-flex; align-items: center; justify-content: flex-start; padding: 0 8px; }
       #tight-lines, #tight-plain { width: 36rem; margin: 0; font-size: 14px; line-height: 125%; }
       #tight-first-line { display: inline-block; }
+      #busy-sample { margin: 0; padding: 1rem 1.25rem; border-radius: 10px; background: linear-gradient(135deg, #0b3d91 0%, #c4451c 45%, #1b5e20 100%); color: #fff; font-size: 14px; line-height: 1.35; }
     </style>
   </head>
   <body>
@@ -51,6 +52,12 @@
       <p><textarea id="textarea-sample">漢字のテキストエリアは触らない</textarea></p>
       <div id="editable-sample" contenteditable="true">コンテンツエディタブルの中身は触らない</div>
       <p id="translate-sample" translate="no">翻訳しない領域の漢字は触らない</p>
+    </section>
+
+    <section class="case">
+      <h2>Busy background</h2>
+      <p class="note">Readings stay readable over strong colors and tight leading.</p>
+      <p id="busy-sample"><span id="busy-text">色の濃い背景や写真の上でも、漢字の読みがまぎれず読めるか確認します。</span></p>
     </section>
 
     <section class="case">

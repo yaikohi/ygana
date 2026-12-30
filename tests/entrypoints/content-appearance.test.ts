@@ -84,14 +84,14 @@ describe("content furigana theme colors", () => {
     vi.restoreAllMocks();
   });
 
-  it("defaults to the light theme with #06c furigana on #fff", async () => {
+  it("defaults to the light theme with #0052a3 furigana on #fff", async () => {
     document.body.innerHTML = "<p>漢字のテスト</p>";
 
     startContent();
     await settle();
 
     expect(document.querySelectorAll("ruby.ygana-ruby")).toHaveLength(1);
-    expect(furiganaColor()).toBe("#06c");
+    expect(furiganaColor()).toBe("#0052a3");
     expect(furiganaBackground()).toBe("#fff");
   });
 
@@ -131,7 +131,7 @@ describe("content furigana theme colors", () => {
 
     startContent();
     await settle();
-    expect(furiganaColor()).toBe("#06c");
+    expect(furiganaColor()).toBe("#0052a3");
 
     await fakeBrowser.storage.local.set({
       [APPEARANCE_KEY]: { theme: "dark", lightColor: "#111111", darkColor: "#222222" },
@@ -165,7 +165,7 @@ describe("content furigana theme colors", () => {
       [APPEARANCE_KEY]: { theme: "invalid", lightColor: "bad", darkColor: 5 },
     });
     await settle();
-    expect(furiganaColor()).toBe("#06c");
+    expect(furiganaColor()).toBe("#0052a3");
     expect(furiganaBackground()).toBe("#fff");
   });
 });

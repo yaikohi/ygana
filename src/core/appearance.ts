@@ -15,8 +15,8 @@ export interface AppearanceSettings {
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: "light",
-  lightColor: "#06c",
-  darkColor: "#8ab4f8",
+  lightColor: "#0052a3",
+  darkColor: "#9ccaff",
   readingScript: "hiragana",
   hoverOnly: true,
   showIndividualKanji: true,

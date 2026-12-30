@@ -14,11 +14,16 @@ describe("furigana line spacing CSS", () => {
     expect(rtRule).toMatch(/display:\s*ruby-text\s*!important/);
     expect(rtRule).toMatch(/position:\s*static\s*!important/);
     expect(rtRule).toMatch(/inset:\s*auto\s*!important/);
-    expect(rtRule).toMatch(/margin:\s*0 0 0\.3em\s*!important/);
+    expect(rtRule).toMatch(/margin:\s*0 0 0\.32em\s*!important/);
     expect(rtRule).toMatch(/transform:\s*none\s*!important/);
-    expect(rtRule).toMatch(/font-size:\s*0\.55em\s*!important/);
+    expect(rtRule).toMatch(/padding:\s*0 0\.22em\s*!important/);
+    expect(rtRule).toMatch(/border-radius:\s*3px/);
+    expect(rtRule).toMatch(/font-size:\s*0\.62em\s*!important/);
+    expect(rtRule).toMatch(/font-weight:\s*600\s*!important/);
     expect(rtRule).toMatch(/line-height:\s*1\s*!important/);
     expect(rtRule).toMatch(/white-space:\s*nowrap\s*!important/);
+    expect(rtRule).toMatch(/background:\s*var\(--ygana-furigana-background,\s*#fff\)\s*!important/);
+    expect(rtRule).toMatch(/color:\s*var\(--ygana-furigana-color,\s*#0052a3\)\s*!important/);
     expect(rtRule).not.toMatch(/position:\s*absolute/);
     expect(rtRule).not.toMatch(/(?:^|;)\s*(?:left|bottom)\s*:/);
   });

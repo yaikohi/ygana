@@ -86,8 +86,8 @@ describe("options appearance form", () => {
     expect(
       doc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')?.checked,
     ).toBe(true);
-    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
-    expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
+    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#9ccaff");
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
 
@@ -180,8 +180,8 @@ describe("options appearance form", () => {
       invalidDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')
         ?.checked,
     ).toBe(true);
-    expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
-    expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
+    expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#9ccaff");
     expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(
       true,
@@ -252,8 +252,8 @@ describe("options appearance form", () => {
     expect(doc.documentElement.classList.contains("theme-ready")).toBe(false);
     await initAppearanceForm(doc, createAppearanceStore(fakeBrowser.storage.local));
     expect(doc.documentElement.classList.contains("theme-ready")).toBe(true);
-    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
-    expect(doc.querySelector("#dark-color-value")?.textContent).toBe("#8ab4f8");
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0052a3");
+    expect(doc.querySelector("#dark-color-value")?.textContent).toBe("#9ccaff");
     expect(doc.documentElement.dataset.theme).toBe("light");
     expect(doc.querySelector<HTMLElement>("#preview")?.dataset.theme).toBe("light");
 
@@ -301,8 +301,8 @@ describe("options appearance form", () => {
       ...DEFAULT_APPEARANCE,
       version: APPEARANCE_VERSION,
     });
-    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
-    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
+    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0052a3");
     expect(doc.querySelector("#preview-reading")?.textContent).toBe("じょうほう");
     expect(doc.getElementById("status")?.textContent).toBe("Defaults restored.");
   });

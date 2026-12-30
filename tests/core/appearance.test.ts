@@ -17,16 +17,16 @@ describe("appearance settings", () => {
   it("uses light theme and default colors when nothing is stored", () => {
     expect(parseAppearance(undefined)).toEqual({
       theme: "light",
-      lightColor: "#06c",
-      darkColor: "#8ab4f8",
+      lightColor: "#0052a3",
+      darkColor: "#9ccaff",
       readingScript: "hiragana",
       hoverOnly: true,
       showIndividualKanji: true,
     });
     expect(DEFAULT_APPEARANCE).toEqual({
       theme: "light",
-      lightColor: "#06c",
-      darkColor: "#8ab4f8",
+      lightColor: "#0052a3",
+      darkColor: "#9ccaff",
       readingScript: "hiragana",
       hoverOnly: true,
       showIndividualKanji: true,
@@ -81,16 +81,16 @@ describe("appearance settings", () => {
     });
     expect(parseAppearance({ theme: "dark", lightColor: "red", darkColor: "#12345" })).toEqual({
       theme: "dark",
-      lightColor: "#06c",
-      darkColor: "#8ab4f8",
+      lightColor: "#0052a3",
+      darkColor: "#9ccaff",
       readingScript: "hiragana",
       hoverOnly: true,
       showIndividualKanji: true,
     });
     expect(parseAppearance({ theme: 42, lightColor: 123, darkColor: null })).toEqual({
       theme: "light",
-      lightColor: "#06c",
-      darkColor: "#8ab4f8",
+      lightColor: "#0052a3",
+      darkColor: "#9ccaff",
       readingScript: "hiragana",
       hoverOnly: true,
       showIndividualKanji: true,
@@ -164,6 +164,6 @@ describe("appearance settings", () => {
   it("expands shorthand colors for native color inputs", () => {
     expect(toColorInputValue("#06c")).toBe("#0066cc");
     expect(toColorInputValue("#8AB4F8")).toBe("#8ab4f8");
-    expect(toColorInputValue("invalid")).toBe("#0066cc");
+    expect(toColorInputValue("invalid")).toBe("#0052a3");
   });
 });

@@ -8,16 +8,17 @@ ruby.ygana-ruby rt {
   display: ruby-text !important;
   position: static !important;
   inset: auto !important;
-  margin: 0 0 0.3em !important;
+  margin: 0 0 0.32em !important;
   transform: none !important;
-  padding: 0 0.15em !important;
-  border-radius: 2px;
+  padding: 0 0.22em !important;
+  border-radius: 3px;
   background: var(--ygana-furigana-background, #fff) !important;
-  font-size: 0.55em !important;
+  font-size: 0.62em !important;
+  font-weight: 600 !important;
   line-height: 1 !important;
   white-space: nowrap !important;
   pointer-events: none;
-  color: var(--ygana-furigana-color, #06c) !important;
+  color: var(--ygana-furigana-color, #0052a3) !important;
 }
 
 ruby.ygana-ruby:hover,

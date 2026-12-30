@@ -39,9 +39,20 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(staticState.rtDisplay, "ruby-text", "reading display");
   assert.equal(staticState.rtPosition, "static", "reading position");
   assert.ok(
-    parseFloat(staticState.rtMarginBottom) > 0,
+    parseFloat(staticState.rtMarginBottom) > 2.5,
     `reading base gap: ${staticState.rtMarginBottom}`,
   );
+  assert.ok(
+    parseFloat(staticState.rtPaddingLeft) > 1.5,
+    `reading horizontal padding: ${staticState.rtPaddingLeft}`,
+  );
+  assert.equal(staticState.rtBorderRadius, "3px", "reading border radius");
+  assert.ok(
+    parseFloat(staticState.rtFontSize) > 9.5,
+    `reading font size: ${staticState.rtFontSize}`,
+  );
+  assert.equal(staticState.rtFontWeight, "600", "reading font weight");
+  assert.equal(staticState.rtColor, "rgb(0, 82, 163)", "default light reading color");
   assert.equal(staticState.rtBackground, "rgb(255, 255, 255)", "reading background");
   assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
   const defaultHoverState = await client.execute(`
@@ -519,6 +530,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
         hiragana: hiragana.checked,
         katakana: katakana.checked,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
+        lightColor: document.getElementById("light-color")?.value ?? null,
+        darkColor: document.getElementById("dark-color")?.value ?? null,
       };
     `,
     (state) =>
@@ -527,7 +540,9 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       state.theme === "light" &&
       state.hiragana &&
       !state.katakana &&
-      state.hoverOnly === true,
+      state.hoverOnly === true &&
+      state.lightColor === "#0052a3" &&
+      state.darkColor === "#9ccaff",
   );
 
   await client.execute(`
@@ -613,13 +628,20 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       ? {
           visibility: getComputedStyle(rt).visibility,
           tabindex: ruby.getAttribute("tabindex"),
+          color: getComputedStyle(rt).color,
+          background: getComputedStyle(rt).backgroundColor,
         }
       : null;
   `);
   assert.deepEqual(
     hoverOnlyState,
-    { visibility: "hidden", tabindex: "0" },
-    "hover-only hides readings and keeps Ygana rubies focusable",
+    {
+      visibility: "hidden",
+      tabindex: "0",
+      color: "rgb(156, 202, 255)",
+      background: "rgb(0, 0, 0)",
+    },
+    "hover-only hides readings, keeps Ygana rubies focusable, and applies dark defaults",
   );
   const hoverOnlyFocused = await client.execute(`
     const ruby = document.querySelector("#spa-text ruby.ygana-ruby");

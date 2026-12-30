@@ -191,6 +191,8 @@ describe("popup", () => {
     );
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#9ccaff");
     expect(doc.querySelector("#preview-reading")?.textContent).toBe("じょうほう");
 
     const dark = doc.querySelector<HTMLInputElement>('input[name="theme"][value="dark"]');

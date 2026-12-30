@@ -48,13 +48,14 @@ The page uses the same Fogged Glass shell and is grouped into **Appearance on we
 
 Appearance settings are stored in `browser.storage.local` under the key `appearance`.
 
-- Value: an object with `theme`, `lightColor`, `darkColor`, `readingScript`, `hoverOnly`, `showIndividualKanji`, and `version`, for example `{ "theme": "light", "lightColor": "#06c", "darkColor": "#8ab4f8", "readingScript": "hiragana", "hoverOnly": true, "showIndividualKanji": true, "version": 2 }`.
+- Value: an object with `theme`, `lightColor`, `darkColor`, `readingScript`, `hoverOnly`, `showIndividualKanji`, and `version`, for example `{ "theme": "light", "lightColor": "#0052a3", "darkColor": "#9ccaff", "readingScript": "hiragana", "hoverOnly": true, "showIndividualKanji": true, "version": 2 }`.
 - `theme` is `light` or `dark` (default `light`). A legacy stored value of `auto` is migrated to `light` on load.
 - Colors are hex strings accepted by native color inputs (`#rgb` or `#rrggbb`).
 - `readingScript` is `hiragana` or `katakana`.
 - `hoverOnly` is a boolean: `true` (default) hides `<rt>` until hover or keyboard focus; `false` keeps readings always visible. Saved settings include `version: 2`; legacy settings without a version ignore their old `hoverOnly` value and receive the new hover-only default on load until the next save.
 - `showIndividualKanji` is a boolean: `true` shows optional per-kanji entries below the word entry, `false` shows only the matching word entry.
-- Defaults when nothing is stored: `theme: "light"`, `lightColor: "#06c"`, `darkColor: "#8ab4f8"`, `readingScript: "hiragana"`, `hoverOnly: true`, `showIndividualKanji: true`.
+- Defaults when nothing is stored: `theme: "light"`, `lightColor: "#0052a3"`, `darkColor: "#9ccaff"`, `readingScript: "hiragana"`, `hoverOnly: true`, `showIndividualKanji: true`.
+- On-page readings use native ruby flow with `font-size: 0.62em`, `font-weight: 600`, `padding: 0 0.22em`, a `3px` radius, and `0.32em` bottom clearance; the opaque light/dark backing follows the selected theme.
 - Missing or invalid fields fall back to their defaults individually, including non-boolean `hoverOnly` and `showIndividualKanji`.
 - The selected theme is explicit: Ygana does not follow `prefers-color-scheme`. It controls the popup/options shell (`data-theme`) and sets the on-page furigana color, opaque theme-matched reading backing, and dictionary tooltip CSS custom properties (`--ygana-furigana-*`, `--ygana-tooltip-*`) without a reload. The light tooltip uses `#f7fbfa` background, `#102522` text, and `#5e817a` border; the dark tooltip uses `#10201e` background, `#ecf6f3` text, and `#6b8f88` border.
 - Open tabs update immediately when appearance settings change and keep the stored values across reloads and Firefox restarts. Changing `readingScript` updates existing Ygana `<rt>` readings without reloading and does not affect existing site-provided `<ruby>` elements. Changing `hoverOnly` updates open tabs immediately, including existing and later dynamic annotations; disabling it restores always-visible readings. Changing `showIndividualKanji` refreshes a visible dictionary tooltip and skips KANJIDIC2 loading when disabled. Ygana rubies remain focusable in either mode so keyboard users can open the hover dictionary tooltip.

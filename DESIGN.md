@@ -205,7 +205,7 @@ A misty neutral field with one grounded moss accent and a pale sea-glass counter
 - **Headline** (650, 16px, line-height 1.35): Section headings and preview headings.
 - **Intro** (400, 15px, line-height 1.55): One-line page purpose under the title.
 - **Body / Label** (400, 14px and 13px, line-height 1.55): Card legends, control labels and copy.
-- **Reading preview** (400, 28px, line-height 1.8): The large `情報` sample in popup and options; the furigana `<rt>` scales to 0.45em in the preview (0.55em on web pages).
+- **Reading preview** (400, 28px, line-height 1.8): The large `情報` sample in popup and options; the furigana `<rt>` scales to 0.62em with weight 600 in the preview and on web pages.
 - **Hint** (400, 12px, line-height 1.5): Supporting notes, capped at 66ch.
 - **Mono** (400, 12px, tabular numerals): Hex color outputs only.
 

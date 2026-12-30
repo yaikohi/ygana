@@ -6,6 +6,7 @@ Completed specs are historical snapshots of the change as originally agreed and 
 
 ## Completed
 
+- [012 — Natural line spacing for furigana](012-line-spacing.md)
 - [011 — Fogged Glass popup and options UI](011-fogged-glass-ui.md)
 - [010 — Configuration and documentation audit fixes](010-configuration-and-docs-fixes.md)
 - [009 — Repository structure cleanup](009-repository-structure-cleanup.md)

@@ -12,6 +12,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     staticExpected,
     staticKatakanaExpected,
     flexNoticeText,
+    tightLinesText,
+    tightPlainText,
     initialTitle,
     siteRubyHtml,
     excluded: excludedFixture,
@@ -32,9 +34,9 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(staticState.baseText, staticText, "static paragraph base text");
   assert.equal(staticState.rubyCount, staticExpected.length, "static paragraph ruby count");
   assert.equal(staticState.nestedRubyCount, 0, "static paragraph nested ruby");
-  assert.equal(staticState.rubyDisplay, "inline", "ruby display");
+  assert.equal(staticState.rubyDisplay, "ruby", "ruby display");
   assert.equal(staticState.rubyZIndex, "1", "ruby stacking level");
-  assert.equal(staticState.rtPosition, "absolute", "reading position");
+  assert.equal(staticState.rtPosition, "static", "reading position");
   assert.equal(staticState.rtZIndex, "1", "reading stacking level");
   assert.equal(staticState.rtBackground, "rgb(255, 255, 255)", "reading background");
   assert.equal(staticState.rtWhiteSpace, "nowrap", "reading white-space");
@@ -78,6 +80,60 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.equal(flexState.baseText, flexNoticeText, "flex notice base text");
   assert.equal(flexState.overflow, false, "flex notice horizontal overflow");
   assert.ok(flexState.height < 80, `flex notice height: ${flexState.height}`);
+
+  const tightState = await page.waitFor(
+    "tight line annotations",
+    `
+      const paragraph = document.getElementById("tight-lines");
+      const firstLine = document.getElementById("tight-first-line");
+      const secondLine = document.getElementById("tight-second-line");
+      const plain = document.getElementById("tight-plain");
+      if (!paragraph || !firstLine || !secondLine || !plain) return null;
+      const rubies = [...secondLine.querySelectorAll("ruby.ygana-ruby")];
+      if (rubies.length === 0) return null;
+      const rect = (element) => {
+        const box = element.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom, height: box.height };
+      };
+      const clone = paragraph.cloneNode(true);
+      clone.querySelectorAll("rt").forEach((rt) => rt.remove());
+      const readings = rubies.map((ruby) => {
+        const rt = ruby.querySelector("rt");
+        return rt ? { visibility: getComputedStyle(rt).visibility, ...rect(rt) } : null;
+      });
+      return {
+        baseText: clone.textContent,
+        firstLineBottom: rect(firstLine).bottom,
+        lineHeight: parseFloat(getComputedStyle(paragraph).lineHeight),
+        paragraphHeight: rect(paragraph).height,
+        plainHeight: rect(plain).height,
+        plainRubyCount: plain.querySelectorAll("ruby").length,
+        plainText: plain.textContent,
+        readings,
+      };
+    `,
+    (state) => state !== null && state.readings.every((reading) => reading !== null),
+  );
+  assert.equal(tightState.baseText, tightLinesText, "tight lines base text");
+  assert.equal(tightState.lineHeight, 17.5, "tight lines line height");
+  assert.equal(tightState.plainText, tightPlainText, "tight plain text");
+  assert.equal(tightState.plainRubyCount, 0, "tight plain ruby count");
+  assert.ok(
+    Math.abs(tightState.plainHeight - tightState.lineHeight * 2) <= 1,
+    `unannotated tight block height: ${tightState.plainHeight}`,
+  );
+  assert.ok(
+    tightState.paragraphHeight > tightState.lineHeight * 2 + 1,
+    `annotated tight block did not expand: ${tightState.paragraphHeight}`,
+  );
+  for (const reading of tightState.readings) {
+    assert.ok(reading, "tight reading present");
+    assert.equal(reading.visibility, "hidden", "tight reading hidden by default");
+    assert.ok(
+      reading.top >= tightState.firstLineBottom - 0.5,
+      `tight reading intersects line above: reading top ${reading.top}, line above bottom ${tightState.firstLineBottom}`,
+    );
+  }
 
   const excluded = await client.execute(`
     const siteRuby = document.querySelector("ruby:not(.ygana-ruby)");
@@ -242,6 +298,45 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   `);
   assert.equal(siteRubyAfterHover.tooltipHidden, true, "site ruby does not show tooltip");
   assert.equal(siteRubyAfterHover.siteRubyHtml, siteRubyHtml, "site ruby untouched by tooltip hover");
+
+  const tightLayoutScript = `
+    const paragraph = document.getElementById("tight-lines");
+    const ruby = document.querySelector("#tight-second-line ruby.ygana-ruby");
+    const rt = ruby?.querySelector("rt");
+    if (!paragraph || !ruby || !rt) return null;
+    const paragraphRect = paragraph.getBoundingClientRect();
+    const rubyRect = ruby.getBoundingClientRect();
+    const rtRect = rt.getBoundingClientRect();
+    return {
+      paragraphHeight: paragraphRect.height,
+      rubyTop: rubyRect.top,
+      rubyBottom: rubyRect.bottom,
+      rtTop: rtRect.top,
+      rtBottom: rtRect.bottom,
+    };
+  `;
+  const tightHiddenLayout = await client.execute(tightLayoutScript);
+  assert.ok(tightHiddenLayout, "hidden tight layout available");
+  const tightFocused = await client.execute(`
+    const ruby = document.querySelector("#tight-second-line ruby.ygana-ruby");
+    if (!ruby) return false;
+    ruby.focus();
+    return document.activeElement === ruby;
+  `);
+  assert.equal(tightFocused, true, "tight ruby receives focus");
+  await page.waitFor(
+    "tight hover-only reading visible",
+    `const rt = document.querySelector("#tight-second-line ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
+    (visibility) => visibility === "visible",
+  );
+  const tightVisibleLayout = await client.execute(tightLayoutScript);
+  assert.deepEqual(tightVisibleLayout, tightHiddenLayout, "hover-only reveal shifts tight layout");
+  await client.execute(`document.querySelector("#tight-second-line ruby.ygana-ruby")?.blur(); return true;`);
+  await page.waitFor(
+    "tight hover-only reading hidden after blur",
+    `const rt = document.querySelector("#tight-second-line ruby.ygana-ruby rt"); return rt ? getComputedStyle(rt).visibility : null;`,
+    (visibility) => visibility === "hidden",
+  );
 
   await client.execute(`document.getElementById("add").click(); return true;`);
   const dynamicState = await page.waitForState("dynamic annotations", "#dynamic p", dynamicExpected);

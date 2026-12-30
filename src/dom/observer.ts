@@ -1,4 +1,4 @@
-export interface PageObserver {
+interface PageObserver {
   start(): void;
   stop(): void;
 }

@@ -12,7 +12,7 @@ import {
 } from "../core/vocabulary";
 import type { VocabularyStore } from "./vocabulary-store";
 
-export type FlashcardsSurface = "quick" | "manager";
+type FlashcardsSurface = "quick" | "manager";
 
 export interface FlashcardsRuntime {
   store: VocabularyStore;

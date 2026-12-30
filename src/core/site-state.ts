@@ -2,7 +2,7 @@ export const SITE_OVERRIDES_KEY = "siteOverrides";
 export const SITE_STATE_MESSAGE = "ygana:site-state";
 export const SITE_SET_MESSAGE = "ygana:set-site";
 
-export type SiteOverrides = Record<string, boolean>;
+type SiteOverrides = Record<string, boolean>;
 
 export interface SiteStateMessage {
   type: typeof SITE_STATE_MESSAGE;
@@ -10,7 +10,7 @@ export interface SiteStateMessage {
   enabled: boolean;
 }
 
-export interface SiteSetMessage {
+interface SiteSetMessage {
   type: typeof SITE_SET_MESSAGE;
   hostname: string;
   enabled: boolean;

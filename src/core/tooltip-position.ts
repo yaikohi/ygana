@@ -1,26 +1,26 @@
-export interface AnchorRect {
+interface AnchorRect {
   left: number;
   top: number;
   bottom: number;
   width: number;
 }
 
-export interface TooltipSize {
+interface TooltipSize {
   width: number;
   height: number;
 }
 
-export interface ViewportSize {
+interface ViewportSize {
   width: number;
   height: number;
 }
 
-export interface TooltipPosition {
+interface TooltipPosition {
   left: number;
   top: number;
 }
 
-export interface TooltipPositionOptions {
+interface TooltipPositionOptions {
   margin?: number;
   gap?: number;
 }

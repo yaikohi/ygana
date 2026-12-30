@@ -1,8 +1,6 @@
 export const VOCABULARY_KEY = "vocabulary";
 export const VOCABULARY_VERSION = 1;
 
-export const TSV_COLUMNS = ["Word", "Reading", "Meaning", "Sentence", "Source", "Tags"] as const;
-
 export type DuplicateDecision = "keep" | "replace" | "cancel";
 
 export interface LookupSnapshot {
@@ -23,7 +21,7 @@ export interface SavedWord extends LookupSnapshot {
   savedAt: number;
 }
 
-export interface VocabularyList {
+interface VocabularyList {
   id: string;
   name: string;
   kind: "day" | "custom";
@@ -79,10 +77,6 @@ export function vocabularyKey(word: string, reading: string): string {
 
 export function dayListId(date: string): string {
   return `${DAY_PREFIX}${date}`;
-}
-
-export function customListId(seed: string): string {
-  return `custom:${seed}`;
 }
 
 function cleanText(value: unknown, fallback = ""): string {
@@ -521,7 +515,7 @@ export function emphasizeSentence(sentence: string, word: string): string {
   return escaped.split(escapedTarget).join(`<b>${escapedTarget}</b>`);
 }
 
-export function formatSource(sourceTitle: string, sourceUrl: string): string {
+function formatSource(sourceTitle: string, sourceUrl: string): string {
   const title = normalizeField(sourceTitle);
   const url = normalizeField(sourceUrl);
   if (title && url) return `${title} — ${url}`;

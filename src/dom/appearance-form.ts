@@ -101,7 +101,7 @@ export function readAppearanceForm(doc: Document): AppearanceSettings {
   };
 }
 
-export function fillAppearanceForm(doc: Document, settings: AppearanceSettings): void {
+function fillAppearanceForm(doc: Document, settings: AppearanceSettings): void {
   for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
     input.checked = input.value === settings.theme;
   }

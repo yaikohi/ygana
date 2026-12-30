@@ -1,7 +1,7 @@
 import type { ReadingScript } from "./appearance";
 import { extractKanji, toHiragana, toKatakana } from "./kanji";
 
-export interface KanjiEntry {
+interface KanjiEntry {
   on: readonly string[];
   kun: readonly string[];
   meanings: readonly string[];
@@ -16,7 +16,7 @@ export interface KanjiLookupEntry {
   meanings: string[];
 }
 
-export interface WordEntry {
+interface WordEntry {
   readings: readonly string[];
   meanings: readonly string[];
 }

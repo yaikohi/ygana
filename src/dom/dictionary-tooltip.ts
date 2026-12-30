@@ -19,7 +19,7 @@ import { isExcluded } from "./excluded";
 const TOOLTIP_CLASS = "ygana-dictionary-tooltip";
 const TOOLTIP_ATTRIBUTE = "data-ygana-tooltip";
 
-export interface DictionaryTooltipOptions {
+interface DictionaryTooltipOptions {
   getDictionary: () => Promise<KanjiDictionary>;
   getWordDictionary: () => Promise<WordDictionary>;
   getReadingScript: () => ReadingScript;
@@ -36,7 +36,7 @@ export interface DictionaryTooltipOptions {
   doc?: Document;
 }
 
-export interface DictionaryTooltip {
+interface DictionaryTooltip {
   start(): void;
   stop(): void;
   hide(): void;

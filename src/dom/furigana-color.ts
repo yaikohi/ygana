@@ -10,8 +10,8 @@ export const TOOLTIP_BACKGROUND_VAR = "--ygana-tooltip-background";
 export const TOOLTIP_TEXT_VAR = "--ygana-tooltip-text";
 export const TOOLTIP_MUTED_VAR = "--ygana-tooltip-muted";
 export const TOOLTIP_BORDER_VAR = "--ygana-tooltip-border";
-export const TOOLTIP_DIVIDER_VAR = "--ygana-tooltip-divider";
-export const TOOLTIP_ACCENT_VAR = "--ygana-tooltip-accent";
+const TOOLTIP_DIVIDER_VAR = "--ygana-tooltip-divider";
+const TOOLTIP_ACCENT_VAR = "--ygana-tooltip-accent";
 
 const LIGHT_TOOLTIP = {
   background: "#f7fbfa",

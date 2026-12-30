@@ -21,5 +21,6 @@
   - [Architecture and privacy](explanation/architecture-and-privacy.md)
 - Decisions
   - [003 — Local vocabulary history and Anki-compatible TSV export](decisions/003-local-vocabulary-and-anki-export.md)
+  - [004 — Desktop Chromium equivalence for manual Chrome checks](decisions/004-chromium-equivalence-for-manual-chrome-checks.md)
 
 Contributor workflow and invariants live in [`AGENTS.md`](../AGENTS.md). Feature specs live in [`specs/`](../specs/); the [spec index](../specs/README.md) marks completed specs as historical snapshots.

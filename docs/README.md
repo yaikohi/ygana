@@ -3,6 +3,7 @@
 - Tutorials
   - [Save words while reading and import them into Anki](tutorial/save-words-to-anki.md)
 - How-to guides
+  - [Install Ygana in Chrome](how-to/install-in-chrome.md)
   - [Install, update, or uninstall from a release](how-to/install-from-release.md)
   - [Cut a release](how-to/cut-a-release.md)
   - [Disable Ygana on a site](how-to/disable-a-site.md)
@@ -20,5 +21,6 @@
   - [Architecture and privacy](explanation/architecture-and-privacy.md)
 - Decisions
   - [003 — Local vocabulary history and Anki-compatible TSV export](decisions/003-local-vocabulary-and-anki-export.md)
+  - [004 — Desktop Chromium equivalence for manual Chrome checks](decisions/004-chromium-equivalence-for-manual-chrome-checks.md)
 
 Contributor workflow and invariants live in [`AGENTS.md`](../AGENTS.md). Feature specs live in [`specs/`](../specs/); the [spec index](../specs/README.md) marks completed specs as historical snapshots.

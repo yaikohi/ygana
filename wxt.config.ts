@@ -16,27 +16,31 @@ export default defineConfig({
       },
     },
   }),
-  manifest: {
+  manifest: (env) => ({
     name: "Ygana",
     description: "Adds furigana above Japanese kanji on web pages.",
     permissions: ["storage", "tabs"],
     action: {
       default_title: "Ygana",
     },
-    browser_specific_settings: {
-      gecko: {
-        id: "ygana@ygana.local",
-        strict_min_version: "142.0",
-        data_collection_permissions: {
-          required: ["none"],
-        },
-      },
-    },
+    ...(env.browser === "firefox"
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: "ygana@ygana.local",
+              strict_min_version: "142.0",
+              data_collection_permissions: {
+                required: ["none"],
+              },
+            },
+          },
+        }
+      : {}),
     web_accessible_resources: [
       {
         resources: ["dict/*", ...webAccessibleDictionaryAssetPaths],
         matches: ["<all_urls>"],
       },
     ],
-  },
+  }),
 });

@@ -18,7 +18,7 @@ function uniqueResources(manifest) {
   return resources;
 }
 
-export function findManifestErrors(manifest, version) {
+export function findManifestErrors(manifest, version, browser = "firefox") {
   const errors = [];
   if (!manifest || typeof manifest !== "object") {
     return ["manifest.json is not a JSON object"];
@@ -29,20 +29,32 @@ export function findManifestErrors(manifest, version) {
     errors.push(`Manifest version ${manifest.version} does not match package version ${version}`);
   }
 
-  const gecko = manifest.browser_specific_settings?.gecko;
-  if (gecko?.id !== "ygana@ygana.local")
-    errors.push("Unexpected Gecko extension id in manifest.json");
-  if (gecko?.strict_min_version !== "142.0") {
-    errors.push(`Unexpected Gecko strict_min_version: ${gecko?.strict_min_version}`);
-  }
-  if (!sameArray(gecko?.data_collection_permissions?.required, ["none"])) {
-    errors.push('Manifest data_collection_permissions.required must be exactly ["none"]');
+  if (browser === "chrome") {
+    if (manifest.browser_specific_settings !== undefined) {
+      errors.push("Chrome manifest must not contain browser_specific_settings");
+    }
+    if (manifest.background?.service_worker !== "background.js") {
+      errors.push("Chrome manifest background service worker must be background.js");
+    }
+    if (manifest.background?.scripts !== undefined) {
+      errors.push("Chrome manifest background must not contain scripts");
+    }
+  } else {
+    const gecko = manifest.browser_specific_settings?.gecko;
+    if (gecko?.id !== "ygana@ygana.local")
+      errors.push("Unexpected Gecko extension id in manifest.json");
+    if (gecko?.strict_min_version !== "142.0") {
+      errors.push(`Unexpected Gecko strict_min_version: ${gecko?.strict_min_version}`);
+    }
+    if (!sameArray(gecko?.data_collection_permissions?.required, ["none"])) {
+      errors.push('Manifest data_collection_permissions.required must be exactly ["none"]');
+    }
+    if (!sameArray(manifest.background?.scripts, ["background.js"])) {
+      errors.push("Manifest background script must be background.js");
+    }
   }
   if (!sameArray(manifest.permissions, ["storage", "tabs"])) {
     errors.push(`Unexpected manifest permissions: ${JSON.stringify(manifest.permissions)}`);
-  }
-  if (!sameArray(manifest.background?.scripts, ["background.js"])) {
-    errors.push("Manifest background script must be background.js");
   }
   if (manifest.options_ui?.page !== "options.html") {
     errors.push(`Unexpected options_ui.page: ${manifest.options_ui?.page}`);

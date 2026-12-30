@@ -32,6 +32,30 @@ const validManifest = {
   ],
 };
 
+const validChromeManifest = {
+  manifest_version: 3,
+  name: "Ygana",
+  version: "0.1.0",
+  permissions: ["storage", "tabs"],
+  background: { service_worker: "background.js" },
+  action: { default_popup: "popup.html" },
+  options_ui: { page: "options.html", open_in_tab: true },
+  content_scripts: [
+    {
+      matches: ["<all_urls>"],
+      run_at: "document_idle",
+      js: ["content-scripts/content.js"],
+      css: ["content-scripts/content.css"],
+    },
+  ],
+  web_accessible_resources: [
+    {
+      resources: ["dict/*", "data/kanjidic2.json.gz", "data/jmdict.json.gz"],
+      matches: ["<all_urls>"],
+    },
+  ],
+};
+
 describe("manifest verifier", () => {
   it("accepts the expected Firefox manifest", () => {
     expect(findManifestErrors(validManifest, "0.1.0")).toEqual([]);
@@ -56,6 +80,29 @@ describe("manifest verifier", () => {
         expect.stringContaining("open_in_tab"),
         expect.stringContaining("default_popup"),
         expect.stringContaining("content script"),
+      ]),
+    );
+  });
+
+  it("accepts the expected Chrome manifest", () => {
+    expect(findManifestErrors(validChromeManifest, "0.1.0", "chrome")).toEqual([]);
+  });
+
+  it("rejects Gecko fields and non-service-worker background in Chrome", () => {
+    const errors = findManifestErrors(
+      {
+        ...validChromeManifest,
+        browser_specific_settings: validManifest.browser_specific_settings,
+        background: { scripts: ["background.js"] },
+      },
+      "0.1.0",
+      "chrome",
+    );
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("browser_specific_settings"),
+        expect.stringContaining("service worker"),
+        expect.stringContaining("must not contain scripts"),
       ]),
     );
   });

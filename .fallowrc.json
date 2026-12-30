@@ -4,6 +4,7 @@
     "scripts/build-jmdict-data.mjs",
     "scripts/build-kanjidic2-data.mjs",
     "scripts/install-firefox.mjs",
+    "scripts/package-chrome.mjs",
     "scripts/release-notes.mjs",
     "scripts/sign-amo.mjs",
     "scripts/validate-release.mjs",

@@ -1,6 +1,6 @@
 # Install, update, or uninstall Ygana from a release
 
-Ygana releases are published on [GitHub Releases](https://github.com/yaikohi/ygana-firefox/releases). Each release provides a signed Firefox build, an unsigned build, a source archive, and checksums; the [artifact reference](../reference/build-artifacts-and-commands.md#artifacts) is the canonical list of release files and their meanings.
+Ygana's Firefox releases are published on [GitHub Releases](https://github.com/yaikohi/ygana-firefox/releases). Each release provides a signed Firefox build, an unsigned build, a source archive, and checksums; the [artifact reference](../reference/build-artifacts-and-commands.md#artifacts) is the canonical list of release files and their meanings. Chrome is currently installed from a local build; see [Install Ygana in Chrome](install-in-chrome.md).
 
 ## Install
 
@@ -15,7 +15,7 @@ Ygana releases are published on [GitHub Releases](https://github.com/yaikohi/yga
 
 The `.xpi` is signed through AMO's unlisted channel; it is installed permanently by Firefox without disabling extension verification. The `-firefox.zip` is the unsigned build for development and CI. The `-sources.zip` is the source archive uploaded alongside AMO signing.
 
-For a temporary development install, use `about:debugging#/runtime/this-firefox` and load `.output/firefox-mv3/manifest.json` from a checkout instead.
+For a temporary development install, use `about:debugging#/runtime/this-firefox` and load `.output/firefox-mv3/manifest.json` from a checkout instead. For Chrome, build with `task build:chrome` or `task package:chrome` and follow [Install Ygana in Chrome](install-in-chrome.md).
 
 ## Update
 
@@ -27,5 +27,6 @@ Open `about:addons`, find **Ygana**, open its menu, and choose **Remove**.
 
 ## Related
 
+- [Install Ygana in Chrome](install-in-chrome.md)
 - [Cut a release](cut-a-release.md)
 - [Build artifacts and commands](../reference/build-artifacts-and-commands.md)

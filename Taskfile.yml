@@ -2,7 +2,7 @@ version: "3"
 
 tasks:
   check:
-    desc: Run typecheck, code lint, format check, tests, build, extension lint, and dead-code check
+    desc: Run typecheck, code lint, format check, tests, Firefox build/lint, Chrome package verification, and dead-code check
     cmds:
       - npm run check
 
@@ -11,10 +11,20 @@ tasks:
     cmds:
       - npm run build
 
+  build:chrome:
+    desc: Build the Chrome extension
+    cmds:
+      - npm run build:chrome
+
   dev:
     desc: Run the extension in Firefox with reload
     cmds:
       - npm run dev
+
+  dev:chrome:
+    desc: Run the extension in Chrome with reload
+    cmds:
+      - npm run dev:chrome
 
   install:
     desc: Build and install the extension temporarily into your Firefox profile
@@ -60,6 +70,11 @@ tasks:
     cmds:
       - npm run zip
       - node scripts/verify-artifact.mjs
+
+  package:chrome:
+    desc: Build, package, and verify the Chrome artifact
+    cmds:
+      - npm run package:chrome
 
   verify:artifact:
     desc: Verify packaged Firefox artifacts and regenerate SHA256SUMS

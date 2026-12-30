@@ -23,11 +23,14 @@ void initPopup(document, {
     return siteStore.isEnabled(hostname);
   },
   async setSiteEnabled(hostname, enabled) {
-    await browser.runtime.sendMessage({
+    const response = await browser.runtime.sendMessage({
       type: SITE_SET_MESSAGE,
       hostname,
       enabled,
     });
+    if (response?.enabled !== enabled) {
+      throw new Error("Unexpected site setting response");
+    }
   },
   openOptions() {
     void browser.runtime.openOptionsPage();

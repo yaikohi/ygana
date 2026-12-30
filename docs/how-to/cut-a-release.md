@@ -51,7 +51,7 @@ task verify:artifact
 task release:notes
 ```
 
-`release:validate` checks that `package.json`, the optional tag, and `CHANGELOG.md` agree. `task check` runs typecheck, tests, build, and extension lint. `task e2e` runs the headless Firefox smoke test. `task package` builds and checks the unsigned archive's manifest version, required files, and checksums. `task verify:artifact` re-verifies the packaged artifacts and regenerates checksums. `task release:notes` writes `.output/release-notes.md`.
+`release:validate` checks that `package.json`, the optional tag, and `CHANGELOG.md` agree. `task check` runs typecheck, Oxlint, Oxfmt format checking, tests, build, `web-ext lint`, and fallow dead-code checks. `task e2e` runs the headless Firefox smoke test. `task package` builds and checks the unsigned archive's manifest version, required files, and checksums. `task verify:artifact` re-verifies the packaged artifacts and regenerates checksums. `task release:notes` writes `.output/release-notes.md`.
 
 To test AMO signing locally, export `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` in your shell and run:
 

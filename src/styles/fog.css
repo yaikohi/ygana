@@ -267,10 +267,11 @@ select {
 }
 
 #preview-reading {
-  font-size: 0.45em;
-  font-weight: 600;
-  padding: 2px 5px;
-  border-radius: 5px;
+  font-size: var(--ygana-reading-size, 0.62em);
+  font-weight: var(--ygana-reading-weight, 600);
+  padding: 0 var(--ygana-reading-padding-inline, 0.22em);
+  border-radius: var(--ygana-reading-radius, 3px);
+  margin: 0 0 var(--ygana-reading-clearance, 0.32em);
 }
 
 .tooltip-sample {
@@ -372,6 +373,26 @@ select {
 
 .segmented:has(.segment:last-child input:checked)::after {
   --clear-x: 75%;
+}
+
+.segmented-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.segmented-3 .segment span {
+  padding: 8px 6px;
+}
+
+.segmented-3:has(.segment:nth-child(1) input:checked)::after {
+  --clear-x: 16.667%;
+}
+
+.segmented-3:has(.segment:nth-child(2) input:checked)::after {
+  --clear-x: 50%;
+}
+
+.segmented-3:has(.segment:nth-child(3) input:checked)::after {
+  --clear-x: 83.333%;
 }
 
 .segment {

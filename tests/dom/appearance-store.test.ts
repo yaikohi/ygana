@@ -33,6 +33,7 @@ describe("appearance store", () => {
       lightColor: "#112233",
       darkColor: "#aabbcc",
       readingScript: "katakana" as const,
+      readingStyle: "large" as const,
       hoverOnly: true,
       showIndividualKanji: true,
     };
@@ -75,6 +76,7 @@ describe("appearance store", () => {
       lightColor: "#111111",
       darkColor: "#222222",
       readingScript: "hiragana" as const,
+      readingStyle: "compact" as const,
       hoverOnly: false,
       showIndividualKanji: true,
     };
@@ -83,6 +85,7 @@ describe("appearance store", () => {
       lightColor: "#333333",
       darkColor: "#444444",
       readingScript: "katakana" as const,
+      readingStyle: "comfortable" as const,
       hoverOnly: true,
       showIndividualKanji: false,
     };

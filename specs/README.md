@@ -6,6 +6,7 @@ Completed specs are historical snapshots of the change as originally agreed and 
 
 ## Completed
 
+- [016 — Readable furigana styling on busy pages](016-readable-furigana-styling.md)
 - [015 — Oxc linting/formatting and fallow dead-code reduction](015-linting-formatting-and-fallow.md)
 - [014 — Vocabulary history, saved lists, and Anki-compatible export](014-vocabulary-history-and-anki-export.md)
 - [012 — Natural line spacing for furigana](012-line-spacing.md)

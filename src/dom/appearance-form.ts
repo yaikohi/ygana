@@ -1,6 +1,7 @@
 import {
   DEFAULT_APPEARANCE,
   isReadingScript,
+  isReadingStyle,
   isThemePreference,
   isValidThemeColor,
   resolveFuriganaBackground,
@@ -8,10 +9,12 @@ import {
   toColorInputValue,
   type AppearanceSettings,
   type ReadingScript,
+  type ReadingStyle,
   type ThemePreference,
 } from "../core/appearance";
 import { toHiragana, toKatakana } from "../core/kanji";
 import type { AppearanceStore } from "./appearance-store";
+import { setReadingStyleVariables } from "./reading-style";
 
 const PREVIEW_READING = "じょうほう";
 
@@ -33,6 +36,13 @@ function readReadingScript(doc: Document): ReadingScript {
   return DEFAULT_APPEARANCE.readingScript;
 }
 
+function readReadingStyle(doc: Document): ReadingStyle {
+  for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingStyle"]')) {
+    if (input.checked && isReadingStyle(input.value)) return input.value;
+  }
+  return DEFAULT_APPEARANCE.readingStyle;
+}
+
 function readColor(doc: Document, selector: string, fallback: string): string {
   const input = doc.querySelector<HTMLInputElement>(selector);
   return input && isValidThemeColor(input.value) ? input.value : fallback;
@@ -50,6 +60,7 @@ function updatePreview(doc: Document, settings: AppearanceSettings): void {
   const reading = doc.getElementById("preview-reading");
   if (!preview || !reading) return;
   preview.dataset.theme = settings.theme;
+  setReadingStyleVariables(preview.style, settings.readingStyle);
   reading.textContent =
     settings.readingScript === "katakana"
       ? toKatakana(PREVIEW_READING)
@@ -98,6 +109,7 @@ export function readAppearanceForm(doc: Document): AppearanceSettings {
     lightColor: readColor(doc, "#light-color", DEFAULT_APPEARANCE.lightColor),
     darkColor: readColor(doc, "#dark-color", DEFAULT_APPEARANCE.darkColor),
     readingScript: readReadingScript(doc),
+    readingStyle: readReadingStyle(doc),
     hoverOnly: queryElement<HTMLInputElement>(doc, "#hover-only").checked,
     showIndividualKanji: queryElement<HTMLInputElement>(doc, "#show-individual-kanji").checked,
   };
@@ -109,6 +121,9 @@ function fillAppearanceForm(doc: Document, settings: AppearanceSettings): void {
   }
   for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingScript"]')) {
     input.checked = input.value === settings.readingScript;
+  }
+  for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingStyle"]')) {
+    input.checked = input.value === settings.readingStyle;
   }
   queryElement<HTMLInputElement>(doc, "#light-color").value = toColorInputValue(
     settings.lightColor,

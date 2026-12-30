@@ -163,20 +163,40 @@
               <label for="light-color">Light theme furigana color</label>
               <div class="color-controls">
                 <input type="color" id="light-color" name="lightColor" />
-                <output id="light-color-value" for="light-color">#0066cc</output>
+                <output id="light-color-value" for="light-color">#0052a3</output>
               </div>
             </div>
             <div class="color-row">
               <label for="dark-color">Dark theme furigana color</label>
               <div class="color-controls">
                 <input type="color" id="dark-color" name="darkColor" />
-                <output id="dark-color-value" for="dark-color">#8ab4f8</output>
+                <output id="dark-color-value" for="dark-color">#9ccaff</output>
               </div>
             </div>
             <p class="hint"
               >The reading gets a pale backing in light theme and a dark backing in dark theme,
               matched to the theme for contrast.</p
             >
+          </fieldset>
+
+          <fieldset class="field-card">
+            <legend>Reading style</legend>
+            <div class="segmented segmented-3">
+              <label class="segment"
+                ><input type="radio" name="readingStyle" value="compact" /><span
+                  >Compact</span
+                ></label
+              >
+              <label class="segment"
+                ><input type="radio" name="readingStyle" value="comfortable" /><span
+                  >Comfortable</span
+                ></label
+              >
+              <label class="segment"
+                ><input type="radio" name="readingStyle" value="large" /><span>Large</span></label
+              >
+            </div>
+            <p class="hint">Adjusts reading size and spacing; Comfortable is the default.</p>
           </fieldset>
 
           <fieldset class="field-card">

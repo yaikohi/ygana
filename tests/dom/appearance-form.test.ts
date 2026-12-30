@@ -10,6 +10,7 @@ import {
 } from "../../src/core/appearance";
 import { createAppearanceStore, type AppearanceStore } from "../../src/dom/appearance-store";
 import { initAppearanceForm, readAppearanceForm } from "../../src/dom/appearance-form";
+import { READING_SIZE_VAR, READING_WEIGHT_VAR } from "../../src/dom/reading-style";
 
 const optionsHtml = readFileSync(
   resolve(process.cwd(), "src/entrypoints/options/index.html"),
@@ -54,6 +55,15 @@ describe("options appearance form", () => {
       ),
     ).toBe(true);
 
+    for (const value of ["compact", "comfortable", "large"]) {
+      const radio = doc.querySelector<HTMLInputElement>(
+        `input[name="readingStyle"][value="${value}"]`,
+      );
+      expect(radio).not.toBeNull();
+      expect(radio?.closest("label")?.textContent?.trim()).not.toBe("");
+    }
+    expect(doc.querySelector("fieldset .segmented-3")).not.toBeNull();
+
     expect(doc.querySelector('label[for="light-color"]')?.textContent).toContain("Light");
     expect(doc.querySelector('label[for="dark-color"]')?.textContent).toContain("Dark");
     expect(doc.querySelector<HTMLInputElement>("#light-color")?.type).toBe("color");
@@ -74,6 +84,11 @@ describe("options appearance form", () => {
         legend.textContent?.includes("Dictionary tooltip"),
       ),
     ).toBe(true);
+    expect(
+      [...doc.querySelectorAll("legend")].some((legend) =>
+        legend.textContent?.includes("Reading style"),
+      ),
+    ).toBe(true);
   });
 
   it("initializes defaults and saves changes to browser.storage.local", async () => {
@@ -86,8 +101,14 @@ describe("options appearance form", () => {
     expect(
       doc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')?.checked,
     ).toBe(true);
-    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
-    expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
+    expect(
+      doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="comfortable"]')
+        ?.checked,
+    ).toBe(true);
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.62em");
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_WEIGHT_VAR)).toBe("600");
+    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(doc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#9ccaff");
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(true);
 
@@ -113,6 +134,11 @@ describe("options appearance form", () => {
     katakana.checked = true;
     katakana.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const large = doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="large"]');
+    if (!large) throw new Error("missing large reading style radio");
+    large.checked = true;
+    large.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
     const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
     if (!hoverOnly) throw new Error("missing hover-only checkbox");
     hoverOnly.checked = false;
@@ -129,10 +155,13 @@ describe("options appearance form", () => {
       lightColor: "#112233",
       darkColor: "#aabbcc",
       readingScript: "katakana",
+      readingStyle: "large",
       hoverOnly: false,
       showIndividualKanji: false,
       version: APPEARANCE_VERSION,
     });
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.72em");
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_WEIGHT_VAR)).toBe("700");
     expect(doc.getElementById("status")?.textContent).toBe("Saved.");
   });
 
@@ -143,6 +172,7 @@ describe("options appearance form", () => {
         lightColor: "#123456",
         darkColor: "#abcdef",
         readingScript: "katakana",
+        readingStyle: "large",
         hoverOnly: true,
         showIndividualKanji: false,
       },
@@ -155,6 +185,13 @@ describe("options appearance form", () => {
       storedDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="katakana"]')
         ?.checked,
     ).toBe(true);
+    expect(
+      storedDoc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="large"]')
+        ?.checked,
+    ).toBe(true);
+    expect(storedDoc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe(
+      "0.72em",
+    );
     expect(storedDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#123456");
     expect(storedDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#abcdef");
     expect(storedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
@@ -168,6 +205,7 @@ describe("options appearance form", () => {
         lightColor: "bad",
         darkColor: 7,
         readingScript: "romaji",
+        readingStyle: "giant",
         hoverOnly: "yes",
         showIndividualKanji: "no",
       },
@@ -180,8 +218,15 @@ describe("options appearance form", () => {
       invalidDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')
         ?.checked,
     ).toBe(true);
-    expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
-    expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#8ab4f8");
+    expect(
+      invalidDoc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="comfortable"]')
+        ?.checked,
+    ).toBe(true);
+    expect(invalidDoc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe(
+      "0.62em",
+    );
+    expect(invalidDoc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(invalidDoc.querySelector<HTMLInputElement>("#dark-color")?.value).toBe("#9ccaff");
     expect(invalidDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(invalidDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(
       true,
@@ -203,6 +248,13 @@ describe("options appearance form", () => {
     katakana.checked = true;
     katakana.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
+    const compact = firstDoc.querySelector<HTMLInputElement>(
+      'input[name="readingStyle"][value="compact"]',
+    );
+    if (!compact) throw new Error("missing compact reading style radio");
+    compact.checked = true;
+    compact.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
     const hoverOnly = firstDoc.querySelector<HTMLInputElement>("#hover-only");
     if (!hoverOnly) throw new Error("missing hover-only checkbox");
     hoverOnly.checked = true;
@@ -222,6 +274,13 @@ describe("options appearance form", () => {
       reloadedDoc.querySelector<HTMLInputElement>('input[name="readingScript"][value="katakana"]')
         ?.checked,
     ).toBe(true);
+    expect(
+      reloadedDoc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="compact"]')
+        ?.checked,
+    ).toBe(true);
+    expect(reloadedDoc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe(
+      "0.55em",
+    );
     expect(reloadedDoc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
     expect(reloadedDoc.querySelector<HTMLInputElement>("#show-individual-kanji")?.checked).toBe(
       false,
@@ -233,6 +292,7 @@ describe("options appearance form", () => {
     expect(doc.querySelector("#appearance-heading")?.textContent).toBe("Appearance on web pages");
     const legends = [...doc.querySelectorAll("legend")].map((legend) => legend.textContent?.trim());
     expect(legends).toContain("Furigana colors");
+    expect(legends).toContain("Reading style");
     expect(legends.indexOf("Furigana colors")).toBe(legends.indexOf("Theme") + 1);
     expect(
       doc.querySelector("#light-color")?.closest("fieldset")?.querySelector("legend")?.textContent,
@@ -252,10 +312,19 @@ describe("options appearance form", () => {
     expect(doc.documentElement.classList.contains("theme-ready")).toBe(false);
     await initAppearanceForm(doc, createAppearanceStore(fakeBrowser.storage.local));
     expect(doc.documentElement.classList.contains("theme-ready")).toBe(true);
-    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
-    expect(doc.querySelector("#dark-color-value")?.textContent).toBe("#8ab4f8");
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0052a3");
+    expect(doc.querySelector("#dark-color-value")?.textContent).toBe("#9ccaff");
     expect(doc.documentElement.dataset.theme).toBe("light");
     expect(doc.querySelector<HTMLElement>("#preview")?.dataset.theme).toBe("light");
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.62em");
+
+    const large = doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="large"]');
+    if (!large) throw new Error("missing large reading style radio");
+    large.checked = true;
+    large.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.72em");
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_WEIGHT_VAR)).toBe("700");
 
     const katakana = doc.querySelector<HTMLInputElement>(
       'input[name="readingScript"][value="katakana"]',
@@ -292,6 +361,20 @@ describe("options appearance form", () => {
       version: APPEARANCE_VERSION,
     });
 
+    const compact = doc.querySelector<HTMLInputElement>(
+      'input[name="readingStyle"][value="compact"]',
+    );
+    if (!compact) throw new Error("missing compact reading style radio");
+    compact.checked = true;
+    compact.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
+    expect((await fakeBrowser.storage.local.get(APPEARANCE_KEY))[APPEARANCE_KEY]).toEqual({
+      ...DEFAULT_APPEARANCE,
+      lightColor: "#123456",
+      readingStyle: "compact",
+      version: APPEARANCE_VERSION,
+    });
+
     const reset = doc.querySelector<HTMLButtonElement>("#reset-defaults");
     if (!reset) throw new Error("missing reset button");
     reset.dispatchEvent(new Event("click", { bubbles: true }));
@@ -301,8 +384,13 @@ describe("options appearance form", () => {
       ...DEFAULT_APPEARANCE,
       version: APPEARANCE_VERSION,
     });
-    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0066cc");
-    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
+    expect(doc.querySelector<HTMLInputElement>("#light-color")?.value).toBe("#0052a3");
+    expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0052a3");
+    expect(
+      doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="comfortable"]')
+        ?.checked,
+    ).toBe(true);
+    expect(doc.getElementById("preview")?.style.getPropertyValue(READING_SIZE_VAR)).toBe("0.62em");
     expect(doc.querySelector("#preview-reading")?.textContent).toBe("じょうほう");
     expect(doc.getElementById("status")?.textContent).toBe("Defaults restored.");
   });
@@ -314,6 +402,12 @@ describe("options appearance form", () => {
     const settings = readAppearanceForm(doc);
     expect(settings.lightColor).toBe(DEFAULT_APPEARANCE.lightColor);
     expect(settings.darkColor).toBe(DEFAULT_APPEARANCE.darkColor);
+  });
+
+  it("falls back to comfortable when reading style radios are missing", () => {
+    const doc = parseOptionsPage();
+    for (const radio of doc.querySelectorAll('input[name="readingStyle"]')) radio.remove();
+    expect(readAppearanceForm(doc).readingStyle).toBe("comfortable");
   });
 
   it("renders defaults and disables controls while saved settings load", async () => {
@@ -330,6 +424,14 @@ describe("options appearance form", () => {
 
     expect(doc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
+    expect(
+      doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="comfortable"]')
+        ?.checked,
+    ).toBe(true);
+    expect(
+      doc.querySelector<HTMLInputElement>('input[name="readingStyle"][value="comfortable"]')
+        ?.disabled,
+    ).toBe(true);
     expect(doc.querySelector<HTMLInputElement>('input[value="light"]')?.disabled).toBe(true);
     expect(doc.querySelector<HTMLButtonElement>("#reset-defaults")?.disabled).toBe(true);
     expect(doc.documentElement.classList.contains("theme-ready")).toBe(false);

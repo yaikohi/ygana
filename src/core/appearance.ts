@@ -3,21 +3,56 @@ export const APPEARANCE_VERSION = 2;
 
 export type ThemePreference = "light" | "dark";
 export type ReadingScript = "hiragana" | "katakana";
+export type ReadingStyle = "compact" | "comfortable" | "large";
+
+interface ReadingStyleMetrics {
+  fontSize: string;
+  fontWeight: string;
+  paddingInline: string;
+  borderRadius: string;
+  clearance: string;
+}
+
+export const READING_STYLE_PRESETS: Record<ReadingStyle, ReadingStyleMetrics> = {
+  compact: {
+    fontSize: "0.55em",
+    fontWeight: "500",
+    paddingInline: "0.14em",
+    borderRadius: "2px",
+    clearance: "0.22em",
+  },
+  comfortable: {
+    fontSize: "0.62em",
+    fontWeight: "600",
+    paddingInline: "0.22em",
+    borderRadius: "3px",
+    clearance: "0.32em",
+  },
+  large: {
+    fontSize: "0.72em",
+    fontWeight: "700",
+    paddingInline: "0.30em",
+    borderRadius: "4px",
+    clearance: "0.42em",
+  },
+};
 
 export interface AppearanceSettings {
   theme: ThemePreference;
   lightColor: string;
   darkColor: string;
   readingScript: ReadingScript;
+  readingStyle: ReadingStyle;
   hoverOnly: boolean;
   showIndividualKanji: boolean;
 }
 
 export const DEFAULT_APPEARANCE: AppearanceSettings = {
   theme: "light",
-  lightColor: "#06c",
-  darkColor: "#8ab4f8",
+  lightColor: "#0052a3",
+  darkColor: "#9ccaff",
   readingScript: "hiragana",
+  readingStyle: "comfortable",
   hoverOnly: true,
   showIndividualKanji: true,
 };
@@ -34,6 +69,10 @@ export function isValidThemeColor(value: unknown): value is string {
 
 export function isReadingScript(value: unknown): value is ReadingScript {
   return value === "hiragana" || value === "katakana";
+}
+
+export function isReadingStyle(value: unknown): value is ReadingStyle {
+  return value === "compact" || value === "comfortable" || value === "large";
 }
 
 export function isHoverOnly(value: unknown): value is boolean {
@@ -62,6 +101,9 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     readingScript: isReadingScript(stored.readingScript)
       ? stored.readingScript
       : DEFAULT_APPEARANCE.readingScript,
+    readingStyle: isReadingStyle(stored.readingStyle)
+      ? stored.readingStyle
+      : DEFAULT_APPEARANCE.readingStyle,
     hoverOnly:
       versioned && isHoverOnly(stored.hoverOnly) ? stored.hoverOnly : DEFAULT_APPEARANCE.hoverOnly,
     showIndividualKanji: isShowIndividualKanji(stored.showIndividualKanji)

@@ -152,7 +152,7 @@ Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox;
 
 ## Later / backlog
 
-- [ ] Chrome build (WXT multi-browser), then package/distribute
+- [ ] Chrome build (WXT multi-browser), then package/distribute ([spec](specs/019-chrome-mv3-support.md))
 - [ ] User dictionary for names / domain terms
 - [ ] JLPT/frequency-based annotation filter and fade modes: bundle a local JLPT/kanji-frequency list, show readings only for less-familiar kanji or with lower opacity for familiar ones, and keep the data/Nix build offline
 - [ ] Personal known-kanji deck: mark kanji as known, skip or fade their readings, and support local import/export without adding remote sync

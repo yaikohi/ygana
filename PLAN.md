@@ -30,7 +30,7 @@ Product:
 - [x] Add natural line spacing so furigana readings do not overlap the line above ([spec](specs/012-line-spacing.md))
 - [x] Keep furigana above base text on pages with ruby CSS overrides and draw a dotted underline beneath the hovered or focused annotated word ([spec](specs/013-furigana-placement-and-target-underline.md))
 - [x] Add compact, comfortable, and large reading style presets backed by CSS variables ([spec](specs/017-reading-style-presets.md))
-- [ ] Support vertical-writing (`writing-mode: vertical-rl`) pages with readable ruby placement
+- [ ] Support vertical-writing (`writing-mode: vertical-rl`) pages with readable ruby placement ([spec](specs/018-vertical-writing.md))
 - [ ] Improve inline boundary handling for punctuation, parentheses, links, and mixed kanji/kana text, with tests
 - [ ] Fix any double-annotation, page-lag, or missed-node cases found
 - [x] Add a repeatable real-Firefox browser smoke test for the built extension ([spec](specs/006-browser-e2e-smoke.md))

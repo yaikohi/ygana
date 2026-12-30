@@ -366,16 +366,25 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       if (!hiragana || !katakana) return null;
       return {
         form: Boolean(document.getElementById("appearance-form")),
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana.checked,
         katakana: katakana.checked,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       };
     `,
     (state) =>
-      state !== null && state.form && state.hiragana && !state.katakana && state.hoverOnly === true,
+      state !== null &&
+      state.form &&
+      state.theme === "light" &&
+      state.hiragana &&
+      !state.katakana &&
+      state.hoverOnly === true,
   );
 
   await client.execute(`
+    const theme = document.querySelector('input[name="theme"][value="dark"]');
+    theme.checked = true;
+    theme.dispatchEvent(new Event("change", { bubbles: true }));
     const input = document.querySelector('input[name="readingScript"][value="katakana"]');
     input.checked = true;
     input.dispatchEvent(new Event("change", { bubbles: true }));
@@ -392,6 +401,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
       return {
         status,
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana?.checked ?? null,
         katakana: katakana?.checked ?? null,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
@@ -400,6 +410,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     (state) =>
       state !== null &&
       state.status === "Saved." &&
+      state.theme === "dark" &&
       state.katakana &&
       !state.hiragana &&
       state.hoverOnly === true,
@@ -407,9 +418,20 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   const storedAppearance = await client.execute(`
     return browser.storage.local.get("appearance").then((stored) => stored.appearance ?? null);
   `);
+  assert.equal(storedAppearance?.theme, "dark", "stored theme");
   assert.equal(storedAppearance?.readingScript, "katakana", "stored reading script");
   assert.equal(storedAppearance?.hoverOnly, true, "stored hover-only mode");
   assert.equal(storedAppearance?.version, 2, "stored appearance version");
+  assert.equal(
+    await client.execute(`
+      return {
+        theme: document.documentElement.dataset.theme,
+        preview: document.getElementById("preview")?.dataset.theme ?? null,
+      };
+    `).then((state) => `${state.theme}:${state.preview}`),
+    "dark:dark",
+    "options page theme applied",
+  );
 
   await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
   const liveState = await page.waitForState(
@@ -425,6 +447,14 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `return document.documentElement.classList.contains("ygana-hover-only");`,
     (value) => value === true,
   );
+  const contentThemeVars = await client.execute(`
+    return {
+      tooltipBackground: document.documentElement.style.getPropertyValue("--ygana-tooltip-background"),
+      furiganaBackground: document.documentElement.style.getPropertyValue("--ygana-furigana-background"),
+    };
+  `);
+  assert.equal(contentThemeVars.tooltipBackground, "#10201e", "open page tooltip dark theme");
+  assert.equal(contentThemeVars.furiganaBackground, "#000", "open page dark furigana backing");
   const hoverOnlyState = await client.execute(`
     const ruby = document.querySelector("#spa-text ruby.ygana-ruby");
     const rt = ruby?.querySelector("rt");
@@ -546,17 +576,23 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       const katakana = document.querySelector('input[name="readingScript"][value="katakana"]');
       if (!hiragana || !katakana) return null;
       return {
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
         hiragana: hiragana.checked,
         katakana: katakana.checked,
         hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       };
     `,
     (state) =>
-      state !== null && state.katakana && !state.hiragana && state.hoverOnly === true,
+      state !== null &&
+      state.theme === "dark" &&
+      state.katakana &&
+      !state.hiragana &&
+      state.hoverOnly === true,
   );
   const reloadedStoredAppearance = await client.execute(`
     return browser.storage.local.get("appearance").then((stored) => stored.appearance ?? null);
   `);
+  assert.equal(reloadedStoredAppearance?.theme, "dark", "stored theme after reload");
   assert.equal(
     reloadedStoredAppearance?.readingScript,
     "katakana",
@@ -566,5 +602,310 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     reloadedStoredAppearance?.hoverOnly,
     true,
     "stored hover-only mode after reload",
+  );
+
+  await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
+  await client.execute(`window.__yganaE2eMarker = "alive"; return true;`);
+
+  const secondWindow = await client.request("WebDriver:NewWindow", {
+    type: "tab",
+    focus: true,
+  });
+  const secondHandle = secondWindow.handle ?? secondWindow.value?.handle;
+  if (!secondHandle) throw new Error("Could not create the second same-host tab");
+  await client.request("WebDriver:SwitchToWindow", { handle: secondHandle });
+  await client.navigate(fixtureUrl);
+  await page.waitFor(
+    "second same-host tab annotated",
+    `return document.querySelectorAll("#static ruby.ygana-ruby").length;`,
+    (count) => typeof count === "number" && count > 0,
+  );
+  await client.execute(`window.__yganaSecondMarker = "alive"; return true;`);
+
+  await client.request("WebDriver:SwitchToWindow", { handle: optionsHandle });
+  const handlesBeforePopup = await client.request("WebDriver:GetWindowHandles");
+  await client.execute(`
+    return (async () => {
+      const tabs = await browser.tabs.query({});
+      const fixture = tabs.find((tab) => tab.url === ${JSON.stringify(spaUrl)});
+      if (!fixture?.id) throw new Error("Could not find the fixture tab");
+      await browser.tabs.update(fixture.id, { active: true });
+      const popup = await browser.tabs.create({
+        url: browser.runtime.getURL("popup.html"),
+        active: false,
+      });
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline) {
+        const current = await browser.tabs.get(popup.id);
+        if (current.status === "complete") break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return popup.id;
+    })();
+  `);
+  const handlesAfterPopup = await client.request("WebDriver:GetWindowHandles");
+  const popupHandle = handlesAfterPopup.find((handle) => !handlesBeforePopup.includes(handle));
+  if (!popupHandle) throw new Error("Could not find the background popup tab");
+  await client.request("WebDriver:SwitchToWindow", { handle: popupHandle });
+  const popupInitial = await page.waitFor(
+    "popup initial state",
+    `
+      const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.dataset.tab);
+      const host = document.getElementById("site-host")?.textContent ?? "";
+      const controls = document.getElementById("site-controls");
+      const error = document.getElementById("site-error");
+      const unsupported = document.getElementById("site-unsupported");
+      return {
+        tabs,
+        selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+        form: Boolean(document.getElementById("appearance-form")),
+        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
+        host,
+        controlsHidden: controls?.hidden ?? null,
+        checkbox: document.getElementById("site-enabled")?.checked ?? null,
+        checkboxDisabled: document.getElementById("site-enabled")?.disabled ?? null,
+        errorHidden: error?.hidden ?? null,
+        unsupportedHidden: unsupported?.hidden ?? null,
+      };
+    `,
+    (state) =>
+      state !== null &&
+      state.tabs.length === 3 &&
+      state.tabs[0] === "onoff" &&
+      state.tabs[1] === "visual" &&
+      state.tabs[2] === "flashcards" &&
+      state.selected === "onoff" &&
+      state.form &&
+      state.theme === "dark" &&
+      state.host === "127.0.0.1" &&
+      state.controlsHidden === false &&
+      state.checkbox === true &&
+      state.checkboxDisabled === false &&
+      state.errorHidden === true &&
+      state.unsupportedHidden === true,
+  );
+  assert.deepEqual(popupInitial.tabs, ["onoff", "visual", "flashcards"], "popup tabs");
+  assert.equal(popupInitial.host, "127.0.0.1", "popup active hostname");
+  assert.equal(popupInitial.checkbox, true, "popup reflects enabled site");
+
+  const popupTabs = await client.execute(`
+    const visual = document.getElementById("tab-visual");
+    visual.click();
+    const afterVisual = {
+      selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+      visualHidden: document.getElementById("panel-visual")?.hidden ?? null,
+      onoffHidden: document.getElementById("panel-onoff")?.hidden ?? null,
+      theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
+      katakana: document.querySelector('input[name="readingScript"][value="katakana"]')?.checked ?? null,
+      hoverOnly: document.getElementById("hover-only")?.checked ?? null,
+    };
+    document.getElementById("tab-flashcards").click();
+    const afterFlashcards = {
+      selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+      flashcardsText: document.getElementById("panel-flashcards")?.textContent ?? "",
+      controls: document.querySelectorAll("#panel-flashcards input, #panel-flashcards button").length,
+    };
+    document.getElementById("tab-onoff").click();
+    return { afterVisual, afterFlashcards };
+  `);
+  assert.deepEqual(
+    popupTabs.afterVisual,
+    {
+      selected: "visual",
+      visualHidden: false,
+      onoffHidden: true,
+      theme: "dark",
+      katakana: true,
+      hoverOnly: true,
+    },
+    "popup visual tab",
+  );
+  assert.equal(popupTabs.afterFlashcards.selected, "flashcards", "popup flashcards tab");
+  assert.ok(
+    popupTabs.afterFlashcards.flashcardsText.includes("planned for Ygana"),
+    "popup flashcards placeholder",
+  );
+  assert.equal(popupTabs.afterFlashcards.controls, 0, "popup flashcards has no fake controls");
+
+  await client.execute(`
+    const checkbox = document.getElementById("site-enabled");
+    checkbox.checked = false;
+    checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  `);
+  await page.waitFor(
+    "popup saved site off",
+    `
+      return {
+        status: document.getElementById("site-status")?.textContent ?? "",
+        checked: document.getElementById("site-enabled")?.checked ?? null,
+        disabled: document.getElementById("site-enabled")?.disabled ?? null,
+      };
+    `,
+    (state) =>
+      state !== null &&
+      state.status === "Off for this site" &&
+      state.checked === false &&
+      state.disabled === false,
+  );
+
+  await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
+  await page.waitFor(
+    "fixture tab annotations removed live",
+    `
+      return {
+        rubies: document.querySelectorAll("ruby.ygana-ruby").length,
+        marker: window.__yganaE2eMarker ?? null,
+      };
+    `,
+    (state) => state !== null && state.rubies === 0 && state.marker === "alive",
+  );
+  await client.request("WebDriver:SwitchToWindow", { handle: secondHandle });
+  await page.waitFor(
+    "second same-host tab annotations removed live",
+    `
+      return {
+        rubies: document.querySelectorAll("ruby.ygana-ruby").length,
+        marker: window.__yganaSecondMarker ?? null,
+      };
+    `,
+    (state) => state !== null && state.rubies === 0 && state.marker === "alive",
+  );
+
+  await client.request("WebDriver:SwitchToWindow", { handle: popupHandle });
+  const siteOffAction = await client.execute(`
+    return (async () => {
+      const tabs = await browser.tabs.query({});
+      const hostTabs = tabs.filter((tab) => {
+        try {
+          return new URL(tab.url).hostname === "127.0.0.1";
+        } catch {
+          return false;
+        }
+      });
+      const actions = [];
+      for (const tab of hostTabs) {
+        if (tab.id === undefined) continue;
+        actions.push({
+          badge: await browser.action.getBadgeText({ tabId: tab.id }),
+          title: await browser.action.getTitle({ tabId: tab.id }),
+        });
+      }
+      const stored = await browser.storage.local.get("siteOverrides");
+      return { actions, overrides: stored.siteOverrides ?? null };
+    })();
+  `);
+  assert.equal(siteOffAction.overrides?.["127.0.0.1"], false, "stored site off");
+  assert.equal(siteOffAction.actions.length, 2, "same-host tab action count");
+  for (const action of siteOffAction.actions) {
+    assert.equal(action.badge, "OFF", "off badge on same-host tabs");
+    assert.equal(action.title, "Ygana is OFF for 127.0.0.1", "off title on same-host tabs");
+  }
+
+  await client.execute(`
+    const checkbox = document.getElementById("site-enabled");
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  `);
+  await page.waitFor(
+    "popup saved site on",
+    `
+      return {
+        status: document.getElementById("site-status")?.textContent ?? "",
+        checked: document.getElementById("site-enabled")?.checked ?? null,
+        disabled: document.getElementById("site-enabled")?.disabled ?? null,
+      };
+    `,
+    (state) =>
+      state !== null &&
+      state.status === "On for this site" &&
+      state.checked === true &&
+      state.disabled === false,
+  );
+
+  await client.request("WebDriver:SwitchToWindow", { handle: fixtureHandle });
+  await page.waitFor(
+    "fixture tab reannotated live",
+    `
+      return {
+        rubies: document.querySelectorAll("ruby.ygana-ruby").length,
+        marker: window.__yganaE2eMarker ?? null,
+      };
+    `,
+    (state) => state !== null && state.rubies > 0 && state.marker === "alive",
+  );
+  await client.request("WebDriver:SwitchToWindow", { handle: secondHandle });
+  await page.waitFor(
+    "second same-host tab reannotated live",
+    `
+      return {
+        rubies: document.querySelectorAll("ruby.ygana-ruby").length,
+        marker: window.__yganaSecondMarker ?? null,
+      };
+    `,
+    (state) => state !== null && state.rubies > 0 && state.marker === "alive",
+  );
+
+  await client.request("WebDriver:SwitchToWindow", { handle: popupHandle });
+  const siteOnAction = await client.execute(`
+    return (async () => {
+      const tabs = await browser.tabs.query({});
+      const hostTabs = tabs.filter((tab) => {
+        try {
+          return new URL(tab.url).hostname === "127.0.0.1";
+        } catch {
+          return false;
+        }
+      });
+      const actions = [];
+      for (const tab of hostTabs) {
+        if (tab.id === undefined) continue;
+        actions.push({
+          badge: await browser.action.getBadgeText({ tabId: tab.id }),
+          title: await browser.action.getTitle({ tabId: tab.id }),
+        });
+      }
+      const stored = await browser.storage.local.get("siteOverrides");
+      return { actions, overrides: stored.siteOverrides ?? null };
+    })();
+  `);
+  assert.equal(siteOnAction.overrides?.["127.0.0.1"], true, "stored site on");
+  assert.equal(siteOnAction.actions.length, 2, "same-host tab action count after on");
+  for (const action of siteOnAction.actions) {
+    assert.equal(action.badge, "ON", "on badge on same-host tabs");
+    assert.equal(action.title, "Ygana is ON for 127.0.0.1", "on title on same-host tabs");
+  }
+
+  await client.execute(`
+    return (async () => {
+      const tabs = await browser.tabs.query({});
+      const options = tabs.find((tab) => tab.url === ${JSON.stringify(optionsUrl)});
+      if (options?.id !== undefined) await browser.tabs.remove(options.id);
+      return true;
+    })();
+  `);
+  const handlesBeforeOptionsLink = await client.request("WebDriver:GetWindowHandles");
+  await client.execute(`document.getElementById("open-options").click(); return true;`);
+  let allOptionsHandle = null;
+  const optionsDeadline = Date.now() + 15000;
+  while (Date.now() < optionsDeadline) {
+    const handles = await client.request("WebDriver:GetWindowHandles");
+    allOptionsHandle = handles.find((handle) => !handlesBeforeOptionsLink.includes(handle));
+    if (allOptionsHandle) break;
+    await delay(100);
+  }
+  if (!allOptionsHandle) throw new Error("All options did not open an options tab");
+  await client.request("WebDriver:SwitchToWindow", { handle: allOptionsHandle });
+  await page.waitFor(
+    "all options opened from popup",
+    `
+      return {
+        path: location.pathname,
+        form: Boolean(document.getElementById("appearance-form")),
+      };
+    `,
+    (state) => state !== null && state.path === "/options.html" && state.form,
   );
 }

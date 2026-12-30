@@ -35,7 +35,7 @@ describe("options appearance form", () => {
     const doc = parseOptionsPage();
     expect(optionsHtml).toContain('name="manifest.open_in_tab"');
 
-    for (const value of ["auto", "light", "dark"]) {
+    for (const value of ["light", "dark"]) {
       const radio = doc.querySelector<HTMLInputElement>(`input[name="theme"][value="${value}"]`);
       expect(radio).not.toBeNull();
       expect(radio?.closest("label")?.textContent?.trim()).not.toBe("");
@@ -82,7 +82,7 @@ describe("options appearance form", () => {
 
     await initAppearanceForm(doc, store);
 
-    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(
       doc.querySelector<HTMLInputElement>('input[name="readingScript"][value="hiragana"]')?.checked,
     ).toBe(true);
@@ -174,7 +174,7 @@ describe("options appearance form", () => {
     const invalidDoc = parseOptionsPage();
     await initAppearanceForm(invalidDoc, createAppearanceStore(fakeBrowser.storage.local));
 
-    expect(invalidDoc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(invalidDoc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(
       invalidDoc.querySelector<HTMLInputElement>(
         'input[name="readingScript"][value="hiragana"]',
@@ -228,7 +228,7 @@ describe("options appearance form", () => {
   it("groups appearance controls, explains settings, and shows a live preview", async () => {
     const doc = parseOptionsPage();
     expect(doc.querySelector("#appearance-heading")?.textContent).toBe(
-      "Furigana appearance on web pages",
+      "Appearance on web pages",
     );
     const legends = [...doc.querySelectorAll("legend")].map((legend) => legend.textContent?.trim());
     expect(legends).toContain("Furigana colors");
@@ -248,7 +248,9 @@ describe("options appearance form", () => {
     expect(doc.querySelector("#reset-defaults")?.textContent).toBe("Reset to defaults");
     expect(doc.querySelector("#load-error")?.hasAttribute("hidden")).toBe(true);
 
+    expect(doc.documentElement.classList.contains("theme-ready")).toBe(false);
     await initAppearanceForm(doc, createAppearanceStore(fakeBrowser.storage.local));
+    expect(doc.documentElement.classList.contains("theme-ready")).toBe(true);
     expect(doc.querySelector("#light-color-value")?.textContent).toBe("#0066cc");
     expect(doc.querySelector("#dark-color-value")?.textContent).toBe("#8ab4f8");
     expect(doc.documentElement.dataset.theme).toBe("light");
@@ -325,14 +327,16 @@ describe("options appearance form", () => {
     const doc = parseOptionsPage();
     const pending = initAppearanceForm(doc, store);
 
-    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.checked).toBe(true);
-    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.disabled).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="light"]')?.disabled).toBe(true);
     expect(doc.querySelector<HTMLButtonElement>("#reset-defaults")?.disabled).toBe(true);
+    expect(doc.documentElement.classList.contains("theme-ready")).toBe(false);
 
     resolveLoad({ ...DEFAULT_APPEARANCE, theme: "dark" });
     await pending;
 
+    expect(doc.documentElement.classList.contains("theme-ready")).toBe(true);
     expect(doc.querySelector<HTMLInputElement>('input[value="dark"]')?.checked).toBe(true);
     expect(doc.querySelector<HTMLInputElement>('input[value="dark"]')?.disabled).toBe(false);
     expect(doc.documentElement.dataset.theme).toBe("dark");
@@ -353,6 +357,7 @@ describe("options appearance form", () => {
     const initial = await initAppearanceForm(doc, store);
 
     expect(initial).toEqual(DEFAULT_APPEARANCE);
+    expect(doc.documentElement.classList.contains("theme-ready")).toBe(true);
     expect(doc.querySelector<HTMLInputElement>("#hover-only")?.disabled).toBe(false);
     expect(doc.querySelector("#load-error")?.hasAttribute("hidden")).toBe(false);
     expect(doc.querySelector("#load-error")?.textContent).toContain("Could not load saved settings");
@@ -385,7 +390,7 @@ describe("options appearance form", () => {
     dark.dispatchEvent(new Event("change", { bubbles: true }));
     await settle();
 
-    expect(doc.querySelector<HTMLInputElement>('input[value="auto"]')?.checked).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[value="light"]')?.checked).toBe(true);
     expect(doc.documentElement.dataset.theme).toBe("light");
     const status = doc.getElementById("status");
     expect(status?.textContent).toBe("Could not save settings. Previous settings restored.");

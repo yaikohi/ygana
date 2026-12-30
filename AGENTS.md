@@ -5,7 +5,8 @@ Firefox MV3 WebExtension that adds `<ruby>` furigana above Japanese kanji on web
 ## Layout
 
 - `src/entrypoints/content.ts` — content script entry; wires lazy tokenizer, annotator, page observer, appearance color, hover-only class, and lazy dictionary tooltip
-- `src/entrypoints/options/` — options page for theme choice, light/dark furigana colors, reading script, hover-only readings, and dictionary individual-kanji entries
+- `src/entrypoints/options/` — options page with the shared Fogged Glass shell and appearance form for explicit Light/Dark theme, light/dark furigana colors, reading script, hover-only readings, and dictionary individual-kanji entries
+- `src/entrypoints/popup/` — 360px Fogged Glass toolbar popup with On/Off, Visual (shared appearance form), and planned-state Flashcards tabs plus an All options link
 - `src/core/` — pure, unit-tested logic: annotation planning, tokenizer wrapper, site/appearance state, dictionary lookup, and tooltip positioning
 - `src/dom/` — DOM/browser logic: exclusions, annotation, page observer, site/appearance stores and form, furigana color, hover-only class, and lazy dictionary loading/tooltip
 - `src/shims/path.ts` — minimal `path.join` shim aliased in Vite for kuromoji's browser loader
@@ -71,7 +72,7 @@ Create a page only when there is content, and keep each page in one quadrant.
 
 Run `task check`. `web-ext lint` reports one expected `DANGEROUS_EVAL` warning from the bundled kuromoji dependency; do not "fix" it by editing dependency code. `task check` stays Firefox-free.
 
-When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltip loading the bundled payloads, exclusions and title, uncaught page/extension errors, options persistence and live updates including hover-only mode and individual-kanji visibility), and cleans up Firefox, the server, and the temporary profile.
+When DOM/rendering, options, manifest, storage, or dictionary behavior changes, also run `task e2e`. It requires a headless-capable Firefox executable on `PATH`, or set `FIREFOX=/path/to/firefox`. It builds `.output/firefox-mv3/`, starts the local fixture server, installs the built extension as a temporary add-on in headless Firefox, runs the smoke checks (static/dynamic/SPA annotations with the real bundled kuromoji dictionary, hover/focus word and kanji dictionary tooltip loading the bundled payloads, exclusions and title, uncaught page/extension errors, options persistence and live updates including hover-only mode and individual-kanji visibility, and popup tabs/controls and the real popup site toggle across same-host tabs), and cleans up Firefox, the server, and the temporary profile.
 
 `task e2e` does not assert visual styling or layout. When changing appearance, CSS, toolbar/site-state behavior, hover-only visuals, or tooltip placement/readability, still check `fixtures/test.html` manually in Firefox (`task serve` + `task dev`), including toggling one of two tabs on the same hostname updating both pages and badges immediately, and real-site SPA navigation (e.g. GitHub repo navigation).
 
@@ -92,6 +93,6 @@ When DOM/rendering, options, manifest, storage, or dictionary behavior changes, 
 
 ## Known future work
 
-- Global master toggle (per-site toolbar toggle is done).
+- Global master toggle (per-site toggle is done in the toolbar popup).
 - Move tokenizer into a background page/messaging to avoid loading the 18 MB dictionary per tab.
 - Nix flake + home-manager module packaging (see `PLAN.md`).

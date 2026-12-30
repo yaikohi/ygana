@@ -14,6 +14,7 @@ const validManifest = {
     },
   },
   background: { scripts: ["background.js"] },
+  action: { default_popup: "popup.html" },
   options_ui: { page: "options.html", open_in_tab: true },
   content_scripts: [
     {
@@ -43,6 +44,7 @@ describe("manifest verifier", () => {
     invalid.browser_specific_settings.gecko.strict_min_version = "140.0";
     invalid.browser_specific_settings.gecko.data_collection_permissions.required = ["none", "tabs"];
     invalid.options_ui.open_in_tab = false;
+    invalid.action.default_popup = "options.html";
     invalid.content_scripts[0]!.run_at = "document_end";
     const errors = findManifestErrors(invalid, "0.1.0");
     expect(errors).toEqual(
@@ -52,6 +54,7 @@ describe("manifest verifier", () => {
         expect.stringContaining("strict_min_version"),
         expect.stringContaining("data_collection_permissions"),
         expect.stringContaining("open_in_tab"),
+        expect.stringContaining("default_popup"),
         expect.stringContaining("content script"),
       ]),
     );

@@ -74,6 +74,7 @@ for (const required of [
   "content-scripts/content.js",
   "content-scripts/content.css",
   "options.html",
+  "popup.html",
   "dict/base.dat.gz",
   "data/kanjidic2.json.gz",
   "data/KANJIDIC2-NOTICE.md",

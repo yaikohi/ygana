@@ -113,6 +113,8 @@ Product:
 - [x] Fix configuration, README, and docs audit findings ([spec](specs/010-configuration-and-docs-fixes.md))
 - [x] Update `Taskfile.yml` as the canonical local/CI command surface for check, Firefox build, zip/package, artifact verification (version, manifest, checksum), and release validation; npm scripts remain implementation details
 - [x] Update CI for builds: `task` tasks are job entry points, pull requests upload packaged artifacts, and a tag/release workflow validates and publishes GitHub Release artifacts with AMO unlisted signing
+- [x] Improve code linting and formatting: add an automated formatter and code linter wired into `task check` and CI, document the style rules, and keep the build offline with no new network access ([spec](specs/015-linting-formatting-and-fallow.md))
+- [x] Add fallow for dead-code reduction: wire it into `task check`/CI, remove or justify unused files, exports, and dependencies, and document the baseline and policy ([spec](specs/015-linting-formatting-and-fallow.md))
 - [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)
 - [ ] Publish Firefox add-on build (`task build` with `web-ext build`), maybe AMO
 

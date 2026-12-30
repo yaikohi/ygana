@@ -1,0 +1,12 @@
+{
+  "ignorePatterns": [
+    ".agents/**",
+    ".impeccable/**",
+    ".output/**",
+    ".wxt/**",
+    "node_modules/**",
+    "data/**"
+  ],
+  "sortPackageJson": false,
+  "htmlWhitespaceSensitivity": "strict"
+}

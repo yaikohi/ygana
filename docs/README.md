@@ -6,6 +6,7 @@
   - [Install Ygana in Chrome](how-to/install-in-chrome.md)
   - [Install, update, or uninstall from a release](how-to/install-from-release.md)
   - [Cut a release](how-to/cut-a-release.md)
+  - [Store submission quality checklist](how-to/store-submission-checklist.md)
   - [Disable Ygana on a site](how-to/disable-a-site.md)
   - [Change the furigana color](how-to/change-furigana-color.md)
   - [Change the reading script](how-to/change-reading-script.md)

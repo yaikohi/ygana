@@ -76,6 +76,21 @@ for (const error of findManifestErrors(manifest, version, chrome ? "chrome" : "f
   fail(error);
 
 const extensionEntries = new Set(unzipList(extensionZip));
+const manifestIconPaths = new Set();
+for (const icons of [manifest.icons, manifest.action?.default_icon]) {
+  if (icons && typeof icons === "object") {
+    for (const value of Object.values(icons)) {
+      if (typeof value === "string") manifestIconPaths.add(value);
+    }
+  }
+}
+for (const icon of manifest.action?.theme_icons ?? []) {
+  if (typeof icon?.light === "string") manifestIconPaths.add(icon.light);
+  if (typeof icon?.dark === "string") manifestIconPaths.add(icon.dark);
+}
+for (const icon of manifestIconPaths) {
+  if (!extensionEntries.has(icon)) fail(`Extension zip is missing ${icon}`);
+}
 for (const required of [
   "manifest.json",
   "background.js",

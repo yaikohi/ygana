@@ -66,6 +66,39 @@ export function findManifestErrors(manifest, version, browser = "firefox") {
     errors.push(`Unexpected action.default_popup: ${manifest.action?.default_popup}`);
   }
 
+  const iconSizes = [16, 32, 48, 128];
+  for (const size of iconSizes) {
+    const expected = `icons/${size}.png`;
+    if (manifest.icons?.[size] !== expected) {
+      errors.push(`Unexpected manifest icons.${size}: ${manifest.icons?.[size]}`);
+    }
+    if (manifest.action?.default_icon?.[size] !== expected) {
+      errors.push(
+        `Unexpected action.default_icon.${size}: ${manifest.action?.default_icon?.[size]}`,
+      );
+    }
+  }
+  if (browser === "firefox") {
+    const themeIcons = manifest.action?.theme_icons;
+    if (!Array.isArray(themeIcons)) {
+      errors.push("Manifest action.theme_icons must list light and dark icons");
+    } else {
+      for (const size of iconSizes) {
+        const entry = themeIcons.find((icon) => icon?.size === size);
+        const light = `icons/light-${size}.png`;
+        const dark = `icons/dark-${size}.png`;
+        if (entry?.light !== light || entry?.dark !== dark) {
+          errors.push(`Manifest action.theme_icons is missing ${light} and ${dark}`);
+        }
+      }
+      if (themeIcons.length !== iconSizes.length) {
+        errors.push(`Unexpected action.theme_icons entries: ${JSON.stringify(themeIcons)}`);
+      }
+    }
+  } else if (manifest.action?.theme_icons !== undefined) {
+    errors.push("Chrome manifest must not contain action.theme_icons");
+  }
+
   const contentScripts = Array.isArray(manifest.content_scripts) ? manifest.content_scripts : [];
   const hasContentScript = contentScripts.some(
     (script) =>

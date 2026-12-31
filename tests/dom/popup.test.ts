@@ -283,6 +283,7 @@ describe("popup", () => {
       .querySelector<HTMLButtonElement>("#more-appearance-settings")
       ?.dispatchEvent(new Event("click", { bubbles: true }));
     expect(runtime.openOptions).toHaveBeenCalledTimes(2);
+    expect(runtime.openOptions).toHaveBeenLastCalledWith("example.com");
   });
 
   it("powers the Reading tab with the shared appearance form and saves only its controls", async () => {

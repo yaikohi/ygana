@@ -1,6 +1,6 @@
 # Change the reading script
 
-Ygana shows furigana readings in hiragana by default, or in katakana if you prefer.
+Ygana shows furigana readings in hiragana by default, or in katakana if you prefer. A per-site profile can override the reading script for one exact hostname; see [Override appearance for one site](override-appearance-for-one-site.md).
 
 1. Open Ygana's options page from Firefox:
    - Open `about:addons`, select **Ygana**, and choose **Preferences** (or **Options**), or

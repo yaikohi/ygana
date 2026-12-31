@@ -36,7 +36,8 @@ html.ygana-hover-only ruby.ygana-ruby rt {
 }
 
 html.ygana-hover-only ruby.ygana-ruby:hover rt,
-html.ygana-hover-only ruby.ygana-ruby:focus rt {
+html.ygana-hover-only ruby.ygana-ruby:focus rt,
+html.ygana-hover-only.ygana-reveal-all ruby.ygana-ruby rt {
   visibility: visible;
 }
 

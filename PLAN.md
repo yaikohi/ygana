@@ -117,11 +117,14 @@ Product:
 - [x] Improve code linting and formatting: add an automated formatter and code linter wired into `task check` and CI, document the style rules, and keep the build offline with no new network access ([spec](specs/015-linting-formatting-and-fallow.md))
 - [x] Add fallow for dead-code reduction: wire it into `task check`/CI, remove or justify unused files, exports, and dependencies, and document the baseline and policy ([spec](specs/015-linting-formatting-and-fallow.md))
 - [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)
-- [ ] Publish Firefox add-on build (`task build` with `web-ext build`), maybe AMO
 - [x] Add Wiped Glass extension icons (edge-to-edge 16/32/48/128 manifest `icons`, `action.default_icon`, and Firefox light/dark `theme_icons`) and generate store listing visuals (1280×800 screenshot, 440×280 promotional tile, and 128×128 store upload icon with 16px padding) following `docs/how-to/store-submission-checklist.md`
 - [ ] Re-audit manifest permissions for least privilege (`storage`, `tabs`, `<all_urls>` content scripts), confirm `tabs` cannot be narrowed without losing same-host broadcasts, and keep permission justifications and Chrome User Data disclosures aligned with the store checklists
 - [ ] Remove the bundled `Function("return this")()` fallback (via build-time replacement, not dependency edits) so the package has zero `Function` constructor usage and `web-ext lint` reports no `DANGEROUS_EVAL` warning
-- [ ] Register/verify store accounts (Chrome Web Store publisher and AMO account linked to `ygana@ygana.local`), submit Firefox and Chrome listings, and record a clean-install smoke test of the submitted artifacts in Firefox and Chrome 120+ in `docs/how-to/store-submission-checklist.md`
+- [ ] Prepare the final store release: merge the current feature work, choose the released version, bump `package.json` and `CHANGELOG.md` if needed, and rebuild the Firefox zip, sources zip, and Chrome zip
+- [ ] Verify or refresh the store visuals against the final UI: 128×128 icon, 1280×800 screenshot, and 440×280 promotional tile under `.output/penpot-design/`, keeping copies available for upload (`.output/` is gitignored)
+- [ ] Publish the Firefox listed submission on AMO: register/link the account to `ygana@ygana.local`, prepare listing metadata (summary, description, category, tags, MIT license, screenshots, `none` data declaration), add a listed-channel submission/signing path or upload through AMO Developer Hub with the sources zip, and submit for review
+- [ ] Publish the Chrome Web Store listing: register the developer account, upload the verified Chrome zip, fill listing metadata, upload the 128×128 icon, 1280×800 screenshot, and 440×280 promotional tile, complete privacy practices (single purpose, `storage`/`tabs`/`<all_urls>` justifications, no data collected or transmitted), and submit for review
+- [ ] Run the clean-install smoke test of the exact submitted Firefox and Chrome artifacts in Firefox and Chrome 120+ (or desktop Chromium 120+ per [ADR 004](docs/decisions/004-chromium-equivalence-for-manual-chrome-checks.md)), record browser versions and results, and update `docs/how-to/store-submission-checklist.md`
 
 Pi practice:
 - [ ] Learn `pi install`/`pi list`/`pi remove`, package manifests, dependency rules (`peerDependencies` for pi packages)

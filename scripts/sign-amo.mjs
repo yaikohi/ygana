@@ -5,8 +5,8 @@ import { join } from "node:path";
 const root = process.cwd();
 const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
 const outputDir = join(root, ".output");
-const extensionZip = join(outputDir, `ygana-firefox-${version}-firefox.zip`);
-const sourcesZip = join(outputDir, `ygana-firefox-${version}-sources.zip`);
+const extensionZip = join(outputDir, `ygana-${version}-firefox.zip`);
+const sourcesZip = join(outputDir, `ygana-${version}-sources.zip`);
 const sourceDir = join(outputDir, "firefox-mv3");
 
 if (!existsSync(extensionZip) || !existsSync(sourcesZip) || !existsSync(sourceDir)) {
@@ -53,6 +53,6 @@ if (signedFiles.length !== 1) {
   process.exit(1);
 }
 
-const target = join(outputDir, `ygana-firefox-${version}-firefox.xpi`);
+const target = join(outputDir, `ygana-${version}-firefox.xpi`);
 copyFileSync(join(artifactsDir, signedFiles[0]), target);
 console.log(`Signed extension written to ${target}`);

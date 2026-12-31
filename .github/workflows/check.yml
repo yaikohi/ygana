@@ -20,11 +20,11 @@ jobs:
       - run: task package
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ygana-firefox-${{ github.sha }}
+          name: ygana-${{ github.sha }}
           path: |
-            .output/ygana-firefox-*-firefox.zip
+            .output/ygana-*-firefox.zip
             .output/ygana-*-chrome.zip
-            .output/ygana-firefox-*-sources.zip
+            .output/ygana-*-sources.zip
             .output/SHA256SUMS
           if-no-files-found: error
           include-hidden-files: true

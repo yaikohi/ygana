@@ -11,7 +11,7 @@ Last audited: 2026-12-31 against version `0.1.0` (no store submission made yet).
   - [x] Chrome: Manifest V3 with `background.service_worker`.
   - [x] Firefox: Manifest V3 with `background.scripts`, `browser_specific_settings.gecko.id` (`ygana@ygana.local`), and `data_collection_permissions.required: ["none"]`.
 - [x] **No obfuscation:** TypeScript source is readable; Vite emits minified but unobfuscated bundles.
-- [x] **Reproducible source archive (Firefox / AMO):** `task package` produces `.output/ygana-firefox-<version>-sources.zip` containing `README.md`, `package-lock.json`, `Taskfile.yml`, `mise.toml`, `wxt.config.ts`, `src/`, `tests/`, `scripts/`, `modules/`, `docs/`, `specs/`, and `data/`; build instructions are in `README.md` and `docs/reference/build-artifacts-and-commands.md`. `task sign` uploads this archive with `--upload-source-code`.
+- [x] **Reproducible source archive (Firefox / AMO):** `task package` produces `.output/ygana-<version>-sources.zip` containing `README.md`, `package-lock.json`, `Taskfile.yml`, `mise.toml`, `wxt.config.ts`, `src/`, `tests/`, `scripts/`, `modules/`, `docs/`, `specs/`, and `data/`; build instructions are in `README.md` and `docs/reference/build-artifacts-and-commands.md`. `task sign` uploads this archive with `--upload-source-code`.
 - [x] **Unmodified third-party dependencies (Firefox):** `kuromoji` comes from npm unmodified; the only adaptation is the local `src/shims/path.ts` Vite alias. KANJIDIC2 and JMdict data are committed with CC BY-SA 4.0 notices under `data/`.
 
 ## 2. Permissions and purpose

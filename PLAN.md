@@ -142,7 +142,7 @@ Constraints that affect earlier phases:
 - **Licensing/metadata** in `package.json` and manifest must be accurate for redistribution.
 
 Product/packaging:
-- [ ] Add `flake.nix` with `packages.<system>.ygana-firefox` (or similar) building the Firefox MV3 extension offline with pinned npm deps
+- [ ] Add `flake.nix` with `packages.<system>.ygana` (or similar) building the Firefox MV3 extension offline with pinned npm deps
 - [ ] Produce an installable artifact (zip/xpi) and verify `web-ext lint` and the manifest inside the Nix build
 - [ ] Add `homeManagerModules.default` (or a plain module) wiring the extension into `programs.firefox.profiles.<name>.extensions` or Firefox `ExtensionSettings` policy
 - [ ] Decide whether/how to support non-flake NixOS and direct `.xpi` install docs
@@ -153,7 +153,7 @@ Pi practice:
 - [ ] Ask pi to explain the flake module interface and keep it minimal (no invented options)
 - [ ] Add a Nix check (`checks.<system>`) if it stays cheap
 
-Verify: `nix build .#ygana-firefox` succeeds offline; artifact loads in Firefox; home-manager module evaluates via a minimal test config; `task check` still passes.
+Verify: `nix build .#ygana` succeeds offline; artifact loads in Firefox; home-manager module evaluates via a minimal test config; `task check` still passes.
 
 ## Later / backlog
 

@@ -54,7 +54,7 @@ Product:
 - [x] Hover dictionary entry: show the matching word entry first (JMdict) followed by optional individual kanji readings/meanings (KANJIDIC2), with an options toggle and offline data respecting licensing, bundle size, and the Nix offline-build constraint ([spec 007](specs/007-hover-dictionary.md), [spec 008](specs/008-word-tooltip-and-kanji-toggle.md), [ADR 001](docs/decisions/001-kanjidic2-hover-dictionary.md), [ADR 002](docs/decisions/002-jmdict-word-tooltip.md))
 - [x] Fogged Glass popup and options UI opened from the toolbar button: 360px popup with On/Off, Visual, and planned-state Flashcards tabs, shared theme/reading/dictionary controls, live preview, and a link to the full options page, with smooth reduced-motion-aware animations ([spec](specs/011-fogged-glass-ui.md))
 - [x] Local vocabulary lookup history, saved words with automatic day lists and custom lists, duplicate handling, tooltip Save and `S` shortcut, popup quick Flashcards surface, full-page Flashcards manager, and Anki-compatible TSV export ([spec 014](specs/014-vocabulary-history-and-anki-export.md), [ADR 003](docs/decisions/003-local-vocabulary-and-anki-export.md))
-- [ ] Add keyboard shortcuts to toggle Ygana on the current site and open options
+- [x] Add keyboard shortcuts to toggle Ygana on the current site and open options ([spec](specs/022-keyboard-shortcuts.md))
 - [ ] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged
 - [ ] Support per-site appearance profiles (reading colors, reading script, hover-only) overriding a global default
 

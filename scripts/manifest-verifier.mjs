@@ -66,6 +66,42 @@ export function findManifestErrors(manifest, version, browser = "firefox") {
     errors.push(`Unexpected action.default_popup: ${manifest.action?.default_popup}`);
   }
 
+  const expectedCommands = {
+    "toggle-site": {
+      suggested_key: { default: "Alt+Shift+Y" },
+      description: "Toggle Ygana on the current site",
+    },
+    "open-options": {
+      suggested_key: { default: "Alt+Shift+O" },
+      description: "Open Ygana options",
+    },
+  };
+  const commands = manifest.commands;
+  if (!commands || typeof commands !== "object" || Array.isArray(commands)) {
+    errors.push("Manifest commands must declare toggle-site and open-options");
+  } else {
+    for (const [name, expected] of Object.entries(expectedCommands)) {
+      const command = commands[name];
+      if (!command || typeof command !== "object") {
+        errors.push(`Manifest commands is missing ${name}`);
+        continue;
+      }
+      if (command.suggested_key?.default !== expected.suggested_key.default) {
+        errors.push(
+          `Unexpected manifest command ${name} default shortcut: ${command.suggested_key?.default}`,
+        );
+      }
+      if (command.description !== expected.description) {
+        errors.push(`Unexpected manifest command ${name} description: ${command.description}`);
+      }
+    }
+    for (const name of Object.keys(commands)) {
+      if (!(name in expectedCommands)) {
+        errors.push(`Manifest commands has unexpected command ${name}`);
+      }
+    }
+  }
+
   const contentScripts = Array.isArray(manifest.content_scripts) ? manifest.content_scripts : [];
   const hasContentScript = contentScripts.some(
     (script) =>

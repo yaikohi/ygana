@@ -10,6 +10,18 @@
 - **Open full manager** opens the dedicated Ygana Flashcards page (`flashcards.html`) in a new tab using the existing `tabs` permission. Both the quick surface and the full manager use the shared Fogged Glass theme, explicit Light/Dark appearance setting, visible focus, keyboard operation, and reduced-motion behavior; they listen for local storage changes so open Flashcards surfaces stay current.
 - The badge shows `ON` for enabled sites and `OFF` for disabled sites. The button title includes the hostname and current state, for example `Ygana is ON for github.com` or `Ygana is OFF for github.com`.
 
+## Keyboard shortcuts
+
+Ygana declares two browser-managed extension commands in both Firefox and Chrome without adding permissions, custom shortcut settings, or storage keys. Rebind or inspect them in Firefox at `about:addons` → **Manage Extension Shortcuts** and in Chrome at `chrome://extensions/shortcuts`.
+
+| Command | Default shortcut | Manifest description | Behavior |
+| --- | --- | --- | --- |
+| `toggle-site` | `Alt+Shift+Y` | Toggle Ygana on the current site | Flips the current window's active `http`/`https` tab hostname using the same serialized queue, local `siteOverrides` storage, broadcast, badge, and title updates as the popup toggle. Every open tab on that hostname updates together. |
+| `open-options` | `Alt+Shift+O` | Open Ygana options | Opens the Ygana options page through `browser.runtime.openOptionsPage()`. |
+
+- `toggle-site` is a safe no-op on a tab without an `http`/`https` hostname, such as a new tab, `about:` page, extension page, or missing URL: it writes no storage and sends no tab message.
+- Shortcut toggles serialize with popup site toggles, and command failures are caught and logged with `[ygana]` instead of becoming unhandled rejections.
+
 ## Full-page Flashcards manager
 
 The full-page manager (`flashcards.html`) provides the complete vocabulary workspace without adding controls to web pages or the options page:

@@ -24,7 +24,22 @@ const validManifest = {
     },
   },
   background: { scripts: ["background.js"] },
-  action: { default_popup: "popup.html" },
+  icons: { 16: "icons/16.png", 32: "icons/32.png", 48: "icons/48.png", 128: "icons/128.png" },
+  action: {
+    default_popup: "popup.html",
+    default_icon: {
+      16: "icons/16.png",
+      32: "icons/32.png",
+      48: "icons/48.png",
+      128: "icons/128.png",
+    },
+    theme_icons: [
+      { size: 16, light: "icons/light-16.png", dark: "icons/dark-16.png" },
+      { size: 32, light: "icons/light-32.png", dark: "icons/dark-32.png" },
+      { size: 48, light: "icons/light-48.png", dark: "icons/dark-48.png" },
+      { size: 128, light: "icons/light-128.png", dark: "icons/dark-128.png" },
+    ],
+  },
   options_ui: { page: "options.html", open_in_tab: true },
   content_scripts: [
     {
@@ -58,7 +73,16 @@ const validChromeManifest = {
     },
   },
   background: { service_worker: "background.js" },
-  action: { default_popup: "popup.html" },
+  icons: { 16: "icons/16.png", 32: "icons/32.png", 48: "icons/48.png", 128: "icons/128.png" },
+  action: {
+    default_popup: "popup.html",
+    default_icon: {
+      16: "icons/16.png",
+      32: "icons/32.png",
+      48: "icons/48.png",
+      128: "icons/128.png",
+    },
+  },
   options_ui: { page: "options.html", open_in_tab: true },
   content_scripts: [
     {
@@ -89,6 +113,9 @@ describe("manifest verifier", () => {
     invalid.browser_specific_settings.gecko.data_collection_permissions.required = ["none", "tabs"];
     invalid.options_ui.open_in_tab = false;
     invalid.action.default_popup = "options.html";
+    invalid.icons[16] = "icons/wrong-16.png";
+    invalid.action.default_icon[16] = "icons/wrong-16.png";
+    invalid.action.theme_icons = [];
     invalid.content_scripts[0]!.run_at = "document_end";
     invalid.commands["toggle-site"].suggested_key.default = "Alt+Shift+X";
     invalid.commands["open-options"].description = "Wrong";
@@ -101,6 +128,9 @@ describe("manifest verifier", () => {
         expect.stringContaining("data_collection_permissions"),
         expect.stringContaining("open_in_tab"),
         expect.stringContaining("default_popup"),
+        expect.stringContaining("icons.16"),
+        expect.stringContaining("default_icon.16"),
+        expect.stringContaining("theme_icons"),
         expect.stringContaining("content script"),
         expect.stringContaining("toggle-site"),
         expect.stringContaining("open-options"),
@@ -152,6 +182,7 @@ describe("manifest verifier", () => {
         ...validChromeManifest,
         browser_specific_settings: validManifest.browser_specific_settings,
         background: { scripts: ["background.js"] },
+        action: { ...validChromeManifest.action, theme_icons: validManifest.action.theme_icons },
       },
       "0.1.0",
       "chrome",
@@ -161,6 +192,7 @@ describe("manifest verifier", () => {
         expect.stringContaining("browser_specific_settings"),
         expect.stringContaining("service worker"),
         expect.stringContaining("must not contain scripts"),
+        expect.stringContaining("theme_icons"),
       ]),
     );
   });

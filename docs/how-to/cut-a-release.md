@@ -84,5 +84,6 @@ If the release already exists because the release skill created it, the workflow
 
 ## Related
 
+- [Store submission quality checklist](store-submission-checklist.md)
 - [Install, update, or uninstall from a release](install-from-release.md)
 - [Build artifacts and commands](../reference/build-artifacts-and-commands.md)

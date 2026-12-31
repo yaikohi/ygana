@@ -117,6 +117,10 @@ Product:
 - [x] Add fallow for dead-code reduction: wire it into `task check`/CI, remove or justify unused files, exports, and dependencies, and document the baseline and policy ([spec](specs/015-linting-formatting-and-fallow.md))
 - [ ] Package the skill + pi extension as a Pi package (`pi install ./local-package`)
 - [ ] Publish Firefox add-on build (`task build` with `web-ext build`), maybe AMO
+- [x] Add Wiped Glass extension icons (edge-to-edge 16/32/48/128 manifest `icons`, `action.default_icon`, and Firefox light/dark `theme_icons`) and generate store listing visuals (1280×800 screenshot, 440×280 promotional tile, and 128×128 store upload icon with 16px padding) following `docs/how-to/store-submission-checklist.md`
+- [ ] Re-audit manifest permissions for least privilege (`storage`, `tabs`, `<all_urls>` content scripts), confirm `tabs` cannot be narrowed without losing same-host broadcasts, and keep permission justifications and Chrome User Data disclosures aligned with the store checklists
+- [ ] Remove the bundled `Function("return this")()` fallback (via build-time replacement, not dependency edits) so the package has zero `Function` constructor usage and `web-ext lint` reports no `DANGEROUS_EVAL` warning
+- [ ] Register/verify store accounts (Chrome Web Store publisher and AMO account linked to `ygana@ygana.local`), submit Firefox and Chrome listings, and record a clean-install smoke test of the submitted artifacts in Firefox and Chrome 120+ in `docs/how-to/store-submission-checklist.md`
 
 Pi practice:
 - [ ] Learn `pi install`/`pi list`/`pi remove`, package manifests, dependency rules (`peerDependencies` for pi packages)

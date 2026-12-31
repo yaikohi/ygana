@@ -38,8 +38,8 @@ jobs:
             gh release create "${tag}" --verify-tag --title "${tag}" --notes-file .output/release-notes.md
           fi
           gh release upload "${tag}" \
-            ".output/ygana-firefox-${version}-firefox.zip" \
-            ".output/ygana-firefox-${version}-firefox.xpi" \
-            ".output/ygana-firefox-${version}-sources.zip" \
+            ".output/ygana-${version}-firefox.zip" \
+            ".output/ygana-${version}-firefox.xpi" \
+            ".output/ygana-${version}-sources.zip" \
             ".output/SHA256SUMS" \
             --clobber

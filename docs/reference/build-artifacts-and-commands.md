@@ -48,10 +48,10 @@ All artifacts are written under `.output/`. This table is the canonical list of 
 | --- | --- | --- |
 | `.output/firefox-mv3/` | WXT build tasks | Unpacked Firefox MV3 extension with the bundled kuromoji dictionary, KANJIDIC2 and JMdict payloads, and dictionary notices. |
 | `.output/chrome-mv3/` | `task build:chrome` / `task package:chrome` | Unpacked Chrome MV3 extension with no Gecko-only manifest fields and the same dictionaries, notices, permissions, and web-accessible resources as Firefox. |
-| `.output/ygana-firefox-<version>-firefox.zip` | `wxt zip` / `task package` | Unsigned Firefox build archive uploaded by CI. |
+| `.output/ygana-<version>-firefox.zip` | `wxt zip` / `task package` | Unsigned Firefox build archive uploaded by CI. |
 | `.output/ygana-<version>-chrome.zip` | `task package:chrome` | Verified unsigned Chrome build archive uploaded by CI; not a signed GitHub Release file yet. |
-| `.output/ygana-firefox-<version>-sources.zip` | `wxt zip` / `task package` | Source archive for AMO source review. |
-| `.output/ygana-firefox-<version>-firefox.xpi` | `task sign` / Release workflow | AMO-unlisted-signed extension for permanent installation. |
+| `.output/ygana-<version>-sources.zip` | `wxt zip` / `task package` | Source archive for AMO source review. |
+| `.output/ygana-<version>-firefox.xpi` | `task sign` / Release workflow | AMO-unlisted-signed extension for permanent installation. |
 | `.output/SHA256SUMS` | `task verify:artifact` | SHA-256 checksums for the Firefox zip, sources zip, and signed `.xpi` when present. |
 | `.output/release-notes.md` | `task release:notes` | Changelog section for the current version. |
 

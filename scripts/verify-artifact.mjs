@@ -20,10 +20,10 @@ const chrome = target === "chrome";
 if (!chrome && target !== "firefox") fail(`Unknown artifact target: ${target}`);
 const extensionZip = join(
   outputDir,
-  chrome ? `ygana-${version}-chrome.zip` : `ygana-firefox-${version}-firefox.zip`,
+  chrome ? `ygana-${version}-chrome.zip` : `ygana-${version}-firefox.zip`,
 );
-const sourcesZip = join(outputDir, `ygana-firefox-${version}-sources.zip`);
-const signedXpi = join(outputDir, `ygana-firefox-${version}-firefox.xpi`);
+const sourcesZip = join(outputDir, `ygana-${version}-sources.zip`);
+const signedXpi = join(outputDir, `ygana-${version}-firefox.xpi`);
 
 const requiredArtifacts = chrome ? [extensionZip] : [extensionZip, sourcesZip];
 for (const file of requiredArtifacts) {

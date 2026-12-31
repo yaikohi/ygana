@@ -4,7 +4,7 @@ Ygana is a Firefox and desktop Chrome (120+) MV3 WebExtension that adds `<ruby>`
 
 ## Install
 
-Firefox releases are published on [GitHub Releases](https://github.com/yaikohi/ygana-firefox/releases). For download verification, installation, update, and uninstall steps, follow [Install, update, or uninstall from a release](docs/how-to/install-from-release.md); the canonical release file list and artifact definitions live in [Build artifacts and commands](docs/reference/build-artifacts-and-commands.md#artifacts).
+Firefox releases are published on [GitHub Releases](https://github.com/yaikohi/ygana/releases). For download verification, installation, update, and uninstall steps, follow [Install, update, or uninstall from a release](docs/how-to/install-from-release.md); the canonical release file list and artifact definitions live in [Build artifacts and commands](docs/reference/build-artifacts-and-commands.md#artifacts).
 
 For a temporary Firefox development install, run `mise install` (Node and Task, or see `mise.toml`) and `npm install`, build with `task build`, and load `.output/firefox-mv3/manifest.json` from `about:debugging#/runtime/this-firefox`. `task dev` starts a reload-on-change session, and `task install` opens your default profile with the current build installed temporarily. For Chrome, run `task build:chrome` (or `task package:chrome` for the zip), then load `.output/chrome-mv3/` unpacked from `chrome://extensions` with Developer mode enabled; see [Install in Chrome](docs/how-to/install-in-chrome.md). `task dev:chrome` starts a Chrome reload-on-change session. See [Taskfile commands](docs/reference/build-artifacts-and-commands.md#taskfile-commands).
 

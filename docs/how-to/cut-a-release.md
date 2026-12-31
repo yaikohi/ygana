@@ -4,7 +4,7 @@ Releases use Semantic Versioning with `package.json` as the version source and `
 
 ## Prerequisites
 
-- Push access to `yaikohi/ygana-firefox` and permission to push tags and releases.
+- Push access to `yaikohi/ygana` and permission to push tags and releases.
 - GitHub repository secrets `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` containing AMO API credentials for the account that owns the add-on with Gecko ID `ygana@ygana.local`.
 - A clean, up-to-date `main` branch synced with `origin/main`, with `task check` passing.
 - Node, Task, and `unzip` available locally via `mise install` and the platform packages.

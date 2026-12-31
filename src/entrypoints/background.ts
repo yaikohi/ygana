@@ -79,6 +79,24 @@ export default defineBackground(() => {
     await broadcastSiteState(hostname, enabled);
   }
 
+  async function toggleActiveSite(): Promise<void> {
+    await enqueueToggle(async () => {
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      const hostname = hostnameFromUrl(tab?.url);
+      if (!hostname) return;
+      const enabled = await store.toggle(hostname);
+      await broadcastSiteState(hostname, enabled);
+    });
+  }
+
+  async function handleCommand(command: string): Promise<void> {
+    if (command === "toggle-site") {
+      await toggleActiveSite();
+    } else if (command === "open-options") {
+      await browser.runtime.openOptionsPage();
+    }
+  }
+
   browser.runtime.onInstalled.addListener(() =>
     refreshActiveTab().catch((err) => console.warn("[ygana]", err)),
   );
@@ -100,6 +118,10 @@ export default defineBackground(() => {
     }
     return undefined;
   });
+
+  browser.commands.onCommand.addListener((command) =>
+    handleCommand(command).catch((err) => console.warn("[ygana]", err)),
+  );
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (!isSiteSetMessage(message)) return undefined;

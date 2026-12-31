@@ -6,6 +6,16 @@ const validManifest = {
   name: "Ygana",
   version: "0.1.0",
   permissions: ["storage", "tabs"],
+  commands: {
+    "toggle-site": {
+      suggested_key: { default: "Alt+Shift+Y" },
+      description: "Toggle Ygana on the current site",
+    },
+    "open-options": {
+      suggested_key: { default: "Alt+Shift+O" },
+      description: "Open Ygana options",
+    },
+  },
   browser_specific_settings: {
     gecko: {
       id: "ygana@ygana.local",
@@ -52,6 +62,16 @@ const validChromeManifest = {
   name: "Ygana",
   version: "0.1.0",
   permissions: ["storage", "tabs"],
+  commands: {
+    "toggle-site": {
+      suggested_key: { default: "Alt+Shift+Y" },
+      description: "Toggle Ygana on the current site",
+    },
+    "open-options": {
+      suggested_key: { default: "Alt+Shift+O" },
+      description: "Open Ygana options",
+    },
+  },
   background: { service_worker: "background.js" },
   icons: { 16: "icons/16.png", 32: "icons/32.png", 48: "icons/48.png", 128: "icons/128.png" },
   action: {
@@ -97,6 +117,8 @@ describe("manifest verifier", () => {
     invalid.action.default_icon[16] = "icons/wrong-16.png";
     invalid.action.theme_icons = [];
     invalid.content_scripts[0]!.run_at = "document_end";
+    invalid.commands["toggle-site"].suggested_key.default = "Alt+Shift+X";
+    invalid.commands["open-options"].description = "Wrong";
     const errors = findManifestErrors(invalid, "0.1.0");
     expect(errors).toEqual(
       expect.arrayContaining([
@@ -110,7 +132,43 @@ describe("manifest verifier", () => {
         expect.stringContaining("default_icon.16"),
         expect.stringContaining("theme_icons"),
         expect.stringContaining("content script"),
+        expect.stringContaining("toggle-site"),
+        expect.stringContaining("open-options"),
       ]),
+    );
+  });
+
+  it("rejects missing, unexpected, or altered commands", () => {
+    const invalid = {
+      ...structuredClone(validManifest),
+      commands: {
+        ...structuredClone(validManifest.commands),
+        "toggle-site": {
+          ...structuredClone(validManifest.commands["toggle-site"]),
+          suggested_key: { default: "Alt+Shift+X" },
+        },
+        extra: {
+          description: "Extra",
+          suggested_key: { default: "Alt+Shift+E" },
+        },
+      },
+    };
+    const errors = findManifestErrors(invalid, "0.1.0");
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("Unexpected manifest command toggle-site default shortcut"),
+        expect.stringContaining("unexpected command extra"),
+      ]),
+    );
+
+    const missing = {
+      ...structuredClone(validManifest),
+      commands: {
+        "toggle-site": structuredClone(validManifest.commands["toggle-site"]),
+      },
+    };
+    expect(findManifestErrors(missing, "0.1.0")).toEqual(
+      expect.arrayContaining([expect.stringContaining("missing open-options")]),
     );
   });
 

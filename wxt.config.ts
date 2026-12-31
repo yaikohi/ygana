@@ -20,6 +20,16 @@ export default defineConfig({
     name: "Ygana",
     description: "Adds furigana above Japanese kanji on web pages.",
     permissions: ["storage", "tabs"],
+    commands: {
+      "toggle-site": {
+        suggested_key: { default: "Alt+Shift+Y" },
+        description: "Toggle Ygana on the current site",
+      },
+      "open-options": {
+        suggested_key: { default: "Alt+Shift+O" },
+        description: "Open Ygana options",
+      },
+    },
     action: {
       default_title: "Ygana",
       default_icon: {

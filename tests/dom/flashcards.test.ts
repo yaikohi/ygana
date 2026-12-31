@@ -28,7 +28,11 @@ const lookup: LookupSnapshot = {
 
 const day = new Date(2026, 1, 5, 9).getTime();
 
-function setup(surface: "quick" | "manager", initial?: Record<string, unknown>) {
+function setup(
+  surface: "quick" | "manager",
+  initial?: Record<string, unknown>,
+  subscribe?: FlashcardsRuntime["subscribe"],
+) {
   const { storage, data } = memoryStorage(initial);
   const store = createVocabularyStore(storage);
   const download = vi.fn<(filename: string, text: string) => void>();
@@ -41,6 +45,7 @@ function setup(surface: "quick" | "manager", initial?: Record<string, unknown>) 
     openManager,
     download,
     now: () => day + 3600_000,
+    ...(subscribe ? { subscribe } : {}),
   };
   const controller = mountFlashcards(root, runtime);
   return { root, runtime, store, download, openManager, controller, data };
@@ -86,10 +91,16 @@ describe("flashcards surface", () => {
 
     const firstItem = second.root.querySelector<HTMLElement>('.fc-history-item[data-word="情報"]');
     const saveButton = firstItem?.querySelector<HTMLButtonElement>('[data-action="save-history"]');
+    expect(saveButton?.textContent).toBe("Save");
     click(saveButton);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(second.root.textContent).toContain("Saved to Flashcards.");
+    expect(second.root.textContent).toContain("Saved to Vocabulary.");
+    expect(
+      second.root.querySelector<HTMLButtonElement>(
+        '.fc-history-item[data-word="情報"] [data-action="save-history"]',
+      )?.textContent,
+    ).toBe("Update saved word");
     expect(second.root.querySelector(".fc-saved-badge")?.textContent).toBe("Saved");
     const savedState = await second.store.get();
     expect(savedState.saved).toHaveLength(1);
@@ -103,19 +114,23 @@ describe("flashcards surface", () => {
     expect(root).not.toBe(second.root);
   });
 
-  it("pauses and clears history without removing saved words", async () => {
-    const { root, store } = setup("quick");
+  it("pauses and resumes history from the quick surface without manager-only actions", async () => {
+    const { store } = setup("quick");
     await store.recordLookup(lookup, day);
     await store.saveWord({ ...lookup, hoveredAt: day });
     await new Promise((resolve) => setTimeout(resolve, 0));
-    const storageSnapshot = await store.get();
-    const data = { [VOCABULARY_KEY]: storageSnapshot };
+    const data = { [VOCABULARY_KEY]: await store.get() };
     document.body.innerHTML = "";
     const second = setup("quick", data);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
+    expect(second.root.querySelector("#fc-clear-history")).toBeNull();
+    expect(second.root.querySelector("#fc-export-button")).toBeNull();
+    expect(second.root.textContent).not.toContain("Clear history");
+    expect(second.root.textContent).not.toContain("Anki export");
     const pause = second.root.querySelector<HTMLButtonElement>("#fc-pause-history");
     expect(pause?.textContent).toBe("Pause history");
+    expect(second.root.textContent).toContain("clear it in the vocabulary manager");
     click(pause);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(second.root.querySelector<HTMLButtonElement>("#fc-pause-history")?.textContent).toBe(
@@ -125,15 +140,150 @@ describe("flashcards surface", () => {
 
     click(second.root.querySelector("#fc-pause-history"));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    click(second.root.querySelector("#fc-clear-history"));
+    expect(second.root.querySelector<HTMLButtonElement>("#fc-pause-history")?.textContent).toBe(
+      "Pause history",
+    );
+    const state = await second.store.get();
+    expect(state.history).toHaveLength(1);
+    expect(state.saved).toHaveLength(1);
+  });
+
+  it("confirms clearing history in the manager with cancel, Escape, and keep saved words and lists", async () => {
+    const { store } = setup("manager");
+    await store.createCustomList("JLPT", "custom:jlpt");
+    await store.recordLookup(lookup, day);
+    await store.saveWord({ ...lookup, hoveredAt: day, savedAt: day });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const data = { [VOCABULARY_KEY]: await store.get() };
+    document.body.innerHTML = "";
+    let notifyStorage: (() => void) | undefined;
+    const second = setup("manager", data, (listener) => {
+      notifyStorage = listener;
+      return () => undefined;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const clearSpy = vi.spyOn(second.store, "clearHistory");
+    const trigger = second.root.querySelector<HTMLButtonElement>("#fc-clear-history");
+    expect(trigger?.classList.contains("fc-danger-button")).toBe(true);
+    click(trigger);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
+    let dialog = second.root.querySelector<HTMLElement>('.fc-dialog[role="dialog"]');
+    expect(dialog?.getAttribute("aria-modal")).toBe("true");
+    expect(dialog?.querySelector("h2")?.textContent).toBe("Clear history?");
+    expect(dialog?.textContent).toContain(
+      "Clearing removes history only. Saved words and lists are kept.",
+    );
+    expect(document.activeElement?.getAttribute("data-clear-decision")).toBe("cancel");
+
+    click(dialog?.querySelector('[data-clear-decision="cancel"]') ?? null);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(clearSpy).not.toHaveBeenCalled();
+    expect(second.root.querySelector(".fc-dialog")).toBeNull();
+    expect((await second.store.get()).history).toHaveLength(1);
+    expect((await second.store.get()).saved).toHaveLength(1);
+    expect((await second.store.get()).lists.some((list) => list.id === "custom:jlpt")).toBe(true);
+    expect(document.activeElement?.id).toBe("fc-clear-history");
+
+    click(second.root.querySelector("#fc-clear-history"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement?.getAttribute("data-clear-decision")).toBe("cancel");
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(clearSpy).not.toHaveBeenCalled();
+    expect(second.root.querySelector(".fc-dialog")).toBeNull();
+    expect((await second.store.get()).history).toHaveLength(1);
+    expect(document.activeElement?.id).toBe("fc-clear-history");
+
+    click(second.root.querySelector("#fc-clear-history"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    click(second.root.querySelector('[data-clear-decision="confirm"]'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(second.root.querySelector(".fc-dialog")).toBeNull();
+    expect(second.root.textContent).toContain("History cleared. Saved words and lists were kept.");
     const cleared = await second.store.get();
     expect(cleared.history).toEqual([]);
     expect(cleared.saved).toHaveLength(1);
+    expect(cleared.lists.some((list) => list.id === "custom:jlpt")).toBe(true);
     expect(cleared.lists.some((list) => list.kind === "day")).toBe(true);
-    expect(second.root.textContent).toContain("History cleared. Saved words and lists were kept.");
-    expect(root).toBeDefined();
+    expect(document.activeElement?.id).toBe("fc-clear-history");
+    notifyStorage?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(document.activeElement?.id).toBe("fc-clear-history");
+  });
+
+  it("keeps history and shows error feedback when clearing fails in the manager", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { store } = setup("manager");
+    await store.recordLookup(lookup, day);
+    await store.saveWord({ ...lookup, hoveredAt: day, savedAt: day });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const data = { [VOCABULARY_KEY]: await store.get() };
+    document.body.innerHTML = "";
+    const second = setup("manager", data);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const clearSpy = vi
+      .spyOn(second.store, "clearHistory")
+      .mockRejectedValueOnce(new Error("disk full"));
+    click(second.root.querySelector("#fc-clear-history"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    click(second.root.querySelector('[data-clear-decision="confirm"]'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(second.root.querySelector(".fc-dialog")).toBeNull();
+    expect(second.root.textContent).toContain("Could not save vocabulary data. Please try again.");
+    const state = await second.store.get();
+    expect(state.history).toHaveLength(1);
+    expect(state.saved).toHaveLength(1);
+    expect(state.lists.some((list) => list.kind === "day")).toBe(true);
+  });
+
+  it("orders the quick surface and caps recent history at five entries", async () => {
+    const { store } = setup("quick");
+    await store.createCustomList("JLPT", "custom:jlpt");
+    for (let i = 0; i < 6; i++) {
+      await store.recordLookup(
+        { ...lookup, word: `語${i}`, reading: `ご${i}` },
+        day - (i + 1) * 60_000,
+      );
+    }
+    await store.recordLookup(lookup, day);
+    await store.saveWord({ ...lookup, hoveredAt: day, savedAt: day });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const data = { [VOCABULARY_KEY]: await store.get() };
+    document.body.innerHTML = "";
+    const second = setup("quick", data);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const children = [...second.root.children];
+    expect(children[0]?.classList.contains("fc-quick-head")).toBe(true);
+    expect(second.root.querySelector(".fc-quick-head h2")?.textContent).toBe("Vocabulary");
+    expect(second.root.querySelector("#open-flashcards-manager")?.textContent).toBe(
+      "Open vocabulary manager",
+    );
+    expect(children[1]?.classList.contains("fc-status")).toBe(true);
+    expect(children[2]?.classList.contains("fc-save-lists")).toBe(true);
+    expect(children[2]?.textContent).toContain("Also add new saves to");
+    expect(children[3]?.querySelector("h2")?.textContent).toBe("Recent history");
+    expect(children[3]?.querySelectorAll(".fc-history-item")).toHaveLength(5);
+    expect(children[4]?.querySelector("#fc-pause-history")?.textContent).toBe("Pause history");
+    expect(children[4]?.querySelector("#fc-clear-history")).toBeNull();
+    expect(children[4]?.textContent).toContain("History records looked-up words locally");
+    expect(second.root.querySelector("#fc-export-button")).toBeNull();
+    expect(second.root.querySelector(".fc-list-chips")).toBeNull();
+    const firstHistory = second.root.querySelector<HTMLElement>(".fc-history-item");
+    expect(firstHistory?.dataset.word).toBe("情報");
+    expect(firstHistory?.querySelector(".fc-saved-badge")?.textContent).toBe("Saved");
+    expect(firstHistory?.querySelector('[data-action="save-history"]')?.textContent).toBe(
+      "Update saved word",
+    );
+    const unsaved = second.root.querySelector<HTMLElement>('.fc-history-item[data-word="語5"]');
+    expect(unsaved?.querySelector('[data-action="save-history"]')?.textContent).toBe("Save");
   });
 
   it("handles duplicate Keep existing, Replace, and Cancel from the quick surface", async () => {
@@ -153,9 +303,10 @@ describe("flashcards surface", () => {
     const second = setup("quick", data);
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    const saveAgain = second.root.querySelector<Element>(
+    const saveAgain = second.root.querySelector<HTMLElement>(
       '.fc-history-item [data-action="save-history"]',
     );
+    expect(saveAgain?.textContent).toBe("Update saved word");
     click(saveAgain);
     await new Promise((resolve) => setTimeout(resolve, 0));
     let dialog = second.root.querySelector(".fc-dialog");
@@ -218,8 +369,8 @@ describe("flashcards surface", () => {
     expect(root).toBeDefined();
   });
 
-  it("opens the full manager, exports TSV to the preview and download, and shows empty history", async () => {
-    const { root, store, openManager, download } = setup("quick", {});
+  it("opens the vocabulary manager from the quick surface without manager-only sections", async () => {
+    const { store } = setup("quick", {});
     await store.saveWord(
       {
         ...lookup,
@@ -231,10 +382,31 @@ describe("flashcards surface", () => {
     const second = setup("quick", { [VOCABULARY_KEY]: await store.get() });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
+    expect(second.root.querySelector(".fc-quick-head h2")?.textContent).toBe("Vocabulary");
     const open = second.root.querySelector<HTMLButtonElement>("#open-flashcards-manager");
-    expect(open?.textContent).toBe("Open full manager");
+    expect(open?.textContent).toBe("Open vocabulary manager");
     click(open);
     expect(second.openManager).toHaveBeenCalledTimes(1);
+    expect(second.root.querySelector(".fc-save-lists")).toBeNull();
+    expect(second.root.textContent).not.toContain("Also add new saves to");
+    expect(second.root.querySelector("#fc-export-button")).toBeNull();
+    expect(second.root.querySelector("#fc-export-output")).toBeNull();
+    expect(second.root.textContent).not.toContain("Anki export");
+    expect(second.root.querySelector("#fc-clear-history")).toBeNull();
+  });
+
+  it("exports TSV to the preview and download from the manager and shows empty history", async () => {
+    const { store, download } = setup("manager", {});
+    await store.saveWord(
+      {
+        ...lookup,
+        sentence: "情報を読む。",
+        hoveredAt: day,
+      },
+      {},
+    );
+    const second = setup("manager", { [VOCABULARY_KEY]: await store.get() });
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const exportButton = second.root.querySelector<HTMLButtonElement>("#fc-export-button");
     click(exportButton);
@@ -244,9 +416,8 @@ describe("flashcards surface", () => {
     );
     expect(second.download).toHaveBeenCalledWith("ygana-flashcards.tsv", output?.value);
     expect(second.root.textContent).toContain("Exported 1 word.");
-    expect(openManager).not.toHaveBeenCalled();
+    expect(second.root.textContent).toContain("No lookups yet.");
     expect(download).not.toHaveBeenCalled();
-    expect(root).toBeDefined();
   });
 
   it("manages custom lists, membership, context edits, saved removal, and grouped history in the manager", async () => {
@@ -263,7 +434,7 @@ describe("flashcards surface", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(second.root.querySelector(".fc-manager-header h1")?.textContent).toBe(
-      "Ygana Flashcards",
+      "Ygana Vocabulary",
     );
     expect(second.root.querySelectorAll(".fc-history-day")).toHaveLength(2);
     expect(

@@ -13,15 +13,16 @@ Saved words capture the dictionary word, reading, and meanings; those fields sta
 
 ## Open the quick surface and full manager
 
-- Click the Ygana toolbar button and open the **Flashcards** tab for the quick surface: recent history, **Save**/**Save again**, pause/clear controls, custom-list targets for new saves, list summary, and export preview.
-- Click **Open full manager** to open the dedicated Ygana Flashcards page in a new tab. It shows complete history grouped by local day, list management, saved-word editing/removal, duplicate prompts, pause/clear, and export.
+- Click the Ygana toolbar button and open the **Vocabulary** tab for the quick surface. In order it shows the **Vocabulary** heading with **Open vocabulary manager**, the save status, an **Also add new saves to** custom-list selector only when custom lists exist, **Recent history** (up to five entries) with **Saved** indicators and **Save** or **Update saved word**, and the **Pause history**/**Resume history** control with its hint. Remember that **Update saved word** opens the same **Keep existing**/**Replace**/**Cancel** duplicate prompt as saving from the tooltip. The quick surface intentionally omits **Clear history**, lists summary, and Anki export.
+- Click **Open vocabulary manager** to open the dedicated **Ygana Vocabulary** page in a new tab. It shows complete history grouped by local day, list management, saved-word editing/removal, duplicate prompts, pause/clear, and export.
 
 Both surfaces share local data across all sites and update from storage changes.
 
 ## Pause or clear history
 
-- **Pause history** stops new lookups from creating or updating history entries. Existing history stays visible and you can still save words manually. Select **Resume history** to record new lookups again.
-- **Clear history** removes history entries only. Saved words, lists, and list memberships stay intact. History has no automatic expiry or retention cap and remains until you clear it.
+- **Pause history** stops new lookups from creating or updating history entries. Existing history stays visible and you can still save words manually. Select **Resume history** to record new lookups again. Pause and resume are available on both Vocabulary surfaces.
+- **Clear history** is available only in the full **Ygana Vocabulary** manager, where its button uses danger styling. It opens a confirmation dialog (`role="dialog"`, `aria-modal="true"`) headed **Clear history?** with initial focus on **Cancel**. Escape cancels and focus returns to the **Clear history** button. The dialog explains that clearing removes history only while keeping saved words and lists. Canceling or pressing Escape leaves history, saved words, and lists unchanged; confirming calls clear once, announces **History cleared. Saved words and lists were kept.**, and leaves saved words and lists intact. If clearing fails, the existing error feedback appears and no data is lost.
+- History has no automatic expiry or retention cap and remains until you clear it.
 
 ## Manage saved words and lists
 

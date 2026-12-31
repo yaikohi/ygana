@@ -24,28 +24,33 @@ function queryElement<T extends Element>(doc: Document, selector: string): T {
   return element;
 }
 
-function readTheme(doc: Document): ThemePreference {
+function readTheme(doc: Document, fallback: ThemePreference): ThemePreference {
   const checked = doc.querySelector<HTMLInputElement>('input[name="theme"]:checked');
-  return isThemePreference(checked?.value) ? checked.value : DEFAULT_APPEARANCE.theme;
+  return isThemePreference(checked?.value) ? checked.value : fallback;
 }
 
-function readReadingScript(doc: Document): ReadingScript {
+function readReadingScript(doc: Document, fallback: ReadingScript): ReadingScript {
   for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingScript"]')) {
     if (input.checked && isReadingScript(input.value)) return input.value;
   }
-  return DEFAULT_APPEARANCE.readingScript;
+  return fallback;
 }
 
-function readReadingStyle(doc: Document): ReadingStyle {
+function readReadingStyle(doc: Document, fallback: ReadingStyle): ReadingStyle {
   for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingStyle"]')) {
     if (input.checked && isReadingStyle(input.value)) return input.value;
   }
-  return DEFAULT_APPEARANCE.readingStyle;
+  return fallback;
 }
 
 function readColor(doc: Document, selector: string, fallback: string): string {
   const input = doc.querySelector<HTMLInputElement>(selector);
   return input && isValidThemeColor(input.value) ? input.value : fallback;
+}
+
+function readCheckbox(doc: Document, selector: string, fallback: boolean): boolean {
+  const input = doc.querySelector<HTMLInputElement>(selector);
+  return input ? input.checked : fallback;
 }
 
 function updateColorValues(doc: Document, settings: AppearanceSettings): void {
@@ -103,15 +108,18 @@ function setFormDisabled(doc: Document, disabled: boolean): void {
   }
 }
 
-export function readAppearanceForm(doc: Document): AppearanceSettings {
+export function readAppearanceForm(
+  doc: Document,
+  base: AppearanceSettings = DEFAULT_APPEARANCE,
+): AppearanceSettings {
   return {
-    theme: readTheme(doc),
-    lightColor: readColor(doc, "#light-color", DEFAULT_APPEARANCE.lightColor),
-    darkColor: readColor(doc, "#dark-color", DEFAULT_APPEARANCE.darkColor),
-    readingScript: readReadingScript(doc),
-    readingStyle: readReadingStyle(doc),
-    hoverOnly: queryElement<HTMLInputElement>(doc, "#hover-only").checked,
-    showIndividualKanji: queryElement<HTMLInputElement>(doc, "#show-individual-kanji").checked,
+    theme: readTheme(doc, base.theme),
+    lightColor: readColor(doc, "#light-color", base.lightColor),
+    darkColor: readColor(doc, "#dark-color", base.darkColor),
+    readingScript: readReadingScript(doc, base.readingScript),
+    readingStyle: readReadingStyle(doc, base.readingStyle),
+    hoverOnly: readCheckbox(doc, "#hover-only", base.hoverOnly),
+    showIndividualKanji: readCheckbox(doc, "#show-individual-kanji", base.showIndividualKanji),
   };
 }
 
@@ -125,13 +133,14 @@ function fillAppearanceForm(doc: Document, settings: AppearanceSettings): void {
   for (const input of doc.querySelectorAll<HTMLInputElement>('input[name="readingStyle"]')) {
     input.checked = input.value === settings.readingStyle;
   }
-  queryElement<HTMLInputElement>(doc, "#light-color").value = toColorInputValue(
-    settings.lightColor,
-  );
-  queryElement<HTMLInputElement>(doc, "#dark-color").value = toColorInputValue(settings.darkColor);
-  queryElement<HTMLInputElement>(doc, "#hover-only").checked = settings.hoverOnly;
-  queryElement<HTMLInputElement>(doc, "#show-individual-kanji").checked =
-    settings.showIndividualKanji;
+  const lightColor = doc.querySelector<HTMLInputElement>("#light-color");
+  if (lightColor) lightColor.value = toColorInputValue(settings.lightColor);
+  const darkColor = doc.querySelector<HTMLInputElement>("#dark-color");
+  if (darkColor) darkColor.value = toColorInputValue(settings.darkColor);
+  const hoverOnly = doc.querySelector<HTMLInputElement>("#hover-only");
+  if (hoverOnly) hoverOnly.checked = settings.hoverOnly;
+  const showIndividualKanji = doc.querySelector<HTMLInputElement>("#show-individual-kanji");
+  if (showIndividualKanji) showIndividualKanji.checked = settings.showIndividualKanji;
   updateDisplay(doc, settings);
 }
 
@@ -140,7 +149,7 @@ export async function initAppearanceForm(
   store: AppearanceStore,
 ): Promise<AppearanceSettings> {
   const form = queryElement<HTMLFormElement>(doc, "#appearance-form");
-  const resetButton = queryElement<HTMLButtonElement>(doc, "#reset-defaults");
+  const resetButton = doc.querySelector<HTMLButtonElement>("#reset-defaults");
   const retryButton = queryElement<HTMLButtonElement>(doc, "#retry-load");
   const loadError = queryElement<HTMLElement>(doc, "#load-error");
 
@@ -149,7 +158,7 @@ export async function initAppearanceForm(
   let saveGeneration = 0;
 
   const refreshDisplay = (): void => {
-    updateDisplay(doc, readAppearanceForm(doc));
+    updateDisplay(doc, readAppearanceForm(doc, lastSaved));
   };
 
   const save = (next: AppearanceSettings, successMessage: string): void => {
@@ -178,10 +187,10 @@ export async function initAppearanceForm(
   form.addEventListener("change", () => {
     if (!ready) return;
     refreshDisplay();
-    save(readAppearanceForm(doc), "Saved.");
+    save(readAppearanceForm(doc, lastSaved), "Saved.");
   });
 
-  resetButton.addEventListener("click", () => {
+  resetButton?.addEventListener("click", () => {
     if (!ready) return;
     const defaults = { ...DEFAULT_APPEARANCE };
     fillAppearanceForm(doc, defaults);

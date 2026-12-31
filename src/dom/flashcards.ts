@@ -80,6 +80,9 @@ export function mountFlashcards(
   let duplicate: DuplicateState | null = null;
   let duplicateFocusPending = false;
   let duplicateKeyListenerAttached = false;
+  let clearConfirm = false;
+  let clearFocusPending = false;
+  let clearKeyListenerAttached = false;
   let exportScope = "all";
   let idCounter = 0;
 
@@ -137,6 +140,52 @@ export function mountFlashcards(
     duplicateKeyListenerAttached = false;
   };
 
+  const closeClearConfirm = (): void => {
+    if (!clearConfirm) return;
+    clearConfirm = false;
+    clearFocusPending = false;
+    detachClearKeyListener();
+    render();
+    root.querySelector<HTMLElement>("#fc-clear-history")?.focus();
+  };
+
+  const onClearKeyDown = (event: KeyboardEvent): void => {
+    if (!clearConfirm || event.key !== "Escape") return;
+    event.preventDefault();
+    closeClearConfirm();
+  };
+
+  const attachClearKeyListener = (): void => {
+    if (clearKeyListenerAttached) return;
+    doc.addEventListener("keydown", onClearKeyDown);
+    clearKeyListenerAttached = true;
+  };
+
+  const detachClearKeyListener = (): void => {
+    if (!clearKeyListenerAttached) return;
+    doc.removeEventListener("keydown", onClearKeyDown);
+    clearKeyListenerAttached = false;
+  };
+
+  const openClearConfirm = (): void => {
+    clearConfirm = true;
+    clearFocusPending = true;
+    attachClearKeyListener();
+    render();
+  };
+
+  const confirmClearHistory = (): void => {
+    clearConfirm = false;
+    clearFocusPending = false;
+    detachClearKeyListener();
+    render();
+    void run(() => store.clearHistory(), "History cleared. Saved words and lists were kept.").then(
+      () => {
+        root.querySelector<HTMLElement>("#fc-clear-history")?.focus();
+      },
+    );
+  };
+
   const handleSaveHistory = async (entry: HistoryEntry): Promise<void> => {
     const input = {
       word: entry.word,
@@ -162,7 +211,7 @@ export function mountFlashcards(
         attachDuplicateKeyListener();
         setStatus("This word is already saved. Choose how to resolve it.", "idle");
       } else if (outcome.status === "created" || outcome.status === "saved") {
-        setStatus("Saved to Flashcards.");
+        setStatus("Saved to Vocabulary.");
       }
       render();
     } catch (err: unknown) {
@@ -249,6 +298,39 @@ export function mountFlashcards(
     return el(doc, "div", { class: "fc-dialog-backdrop" }, dialog);
   };
 
+  const renderClearDialog = (): HTMLElement | null => {
+    if (!clearConfirm) return null;
+    const actions = el(doc, "div", { class: "fc-dialog-actions" });
+    const cancel = button(doc, "Cancel", { "data-clear-decision": "cancel" });
+    const confirm = button(doc, "Clear history", {
+      "data-clear-decision": "confirm",
+      class: "fc-danger-button",
+    });
+    cancel.addEventListener("click", closeClearConfirm);
+    confirm.addEventListener("click", confirmClearHistory);
+    actions.append(cancel, confirm);
+    const dialog = el(
+      doc,
+      "div",
+      {
+        class: "fc-dialog",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": "Clear history",
+        tabindex: "-1",
+      },
+      el(doc, "h2", {}, "Clear history?"),
+      el(
+        doc,
+        "p",
+        { class: "fc-dialog-copy" },
+        "Clearing removes history only. Saved words and lists are kept.",
+      ),
+      actions,
+    );
+    return el(doc, "div", { class: "fc-dialog-backdrop" }, dialog);
+  };
+
   const renderHistoryItem = (entry: HistoryEntry, saved: Set<string>): HTMLElement => {
     const key = vocabularyKey(entry.word, entry.reading);
     const isSaved = saved.has(key);
@@ -272,7 +354,7 @@ export function mountFlashcards(
     const sentence = entry.sentence
       ? el(doc, "p", { class: "fc-context-sentence" }, entry.sentence)
       : null;
-    const save = button(doc, isSaved ? "Save again" : "Save", {
+    const save = button(doc, isSaved ? "Update saved word" : "Save", {
       "data-action": "save-history",
     });
     save.addEventListener("click", () => void handleSaveHistory(entry));
@@ -293,7 +375,7 @@ export function mountFlashcards(
     );
   };
 
-  const renderHistoryControls = (): HTMLElement => {
+  const renderHistoryControls = (includeClear: boolean): HTMLElement => {
     const paused = state?.historyPaused ?? false;
     const pause = button(doc, paused ? "Resume history" : "Pause history", {
       id: "fc-pause-history",
@@ -308,17 +390,22 @@ export function mountFlashcards(
           : "History resumed.",
       );
     });
-    const clear = button(doc, "Clear history", { id: "fc-clear-history" });
-    clear.addEventListener("click", () => {
-      void run(() => store.clearHistory(), "History cleared. Saved words and lists were kept.");
-    });
+    const clear = includeClear
+      ? button(doc, "Clear history", {
+          id: "fc-clear-history",
+          class: "fc-danger-button",
+        })
+      : null;
+    clear?.addEventListener("click", openClearConfirm);
     const hint = el(
       doc,
       "p",
       { class: "fc-hint" },
       paused
         ? "History is paused. New lookups are not recorded; manual saves still work."
-        : "History records looked-up words locally until you clear it.",
+        : includeClear
+          ? "History records looked-up words locally until you clear it."
+          : "History records looked-up words locally until you clear it in the vocabulary manager.",
     );
     return el(
       doc,
@@ -413,23 +500,6 @@ export function mountFlashcards(
     );
   };
 
-  const renderListsSummary = (): HTMLElement | null => {
-    if (!state) return null;
-    if (state.lists.length === 0) return null;
-    const row = el(doc, "div", { class: "fc-list-chips" });
-    for (const list of state.lists) {
-      row.append(
-        el(
-          doc,
-          "span",
-          { class: list.kind === "day" ? "fc-chip fc-chip-day" : "fc-chip" },
-          `${list.name} (${list.keys.length})`,
-        ),
-      );
-    }
-    return el(doc, "section", { class: "fc-section" }, el(doc, "h2", {}, "Lists"), row);
-  };
-
   const renderQuick = (): void => {
     if (!state) return;
     const saved = savedKeys();
@@ -437,8 +507,8 @@ export function mountFlashcards(
       doc,
       "div",
       { class: "fc-quick-head" },
-      el(doc, "h2", {}, "Flashcards"),
-      button(doc, "Open full manager", { id: "open-flashcards-manager" }),
+      el(doc, "h2", {}, "Vocabulary"),
+      button(doc, "Open vocabulary manager", { id: "open-flashcards-manager" }),
     );
     top
       .querySelector<HTMLButtonElement>("#open-flashcards-manager")
@@ -454,8 +524,6 @@ export function mountFlashcards(
       for (const entry of recent) historySection.append(renderHistoryItem(entry, saved));
     }
     const selected = renderListCheckboxes();
-    const exportSection = renderExport();
-    const listsSummary = renderListsSummary();
     const status = el(
       doc,
       "p",
@@ -466,11 +534,9 @@ export function mountFlashcards(
     const children: Child[] = [
       top,
       status,
-      renderHistoryControls(),
       selected,
       historySection,
-      listsSummary,
-      exportSection,
+      renderHistoryControls(false),
       renderDuplicate(),
     ];
     root.replaceChildren(
@@ -663,7 +729,7 @@ export function mountFlashcards(
       doc,
       "header",
       { class: "fc-manager-header" },
-      el(doc, "h1", {}, "Ygana Flashcards"),
+      el(doc, "h1", {}, "Ygana Vocabulary"),
       el(
         doc,
         "p",
@@ -703,13 +769,14 @@ export function mountFlashcards(
     const children = [
       header,
       status,
-      renderHistoryControls(),
+      renderHistoryControls(true),
       renderExport(),
       renderListManagement(),
       selectedListElement(),
       savedSection,
       historySection,
       renderDuplicate(),
+      renderClearDialog(),
     ];
     root.replaceChildren(
       ...children.filter((child): child is HTMLElement => child instanceof HTMLElement),
@@ -723,6 +790,9 @@ export function mountFlashcards(
   };
 
   const render = (): void => {
+    const active = doc.activeElement;
+    const activeId =
+      active instanceof HTMLElement && active.id && root.contains(active) ? active.id : "";
     if (!state) {
       root.replaceChildren(el(doc, "p", { class: "fc-empty" }, "Loading…"));
       return;
@@ -735,6 +805,14 @@ export function mountFlashcards(
         root.querySelector<HTMLElement>('.fc-dialog [data-decision="keep"]') ??
         root.querySelector<HTMLElement>(".fc-dialog");
       target?.focus();
+    } else if (clearConfirm && (clearFocusPending || !root.contains(doc.activeElement))) {
+      clearFocusPending = false;
+      const target =
+        root.querySelector<HTMLElement>('[data-clear-decision="cancel"]') ??
+        root.querySelector<HTMLElement>(".fc-dialog");
+      target?.focus();
+    } else if (activeId) {
+      root.querySelector<HTMLElement>(`#${activeId}`)?.focus();
     }
   };
 

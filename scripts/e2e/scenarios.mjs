@@ -1316,6 +1316,37 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `,
     (value) => value === "hidden",
   );
+  await client.execute(`
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+    return true;
+  `);
+  const revealAllState = await page.waitFor(
+    "temporary reveal-all shows hidden readings",
+    `
+      const rt = document.querySelector("#spa-text ruby.ygana-ruby rt");
+      return {
+        classActive: document.documentElement.classList.contains("ygana-reveal-all"),
+        visibility: rt ? getComputedStyle(rt).visibility : null,
+      };
+    `,
+    (value) => value !== null && value.classActive && value.visibility === "visible",
+  );
+  assert.equal(revealAllState.visibility, "visible", "temporary reveal-all shows readings");
+  await client.execute(`
+    window.dispatchEvent(new KeyboardEvent("keyup", { key: "Shift" }));
+    return true;
+  `);
+  await page.waitFor(
+    "temporary reveal-all hides readings on keyup",
+    `
+      const rt = document.querySelector("#spa-text ruby.ygana-ruby rt");
+      return {
+        classActive: document.documentElement.classList.contains("ygana-reveal-all"),
+        visibility: rt ? getComputedStyle(rt).visibility : null,
+      };
+    `,
+    (value) => value !== null && !value.classActive && value.visibility === "hidden",
+  );
   const liveMarker = await client.execute(`
     return {
       marker: window.__yganaE2eMarker ?? null,
@@ -2258,8 +2289,43 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       return {
         path: location.pathname,
         form: Boolean(document.getElementById("appearance-form")),
+        siteHidden: document.getElementById("site-appearance-section")?.hidden ?? null,
+        siteHost: document.getElementById("site-appearance-host")?.textContent ?? "",
+        search: location.search,
       };
     `,
-    (state) => state !== null && state.path === "/options.html" && state.form,
+    (state) =>
+      state !== null &&
+      state.path === "/options.html" &&
+      state.form &&
+      state.siteHidden === false &&
+      state.siteHost === "127.0.0.1" &&
+      state.search === "?site=127.0.0.1",
   );
+  await page.waitFor(
+    "site appearance controls ready",
+    `const input = document.getElementById("site-profile-enabled"); return input ? !input.disabled : null;`,
+    (value) => value === true,
+  );
+  const savedProfile = await client.execute(`
+    return (async () => {
+      const profile = document.getElementById("site-profile-enabled");
+      profile.checked = true;
+      profile.dispatchEvent(new Event("change", { bubbles: true }));
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const stored = await browser.storage.local.get("siteAppearances");
+        const entry = stored.siteAppearances?.["127.0.0.1"];
+        if (entry) return entry;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      return null;
+    })();
+  `);
+  assert.ok(savedProfile?.lightColor, "site profile saves light color");
+  assert.ok(savedProfile?.darkColor, "site profile saves dark color");
+  assert.ok(
+    savedProfile?.readingScript === "hiragana" || savedProfile?.readingScript === "katakana",
+    "site profile saves reading script",
+  );
+  assert.equal(typeof savedProfile?.hoverOnly, "boolean", "site profile saves hover-only");
 }

@@ -36,9 +36,9 @@ Product:
 - [x] Add a repeatable real-Firefox browser smoke test for the built extension ([spec](specs/006-browser-e2e-smoke.md))
 
 Pi practice:
-- [ ] Report concrete observations ("this paragraph is slow/untouched") and let pi diagnose before patching
-- [ ] Use `/compact` on a long session instead of restarting
-- [ ] Practice resuming a session (`pi --resume` / session picker) after closing the terminal
+- [x] Report concrete observations ("this paragraph is slow/untouched") and let pi diagnose before patching
+- [x] Use `/compact` on a long session instead of restarting
+- [x] Practice resuming a session (`pi --resume` / session picker) after closing the terminal
 
 Verify: `task check` + manual checklist; commit `fix:`/`style:` per change.
 
@@ -56,8 +56,8 @@ Product:
 - [x] Local vocabulary lookup history, saved words with automatic day lists and custom lists, duplicate handling, tooltip Save and `S` shortcut, popup quick Flashcards surface, full-page Flashcards manager, and Anki-compatible TSV export ([spec 014](specs/014-vocabulary-history-and-anki-export.md), [ADR 003](docs/decisions/003-local-vocabulary-and-anki-export.md))
 - [x] Add keyboard shortcuts to toggle Ygana on the current site and open options ([spec](specs/022-keyboard-shortcuts.md))
 - [x] Prioritize popup controls with a persistent site row above Reading and Vocabulary tabs, Options-owned full appearance settings, Vocabulary naming/quick-surface order, and confirmed clear history in the Ygana Vocabulary manager ([spec](specs/023-popup-menu-priority.md))
-- [ ] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged
-- [ ] Support per-site appearance profiles (reading colors, reading script, hover-only) overriding a global default
+- [x] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged ([spec](specs/024-temporary-reveal-all.md))
+- [x] Support per-site appearance profiles (reading colors, reading script, hover-only) overriding a global default ([spec](specs/025-per-site-appearance-profiles.md))
 
 Pi practice:
 - [ ] Use a prompt template (`~/.pi/agent/prompts/`) for repeated requests, e.g. `/review-check` that runs lint and diffs against `AGENTS.md` invariants

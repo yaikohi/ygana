@@ -5,14 +5,22 @@ import { containsJapanese } from "../core/kanji";
 import { loadTokenizer } from "../core/tokenizer";
 import { isSiteStateMessage } from "../core/site-state";
 import { APPEARANCE_KEY, DEFAULT_APPEARANCE, parseAppearance } from "../core/appearance";
+import {
+  SITE_APPEARANCES_KEY,
+  parseSiteAppearances,
+  resolveSiteAppearance,
+  type SiteAppearanceOverrides,
+} from "../core/site-appearance";
 import { VOCABULARY_KEY } from "../core/vocabulary";
 import { createAnnotator } from "../dom/annotator";
 import { createPageObserver } from "../dom/observer";
 import { createSiteStore } from "../dom/site-store";
 import { createAppearanceStore } from "../dom/appearance-store";
+import { createSiteAppearanceStore } from "../dom/site-appearance-store";
 import { applyFuriganaColor } from "../dom/furigana-color";
 import { applyReadingStyle } from "../dom/reading-style";
 import { applyHoverOnly } from "../dom/hover-only";
+import { applyRevealAll, isEditableTarget } from "../dom/reveal-all";
 import { createDictionaryTooltip } from "../dom/dictionary-tooltip";
 import { loadKanjiDictionary, loadWordDictionary } from "../dom/dictionary-loader";
 import { createVocabularyStore } from "../dom/vocabulary-store";
@@ -27,15 +35,40 @@ export default defineContentScript({
 
     const store = createSiteStore(browser.storage.local);
     const appearanceStore = createAppearanceStore(browser.storage.local);
+    const siteAppearanceStore = createSiteAppearanceStore(browser.storage.local);
     const vocabularyStore = createVocabularyStore(browser.storage.local);
     let enabled = false;
-    let appearance = { ...DEFAULT_APPEARANCE };
+    let globalAppearance = { ...DEFAULT_APPEARANCE };
+    let siteOverrides: SiteAppearanceOverrides = {};
+    let appearance = resolveSiteAppearance(globalAppearance, siteOverrides);
+    let revealAll = false;
+    const setRevealAll = (next: boolean) => {
+      if (next === revealAll) return;
+      revealAll = next;
+      applyRevealAll(document, revealAll);
+    };
     const applyAppearance = () => {
+      appearance = resolveSiteAppearance(globalAppearance, siteOverrides);
       applyFuriganaColor(document, appearance);
       applyReadingStyle(document, appearance.readingStyle);
       applyHoverOnly(document, appearance.hoverOnly);
     };
     applyAppearance();
+
+    const onRevealKeyDown = (event: KeyboardEvent) => {
+      if (!enabled || event.key !== "Shift" || isEditableTarget(event.target)) return;
+      setRevealAll(true);
+    };
+    const onRevealKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Shift") setRevealAll(false);
+    };
+    const clearRevealAll = () => setRevealAll(false);
+    window.addEventListener("keydown", onRevealKeyDown, true);
+    window.addEventListener("keyup", onRevealKeyUp, true);
+    window.addEventListener("blur", clearRevealAll);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) clearRevealAll();
+    });
     let tokenizerPromise: ReturnType<typeof loadTokenizer> | null = null;
     let tokenizerFailed = false;
 
@@ -111,9 +144,18 @@ export default defineContentScript({
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local") return;
       if (VOCABULARY_KEY in changes) tooltip.refreshSaved();
-      if (!(APPEARANCE_KEY in changes)) return;
+      let appearanceChanged = false;
+      if (APPEARANCE_KEY in changes) {
+        globalAppearance = parseAppearance(changes[APPEARANCE_KEY]?.newValue);
+        appearanceChanged = true;
+      }
+      if (SITE_APPEARANCES_KEY in changes) {
+        siteOverrides =
+          parseSiteAppearances(changes[SITE_APPEARANCES_KEY]?.newValue)[hostname] ?? {};
+        appearanceChanged = true;
+      }
+      if (!appearanceChanged) return;
       const previousScript = appearance.readingScript;
-      appearance = parseAppearance(changes[APPEARANCE_KEY]?.newValue);
       applyAppearance();
       if (appearance.readingScript !== previousScript) {
         annotator.updateReadings(document.body ?? document);
@@ -139,6 +181,7 @@ export default defineContentScript({
           void processRoots([document.body]).catch((err) => console.warn("[ygana]", err));
         }
       } else {
+        setRevealAll(false);
         tooltip.stop();
         observer.stop();
         annotator.removeAnnotations(document.body ?? document);
@@ -148,13 +191,20 @@ export default defineContentScript({
     const enabledReady = store.isEnabled(hostname).catch(() => true);
     const appearanceReady = appearanceStore.get().then(
       (loaded) => {
-        appearance = loaded;
+        globalAppearance = loaded;
         applyAppearance();
       },
       () => applyAppearance(),
     );
-    const ready = Promise.all([enabledReady, appearanceReady]).then(([initialEnabled]) =>
-      applyEnabled(initialEnabled),
+    const siteAppearanceReady = siteAppearanceStore.get(hostname).then(
+      (loaded) => {
+        siteOverrides = loaded;
+        applyAppearance();
+      },
+      () => applyAppearance(),
+    );
+    const ready = Promise.all([enabledReady, appearanceReady, siteAppearanceReady]).then(
+      ([initialEnabled]) => applyEnabled(initialEnabled),
     );
 
     browser.runtime.onMessage.addListener((message) => {

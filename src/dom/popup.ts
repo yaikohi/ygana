@@ -4,7 +4,7 @@ export interface PopupRuntime {
   getActiveTab(): Promise<{ url?: string | undefined } | undefined>;
   getSiteEnabled(hostname: string): Promise<boolean>;
   setSiteEnabled(hostname: string, enabled: boolean): Promise<void>;
-  openOptions(): void;
+  openOptions(hostname?: string): void;
 }
 
 export function activateTab(doc: Document, tab: string, focus = false): void {
@@ -169,10 +169,11 @@ function wireSiteControl(
 
 export async function initPopup(doc: Document, runtime: PopupRuntime): Promise<void> {
   wireTabs(doc);
+  let hostname: string | null = null;
   for (const button of doc.querySelectorAll<HTMLButtonElement>(
     "#open-options, #more-appearance-settings",
   )) {
-    button.addEventListener("click", () => runtime.openOptions());
+    button.addEventListener("click", () => runtime.openOptions(hostname ?? undefined));
   }
 
   const host = doc.getElementById("site-host");
@@ -181,7 +182,6 @@ export async function initPopup(doc: Document, runtime: PopupRuntime): Promise<v
   const hint = doc.getElementById("site-hint");
   const retry = doc.querySelector<HTMLButtonElement>("#site-retry");
   const checkbox = doc.querySelector<HTMLInputElement>("#site-enabled");
-  let hostname: string | null = null;
 
   const loadSite = async (): Promise<void> => {
     hostname = null;

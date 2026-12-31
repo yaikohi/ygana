@@ -1,6 +1,6 @@
 # Change the furigana color
 
-Ygana uses a global furigana color for light and dark themes.
+Ygana uses a global furigana color for light and dark themes. A per-site profile can override the light and dark colors for one exact hostname while leaving other sites global; see [Override appearance for one site](override-appearance-for-one-site.md).
 
 1. Open Ygana's controls from the toolbar:
    - Click the Ygana toolbar button and open **More appearance settings** (or the header **Options** link) to reach the full options page. The popup **Reading** tab shows only the live preview, hover-only checkbox, Reading style control, and **More appearance settings**; theme and furigana color controls live only in options. Its preview still reflects an explicit saved Light/Dark theme.

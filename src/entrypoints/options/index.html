@@ -183,6 +183,95 @@
           >
         </div>
       </form>
+
+      <section
+        id="site-appearance-section"
+        class="settings-section"
+        aria-labelledby="site-appearance-heading"
+        hidden
+      >
+        <h2 id="site-appearance-heading">This site</h2>
+        <p class="hint">
+          Override the reading colors, reading script, and hover-only visibility for
+          <strong id="site-appearance-host"></strong> only. Other pages follow the global
+          appearance.
+        </p>
+        <div class="status-region">
+          <p
+            id="site-status"
+            class="status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+          <p id="site-load-error" class="load-error" role="alert" hidden>
+            Could not load this site's appearance.
+            <button type="button" id="site-retry-load">Try again</button>
+          </p>
+        </div>
+        <form id="site-appearance-form" autocomplete="off">
+          <fieldset class="field-card">
+            <legend>Site profile</legend>
+            <label class="check-row" for="site-profile-enabled">
+              <span class="check-copy">
+                <span class="check-title">Use a custom appearance on this site</span>
+                <span class="hint"
+                  >Turn this off to follow the global appearance on this site. Changes here apply
+                  only to this hostname.</span
+                >
+              </span>
+              <input type="checkbox" id="site-profile-enabled" name="siteProfileEnabled" />
+            </label>
+          </fieldset>
+          <fieldset class="field-card">
+            <legend>Furigana colors</legend>
+            <p class="hint">Colors saved here apply to this site in the matching theme.</p>
+            <div class="color-row">
+              <label for="site-light-color">Light theme furigana color</label>
+              <div class="color-controls">
+                <input type="color" id="site-light-color" name="siteLightColor" />
+                <output class="color-value" id="site-light-color-value" for="site-light-color"
+                  >#0052a3</output
+                >
+              </div>
+            </div>
+            <div class="color-row">
+              <label for="site-dark-color">Dark theme furigana color</label>
+              <div class="color-controls">
+                <input type="color" id="site-dark-color" name="siteDarkColor" />
+                <output class="color-value" id="site-dark-color-value" for="site-dark-color"
+                  >#9ccaff</output
+                >
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="field-card">
+            <legend>Reading script</legend>
+            <div class="segmented">
+              <label class="segment"
+                ><input type="radio" name="siteReadingScript" value="hiragana" /><span
+                  >Hiragana</span
+                ></label
+              >
+              <label class="segment"
+                ><input type="radio" name="siteReadingScript" value="katakana" /><span
+                  >Katakana</span
+                ></label
+              >
+            </div>
+          </fieldset>
+          <fieldset class="field-card">
+            <legend>Reading visibility</legend>
+            <label class="check-row" for="site-hover-only">
+              <span class="check-copy">
+                <span class="check-title">Show readings only on hover or focus</span>
+                <span class="hint">Override the global hover-only setting for this site.</span>
+              </span>
+              <input type="checkbox" id="site-hover-only" name="siteHoverOnly" />
+            </label>
+          </fieldset>
+        </form>
+      </section>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

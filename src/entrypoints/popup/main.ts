@@ -32,7 +32,13 @@ void initPopup(document, {
       throw new Error("Unexpected site setting response");
     }
   },
-  openOptions() {
+  openOptions(hostname) {
+    if (hostname) {
+      void browser.tabs.create({
+        url: `${browser.runtime.getURL("/options.html")}?site=${encodeURIComponent(hostname)}`,
+      });
+      return;
+    }
     void browser.runtime.openOptionsPage();
   },
 }).catch((err) => console.warn("[ygana]", err));

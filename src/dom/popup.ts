@@ -169,8 +169,11 @@ function wireSiteControl(
 
 export async function initPopup(doc: Document, runtime: PopupRuntime): Promise<void> {
   wireTabs(doc);
-  const optionsButton = doc.querySelector<HTMLButtonElement>("#open-options");
-  optionsButton?.addEventListener("click", () => runtime.openOptions());
+  for (const button of doc.querySelectorAll<HTMLButtonElement>(
+    "#open-options, #more-appearance-settings",
+  )) {
+    button.addEventListener("click", () => runtime.openOptions());
+  }
 
   const host = doc.getElementById("site-host");
   const controls = doc.getElementById("site-controls");

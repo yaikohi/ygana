@@ -1492,14 +1492,30 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       const controls = document.getElementById("site-controls");
       const error = document.getElementById("site-error");
       const unsupported = document.getElementById("site-unsupported");
+      const siteRow = document.getElementById("site-row");
+      const tablist = document.querySelector('[role="tablist"]');
       return {
         tabs,
         selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+        siteBeforeTabs: Boolean(
+          siteRow &&
+            tablist &&
+            siteRow.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+        siteRowHidden: siteRow?.hidden ?? null,
+        host,
+        optionsLabel: document.getElementById("open-options")?.textContent ?? null,
         form: Boolean(document.getElementById("appearance-form")),
-        theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
+        themeInputs: document.querySelectorAll('#appearance-form input[name="theme"]').length,
+        scriptInputs: document.querySelectorAll('#appearance-form input[name="readingScript"]').length,
+        kanjiInputs: document.querySelectorAll('#appearance-form input[name="showIndividualKanji"]').length,
+        colorInputs: document.querySelectorAll('#appearance-form input[type="color"]').length,
+        resetButton: Boolean(document.getElementById("reset-defaults")),
+        hoverOnly: document.getElementById("hover-only")?.checked ?? null,
         readingStyleLarge: document.querySelector('input[name="readingStyle"][value="large"]')?.checked ?? null,
         previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
-        host,
+        previewTheme: document.getElementById("preview")?.dataset.theme ?? null,
+        moreSettingsLabel: document.getElementById("more-appearance-settings")?.textContent ?? null,
         controlsHidden: controls?.hidden ?? null,
         checkbox: document.getElementById("site-enabled")?.checked ?? null,
         checkboxDisabled: document.getElementById("site-enabled")?.disabled ?? null,
@@ -1509,15 +1525,17 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     `,
     (state) =>
       state !== null &&
-      state.tabs.length === 3 &&
-      state.tabs[0] === "onoff" &&
-      state.tabs[1] === "visual" &&
-      state.tabs[2] === "flashcards" &&
-      state.selected === "onoff" &&
+      state.tabs.length === 2 &&
+      state.tabs[0] === "reading" &&
+      state.tabs[1] === "vocabulary" &&
+      state.selected === "reading" &&
+      state.siteBeforeTabs &&
+      state.optionsLabel === "Options" &&
       state.form &&
-      state.theme === "dark" &&
+      state.hoverOnly === true &&
       state.readingStyleLarge === true &&
       state.previewSize === "0.72em" &&
+      state.previewTheme === "dark" &&
       state.host === "127.0.0.1" &&
       state.controlsHidden === false &&
       state.checkbox === true &&
@@ -1525,62 +1543,89 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       state.errorHidden === true &&
       state.unsupportedHidden === true,
   );
-  assert.deepEqual(popupInitial.tabs, ["onoff", "visual", "flashcards"], "popup tabs");
+  assert.deepEqual(popupInitial.tabs, ["reading", "vocabulary"], "popup tabs");
+  assert.equal(popupInitial.siteBeforeTabs, true, "site row above popup tabs");
+  assert.equal(popupInitial.siteRowHidden, false, "site row visible");
   assert.equal(popupInitial.host, "127.0.0.1", "popup active hostname");
+  assert.equal(popupInitial.optionsLabel, "Options", "popup options link label");
   assert.equal(popupInitial.checkbox, true, "popup reflects enabled site");
+  assert.equal(popupInitial.hoverOnly, true, "popup reflects stored hover-only mode");
   assert.equal(popupInitial.readingStyleLarge, true, "popup reflects stored reading style");
   assert.equal(popupInitial.previewSize, "0.72em", "popup preview reading size");
+  assert.equal(popupInitial.previewTheme, "dark", "popup preview reflects stored dark theme");
+  assert.equal(
+    popupInitial.moreSettingsLabel,
+    "More appearance settings",
+    "popup more settings link",
+  );
+  assert.equal(popupInitial.themeInputs, 0, "popup omits theme controls");
+  assert.equal(popupInitial.scriptInputs, 0, "popup omits reading script controls");
+  assert.equal(popupInitial.kanjiInputs, 0, "popup omits individual kanji controls");
+  assert.equal(popupInitial.colorInputs, 0, "popup omits color controls");
+  assert.equal(popupInitial.resetButton, false, "popup omits reset appearance control");
 
   const popupTabs = await client.execute(`
-    const visual = document.getElementById("tab-visual");
-    visual.click();
-    const afterVisual = {
+    document.getElementById("tab-vocabulary").click();
+    const afterVocabulary = {
       selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
-      visualHidden: document.getElementById("panel-visual")?.hidden ?? null,
-      onoffHidden: document.getElementById("panel-onoff")?.hidden ?? null,
-      theme: document.querySelector('input[name="theme"]:checked')?.value ?? null,
-      katakana: document.querySelector('input[name="readingScript"][value="katakana"]')?.checked ?? null,
+      readingHidden: document.getElementById("panel-reading")?.hidden ?? null,
+      vocabularyHidden: document.getElementById("panel-vocabulary")?.hidden ?? null,
+      vocabularyText: document.getElementById("panel-vocabulary")?.textContent ?? "",
+      surface: document.querySelector("#panel-vocabulary #flashcards-root")?.dataset.surface ?? null,
+      managerButton: document.getElementById("open-flashcards-manager")?.textContent ?? null,
+      controls: document.querySelectorAll("#panel-vocabulary input, #panel-vocabulary button").length,
+      siteControlsHidden: document.getElementById("site-controls")?.hidden ?? null,
+      host: document.getElementById("site-host")?.textContent ?? "",
+    };
+    document.getElementById("tab-reading").click();
+    const afterReading = {
+      selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
+      readingHidden: document.getElementById("panel-reading")?.hidden ?? null,
+      vocabularyHidden: document.getElementById("panel-vocabulary")?.hidden ?? null,
+      hoverOnly: document.getElementById("hover-only")?.checked ?? null,
       readingStyleLarge: document.querySelector('input[name="readingStyle"][value="large"]')?.checked ?? null,
       previewSize: document.getElementById("preview")?.style.getPropertyValue("--ygana-reading-size") ?? null,
-      hoverOnly: document.getElementById("hover-only")?.checked ?? null,
+      previewTheme: document.getElementById("preview")?.dataset.theme ?? null,
+      siteControlsHidden: document.getElementById("site-controls")?.hidden ?? null,
+      host: document.getElementById("site-host")?.textContent ?? "",
     };
-    document.getElementById("tab-flashcards").click();
-    const afterFlashcards = {
-      selected: document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab ?? null,
-      flashcardsText: document.getElementById("panel-flashcards")?.textContent ?? "",
-      surface: document.querySelector("#panel-flashcards #flashcards-root")?.dataset.surface ?? null,
-      managerButton: document.getElementById("open-flashcards-manager")?.textContent ?? null,
-      controls: document.querySelectorAll("#panel-flashcards input, #panel-flashcards button").length,
-    };
-    document.getElementById("tab-onoff").click();
-    return { afterVisual, afterFlashcards };
+    return { afterVocabulary, afterReading };
   `);
-  assert.deepEqual(
-    popupTabs.afterVisual,
-    {
-      selected: "visual",
-      visualHidden: false,
-      onoffHidden: true,
-      theme: "dark",
-      katakana: true,
-      readingStyleLarge: true,
-      previewSize: "0.72em",
-      hoverOnly: true,
-    },
-    "popup visual tab",
-  );
-  assert.equal(popupTabs.afterFlashcards.selected, "flashcards", "popup flashcards tab");
-  assert.equal(popupTabs.afterFlashcards.surface, "quick", "popup flashcards quick surface");
+  assert.equal(popupTabs.afterVocabulary.selected, "vocabulary", "popup vocabulary tab");
+  assert.equal(popupTabs.afterVocabulary.readingHidden, true, "reading panel hidden");
+  assert.equal(popupTabs.afterVocabulary.vocabularyHidden, false, "vocabulary panel shown");
+  assert.equal(popupTabs.afterVocabulary.surface, "quick", "popup vocabulary quick surface");
   assert.equal(
-    popupTabs.afterFlashcards.managerButton,
-    "Open full manager",
-    "popup flashcards manager link",
+    popupTabs.afterVocabulary.managerButton,
+    "Open vocabulary manager",
+    "popup vocabulary manager button",
   );
   assert.ok(
-    !popupTabs.afterFlashcards.flashcardsText.includes("planned for Ygana"),
-    "popup flashcards placeholder removed",
+    !popupTabs.afterVocabulary.vocabularyText.includes("planned for Ygana"),
+    "popup vocabulary placeholder removed",
   );
-  assert.ok(popupTabs.afterFlashcards.controls > 0, "popup flashcards renders controls");
+  assert.ok(popupTabs.afterVocabulary.controls > 0, "popup vocabulary renders controls");
+  assert.equal(
+    popupTabs.afterVocabulary.siteControlsHidden,
+    false,
+    "site row stays visible on vocabulary tab",
+  );
+  assert.equal(popupTabs.afterVocabulary.host, "127.0.0.1", "site host stays on vocabulary tab");
+  assert.deepEqual(
+    popupTabs.afterReading,
+    {
+      selected: "reading",
+      readingHidden: false,
+      vocabularyHidden: true,
+      hoverOnly: true,
+      readingStyleLarge: true,
+      previewSize: "0.72em",
+      previewTheme: "dark",
+      siteControlsHidden: false,
+      host: "127.0.0.1",
+    },
+    "popup reading tab",
+  );
 
   await client.execute(`
     const checkbox = document.getElementById("site-enabled");
@@ -1944,27 +1989,33 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   );
 
   const popupQuick = await page.waitFor(
-    "popup quick flashcards state",
+    "popup quick vocabulary state",
     `
-      document.getElementById("tab-flashcards")?.click();
+      document.getElementById("tab-vocabulary")?.click();
       const root = document.getElementById("flashcards-root");
       if (!root) return null;
       return {
         surface: root.dataset.surface ?? null,
+        heading: root.querySelector(".fc-quick-head h2")?.textContent ?? null,
         managerButton: document.getElementById("open-flashcards-manager")?.textContent ?? null,
         historyCount: root.querySelectorAll(".fc-history-item").length,
         savedBadges: root.querySelectorAll(".fc-saved-badge").length,
         controls: root.querySelectorAll("button, input, select").length,
+        clearButton: Boolean(root.querySelector("#fc-clear-history")),
+        exportButton: Boolean(root.querySelector("#fc-export-button")),
       };
     `,
     (value) =>
       value !== null &&
       value.surface === "quick" &&
+      value.heading === "Vocabulary" &&
+      value.managerButton === "Open vocabulary manager" &&
       value.historyCount === 2 &&
       value.savedBadges === 2 &&
       value.controls > 0,
   );
-  assert.equal(popupQuick.managerButton, "Open full manager", "quick surface manager button");
+  assert.equal(popupQuick.clearButton, false, "quick surface omits clear history");
+  assert.equal(popupQuick.exportButton, false, "quick surface omits Anki export");
   const handlesBeforeManager = await client.request("WebDriver:GetWindowHandles");
   await client.execute(`document.getElementById("open-flashcards-manager")?.click(); return true;`);
   let managerHandle = null;
@@ -1975,10 +2026,10 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     if (managerHandle) break;
     await delay(100);
   }
-  if (!managerHandle) throw new Error("Open full manager did not open a tab");
+  if (!managerHandle) throw new Error("Open vocabulary manager did not open a tab");
   await client.request("WebDriver:SwitchToWindow", { handle: managerHandle });
   const managerInitial = await page.waitFor(
-    "full flashcards manager loaded",
+    "full vocabulary manager loaded",
     `
       const root = document.getElementById("flashcards-root");
       const saved = [...document.querySelectorAll(".fc-saved-item")].map((item) => ({
@@ -1987,6 +2038,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       }));
       return {
         href: location.href,
+        title: document.title,
+        heading: document.querySelector(".fc-manager-header h1")?.textContent ?? null,
         surface: root?.dataset.surface ?? null,
         theme: document.documentElement.dataset.theme ?? null,
         saved,
@@ -2002,6 +2055,8 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
       value.historyCount === 2,
   );
   assert.ok(managerInitial.href.endsWith("/flashcards.html"), "full manager page URL");
+  assert.equal(managerInitial.title, "Ygana Vocabulary", "full manager document title");
+  assert.equal(managerInitial.heading, "Ygana Vocabulary", "full manager heading");
   assert.equal(managerInitial.theme, "dark", "full manager uses stored theme");
   assert.equal(managerInitial.historyDays, 1, "manager groups history by encounter day");
   await client.execute(`
@@ -2084,6 +2139,55 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
   assert.ok(exportedList.includes("JLPT"), "single-list export tags include list name");
 
   await client.execute(`document.getElementById("fc-clear-history")?.click(); return true;`);
+  const clearDialog = await page.waitFor(
+    "clear history confirmation dialog",
+    `
+      const dialog = document.querySelector('.fc-dialog[role="dialog"]');
+      return dialog
+        ? {
+            modal: dialog.getAttribute("aria-modal") ?? null,
+            heading: dialog.querySelector("h2")?.textContent ?? null,
+            copy: dialog.textContent ?? "",
+            focus: document.activeElement?.getAttribute("data-clear-decision") ?? null,
+          }
+        : null;
+    `,
+    (value) =>
+      value !== null &&
+      value.modal === "true" &&
+      value.heading === "Clear history?" &&
+      value.copy.includes("Clearing removes history only. Saved words and lists are kept.") &&
+      value.focus === "cancel",
+  );
+  assert.equal(clearDialog.modal, "true", "clear history dialog aria-modal");
+  await client.execute(
+    `document.querySelector('[data-clear-decision="cancel"]')?.click(); return true;`,
+  );
+  const cancelledClear = await page.waitFor(
+    "clear history cancel keeps history",
+    `
+      return browser.storage.local.get("vocabulary").then((stored) => ({
+        history: stored.vocabulary?.history?.length ?? -1,
+        saved: stored.vocabulary?.saved?.length ?? -1,
+        dialog: Boolean(document.querySelector('.fc-dialog[role="dialog"]')),
+        focus: document.activeElement?.id ?? null,
+      }));
+    `,
+    (value) => value !== null && value.history === 2 && value.saved === 2 && value.dialog === false,
+  );
+  assert.equal(cancelledClear.focus, "fc-clear-history", "clear cancel focus returns to trigger");
+  await client.execute(`document.getElementById("fc-clear-history")?.click(); return true;`);
+  await page.waitFor(
+    "clear history confirmation reopened",
+    `
+      const dialog = document.querySelector('.fc-dialog[role="dialog"]');
+      return dialog ? dialog.querySelector("h2")?.textContent ?? "" : null;
+    `,
+    (value) => value === "Clear history?",
+  );
+  await client.execute(
+    `document.querySelector('[data-clear-decision="confirm"]')?.click(); return true;`,
+  );
   const clearedState = await page.waitFor(
     "history cleared while saved words stay",
     `
@@ -2146,7 +2250,7 @@ export async function runScenarios({ client, page, urls, fixtureHandle }) {
     if (allOptionsHandle) break;
     await delay(100);
   }
-  if (!allOptionsHandle) throw new Error("All options did not open an options tab");
+  if (!allOptionsHandle) throw new Error("Options did not open an options tab");
   await client.request("WebDriver:SwitchToWindow", { handle: allOptionsHandle });
   await page.waitFor(
     "all options opened from popup",

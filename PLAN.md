@@ -55,6 +55,7 @@ Product:
 - [x] Fogged Glass popup and options UI opened from the toolbar button: 360px popup with On/Off, Visual, and planned-state Flashcards tabs, shared theme/reading/dictionary controls, live preview, and a link to the full options page, with smooth reduced-motion-aware animations ([spec](specs/011-fogged-glass-ui.md))
 - [x] Local vocabulary lookup history, saved words with automatic day lists and custom lists, duplicate handling, tooltip Save and `S` shortcut, popup quick Flashcards surface, full-page Flashcards manager, and Anki-compatible TSV export ([spec 014](specs/014-vocabulary-history-and-anki-export.md), [ADR 003](docs/decisions/003-local-vocabulary-and-anki-export.md))
 - [x] Add keyboard shortcuts to toggle Ygana on the current site and open options ([spec](specs/022-keyboard-shortcuts.md))
+- [x] Prioritize popup controls with a persistent site row above Reading and Vocabulary tabs, Options-owned full appearance settings, Vocabulary naming/quick-surface order, and confirmed clear history in the Ygana Vocabulary manager ([spec](specs/023-popup-menu-priority.md))
 - [ ] Add temporary reveal-all mode (hold a shortcut or click a badge) that leaves the saved preference unchanged
 - [ ] Support per-site appearance profiles (reading colors, reading script, hover-only) overriding a global default
 

@@ -26,96 +26,76 @@
             </span>
             <span class="brand-name">Ygana</span>
           </div>
-          <button id="open-options" class="text-button" type="button">All options</button>
+          <button id="open-options" class="text-button" type="button">Options</button>
         </div>
-        <p class="site-context">
+      </header>
+
+      <section class="site-row" id="site-row" aria-label="Current site">
+        <div class="site-context">
           <span class="site-label">Current site</span>
           <span class="site-host" id="site-host">Checking…</span>
-        </p>
-      </header>
+        </div>
+        <div class="site-controls" id="site-controls" hidden>
+          <p
+            class="status site-status"
+            id="site-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            >Checking…</p
+          >
+          <label class="switch">
+            <input
+              id="site-enabled"
+              type="checkbox"
+              role="switch"
+              aria-label="Enable Ygana on this site"
+              disabled
+            />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+        <p class="empty-state" id="site-unsupported" hidden></p>
+        <div class="site-error" id="site-error" role="alert" hidden>
+          <p class="empty-state" id="site-error-message"></p>
+          <button type="button" id="site-retry" class="secondary-button">Try again</button>
+        </div>
+        <p class="hint site-hint" id="site-hint"
+          >Applies to this hostname only. Changes update open tabs.</p
+        >
+      </section>
 
       <nav class="tabs" role="tablist" aria-label="Ygana controls">
         <span class="tab-indicator" aria-hidden="true"></span>
         <button
-          id="tab-onoff"
+          id="tab-reading"
           class="tab"
           type="button"
           role="tab"
-          aria-controls="panel-onoff"
+          aria-controls="panel-reading"
           aria-selected="true"
-          data-tab="onoff"
-          >On/Off</button
+          data-tab="reading"
+          >Reading</button
         >
         <button
-          id="tab-visual"
+          id="tab-vocabulary"
           class="tab"
           type="button"
           role="tab"
-          aria-controls="panel-visual"
+          aria-controls="panel-vocabulary"
           aria-selected="false"
           tabindex="-1"
-          data-tab="visual"
-          >Visual</button
-        >
-        <button
-          id="tab-flashcards"
-          class="tab"
-          type="button"
-          role="tab"
-          aria-controls="panel-flashcards"
-          aria-selected="false"
-          tabindex="-1"
-          data-tab="flashcards"
-          >Flashcards</button
+          data-tab="vocabulary"
+          >Vocabulary</button
         >
       </nav>
 
       <section
-        id="panel-onoff"
+        id="panel-reading"
         class="panel"
         role="tabpanel"
-        aria-labelledby="tab-onoff"
-        data-tab="onoff"
-      >
-        <div class="site-card">
-          <div class="switch-row" id="site-controls" hidden>
-            <div class="switch-copy">
-              <h2>Enable on this site</h2>
-              <p class="hint" id="site-status" role="status" aria-live="polite" aria-atomic="true"
-                >Checking…</p
-              >
-            </div>
-            <label class="switch">
-              <input
-                id="site-enabled"
-                type="checkbox"
-                role="switch"
-                aria-label="Enable Ygana on this site"
-                disabled
-              />
-              <span class="switch-track" aria-hidden="true"
-                ><span class="switch-thumb"></span
-              ></span>
-            </label>
-          </div>
-          <p class="empty-state" id="site-unsupported" hidden></p>
-          <div class="site-error" id="site-error" role="alert" hidden>
-            <p class="empty-state" id="site-error-message"></p>
-            <button type="button" id="site-retry" class="secondary-button">Try again</button>
-          </div>
-          <p class="hint site-hint" id="site-hint"
-            >Applies to this hostname only. Changes update open tabs.</p
-          >
-        </div>
-      </section>
-
-      <section
-        id="panel-visual"
-        class="panel"
-        role="tabpanel"
-        aria-labelledby="tab-visual"
-        data-tab="visual"
-        hidden
+        aria-labelledby="tab-reading"
+        data-tab="reading"
       >
         <form id="appearance-form" autocomplete="off">
           <div class="status-region">
@@ -144,40 +124,15 @@
             </div>
           </section>
 
-          <fieldset class="field-card">
-            <legend>Theme</legend>
-            <div class="segmented">
-              <label class="segment"
-                ><input type="radio" name="theme" value="light" /><span>Light</span></label
-              >
-              <label class="segment"
-                ><input type="radio" name="theme" value="dark" /><span>Dark</span></label
-              >
-            </div>
-            <p class="hint">Readings use the chosen theme on every page.</p>
-          </fieldset>
-
-          <fieldset class="field-card">
-            <legend>Furigana colors</legend>
-            <div class="color-row">
-              <label for="light-color">Light theme furigana color</label>
-              <div class="color-controls">
-                <input type="color" id="light-color" name="lightColor" />
-                <output id="light-color-value" for="light-color">#0052a3</output>
-              </div>
-            </div>
-            <div class="color-row">
-              <label for="dark-color">Dark theme furigana color</label>
-              <div class="color-controls">
-                <input type="color" id="dark-color" name="darkColor" />
-                <output id="dark-color-value" for="dark-color">#9ccaff</output>
-              </div>
-            </div>
-            <p class="hint"
-              >The reading gets a pale backing in light theme and a dark backing in dark theme,
-              matched to the theme for contrast.</p
-            >
-          </fieldset>
+          <div class="field-card">
+            <label class="check-row" for="hover-only">
+              <span class="check-copy">
+                <span class="check-title">Show readings only on hover or focus</span>
+                <span class="hint">Turn this off to keep readings visible all the time.</span>
+              </span>
+              <input type="checkbox" id="hover-only" name="hoverOnly" />
+            </label>
+          </div>
 
           <fieldset class="field-card">
             <legend>Reading style</legend>
@@ -199,64 +154,24 @@
             <p class="hint">Adjusts reading size and spacing; Comfortable is the default.</p>
           </fieldset>
 
-          <fieldset class="field-card">
-            <legend>Reading script</legend>
-            <div class="segmented">
-              <label class="segment"
-                ><input type="radio" name="readingScript" value="hiragana" /><span
-                  >ひらがな</span
-                ></label
-              >
-              <label class="segment"
-                ><input type="radio" name="readingScript" value="katakana" /><span
-                  >カタカナ</span
-                ></label
-              >
-            </div>
-            <p class="hint">Only hiragana and katakana readings are supported.</p>
-          </fieldset>
-
-          <fieldset class="field-card">
-            <legend>Reading controls</legend>
-            <label class="check-row" for="hover-only">
-              <span class="check-copy">
-                <span class="check-title">Show readings only on hover or focus</span>
-                <span class="hint">Turn this off to keep readings visible all the time.</span>
-              </span>
-              <input type="checkbox" id="hover-only" name="hoverOnly" />
-            </label>
-            <label class="check-row" for="show-individual-kanji">
-              <span class="check-copy">
-                <span class="check-title"
-                  >Show individual kanji entries below the matching word</span
-                >
-              </span>
-              <input type="checkbox" id="show-individual-kanji" name="showIndividualKanji" />
-            </label>
-          </fieldset>
-
           <div class="form-actions">
-            <button type="button" id="reset-defaults" class="secondary-button"
-              >Reset appearance</button
+            <button type="button" id="more-appearance-settings" class="secondary-button"
+              >More appearance settings</button
             >
           </div>
         </form>
       </section>
 
       <section
-        id="panel-flashcards"
+        id="panel-vocabulary"
         class="panel"
         role="tabpanel"
-        aria-labelledby="tab-flashcards"
-        data-tab="flashcards"
+        aria-labelledby="tab-vocabulary"
+        data-tab="vocabulary"
         hidden
       >
         <div id="flashcards-root" data-surface="quick"></div>
       </section>
-
-      <footer class="popup-footer">
-        <p class="hint">Changes save automatically.</p>
-      </footer>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

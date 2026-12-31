@@ -23,6 +23,11 @@
   font-size: 12px;
 }
 
+.fc-status:empty {
+  min-height: 0;
+  margin: 0;
+}
+
 .fc-status[data-state="success"] {
   color: var(--fog-success);
 }
@@ -95,8 +100,15 @@
   border-color: var(--fog-accent);
 }
 
-.fc-danger-button {
+.fc-danger-button,
+.fc-controls button.fc-danger-button,
+.fc-dialog-actions button.fc-danger-button {
   color: var(--fog-danger);
+  border-color: var(--fog-danger);
+}
+
+.fc-controls button.fc-danger-button:hover,
+.fc-dialog-actions button.fc-danger-button:hover {
   border-color: var(--fog-danger);
 }
 
@@ -349,6 +361,13 @@
 .fc-dialog h2 {
   margin: 0 0 10px;
   font-size: 17px;
+}
+
+.fc-dialog-copy {
+  margin: 0 0 12px;
+  color: var(--fog-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .fc-dialog-contexts {
